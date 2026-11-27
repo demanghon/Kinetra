@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kinetra.golf/schemas/imu-telemetry.schema.json",
   "title": "ImuTelemetryAndAnalysis",
-  "description": "Seeed XIAO BLE nRF52840 Sense (LSM6DS3TR-C 6-DoF + MP34DT05-A PDM Mic) butt-cap telemetry burst, 4-bit Auto-ID mount slot, Wake-on-Use power telemetry, ±16g Impact Clipping Signature, and Compensated Clubface Orientation.",
+  "description": "Seeed XIAO BLE nRF52840 Sense (LSM6DS3TR-C 6-DoF FIFO + silent technical MP34DT05-A PDM Mic) butt-cap telemetry burst, 4-bit Auto-ID mount slot, Wake-on-Use power telemetry, ±16g Impact Clipping Signature, gyro saturation guard, and MetricProvenance.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -122,8 +122,8 @@
         },
         "residual_face_tare_deg": {
           "type": "number",
-          "minimum": -5.0,
-          "maximum": 5.0
+          "minimum": -12.0,
+          "maximum": 12.0
         }
       }
     },
@@ -166,9 +166,15 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 65535,
-                "description": "1ms RMS envelope from the onboard MP34DT05-A digital PDM microphone at the butt cap."
+                "description": "1ms RMS envelope from the onboard MP34DT05-A digital PDM microphone used strictly as a silent technical shock detector."
               },
               "accel_saturated_axes": {
+                "type": "array",
+                "items": { "type": "boolean" },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "gyro_saturated_axes": {
                 "type": "array",
                 "items": { "type": "boolean" },
                 "minItems": 3,
@@ -203,7 +209,11 @@
         },
         "pdm_mic_impact_confirmed": {
           "type": "boolean",
-          "description": "True when the onboard MP34DT05-A PDM microphone detects the synchronous structure-borne impact peak."
+          "description": "True when the onboard silent MP34DT05-A PDM microphone detects the synchronous structure-borne impact peak."
+        },
+        "gyro_saturated_any": {
+          "type": "boolean",
+          "description": "True if any LSM6DS3TR-C gyro axis reached >=1990 dps during the downswing/impact window (degrades face-angle confidence per REQ-IMU-006)."
         },
         "clipping_duration_ms": {
           "type": "number",
@@ -222,7 +232,7 @@
           "type": "number",
           "minimum": -35.0,
           "maximum": 35.0,
-          "description": "Signed horizontal offset from sweet spot: negative = toe, 0 = center, positive = heel."
+          "description": "Signed horizontal offset from sweet spot: negative = toe, 0 = center, positive = heel (TOLERANT_ESTIMATED)."
         },
         "strike_zone": {
           "type": "string",
@@ -278,6 +288,18 @@
         "compensated_dynamic_loft_deg": { "type": "number", "minimum": 2.0, "maximum": 70.0 },
         "compensated_dynamic_lie_deg": { "type": "number", "minimum": 45.0, "maximum": 75.0 },
         "tempo_backswing_to_downswing_ratio": { "type": "number", "minimum": 1.0, "maximum": 6.0 }
+      }
+    },
+    "metric_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "club_auto_id": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "impact_classification": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "tempo": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "clubhead_speed": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "compensated_clubface": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "strike_zone": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" }
       }
     }
   }

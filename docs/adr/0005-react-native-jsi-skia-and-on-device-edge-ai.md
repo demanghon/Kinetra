@@ -1,6 +1,8 @@
-# 0005 — React Native (New Architecture JSI + Skia 120Hz) & 100% On-Device Edge AI (Vision & Neural TTS Coach) for Android and iOS
+# 0005 — React Native (New Architecture JSI + Skia 120Hz) & 100% On-Device Edge AI (Vision) for Android and iOS
 
-We replace the initial Angular/Highcharts WebView stack for `client-app` with **React Native (New Architecture JSI / Bridgeless + TypeScript)** targeting Android first and iOS from a single codebase, executing all vision models, local neural Text-To-Speech (`VocalCoachService`), and Rust physics crates (`imu-engine`, `ballistic-core`) **100% locally on the smartphone (On-Device Edge AI)**.
+> **Amended by [ADR-0006](./0006-incremental-sensor-tiers-accuracy-modes-and-no-tts.md):** The local neural Text-To-Speech stack (`VocalCoachService`, `Sherpa-ONNX`, `Piper`, `Kokoro-82M`) originally proposed in §2 below is **superseded and removed**. Kinetra v2 uses a **100% visual, silent UX** while keeping the React Native JSI + Skia 120Hz + VisionCamera v4 + On-Device Vision + Native Rust FFI decisions intact.
+
+We replace the initial Angular/Highcharts WebView stack for `client-app` with **React Native (New Architecture JSI / Bridgeless + TypeScript)** targeting Android first and iOS from a single codebase, executing all vision models and Rust physics crates (`imu-engine`, `ballistic-core`) **100% locally on the smartphone (On-Device Edge AI)**.
 
 ## Context & Trade-offs
 

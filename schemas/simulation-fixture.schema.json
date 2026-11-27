@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kinetra.golf/schemas/simulation-fixture.schema.json",
   "title": "SimulationFixtureManifestAndAssertions",
-  "description": "Master contract for deterministic CI/CD simulation scenarios in fixtures/simulation/*.",
+  "description": "Master contract for deterministic CI/CD non-regression simulation scenarios in fixtures/simulation/* (REQ-SIM-001..004).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -23,12 +23,21 @@
     "title": {
       "type": "string"
     },
+    "sensor_tier": {
+      "type": "string",
+      "enum": [
+        "TIER_1_SMARTPHONE",
+        "TIER_2_IMU_GRIP",
+        "TIER_3A_DOPPLER_1D",
+        "TIER_3B_FULL_RADAR"
+      ]
+    },
     "verified_requirements": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "string",
-        "pattern": "^REQ-(ARCH|IMU|SYNC|BAG|BAL|SIM|API)-[0-9]{3}$"
+        "pattern": "^REQ-(ARCH|IMU|SYNC|BAG|BAL|SIM|API|COACH|COURSE)-[0-9]{3}$"
       }
     },
     "environment_conditions": {
@@ -74,6 +83,16 @@
         "max_impact_location_error_mm": { "type": "number", "minimum": 0.5, "maximum": 8.0 },
         "max_carry_distance_error_m": { "type": "number", "minimum": 0.1, "maximum": 2.0 },
         "max_lateral_offline_error_m": { "type": "number", "minimum": 0.1, "maximum": 2.0 }
+      }
+    },
+    "expected_accuracy_modes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ball_speed": { "type": "string", "enum": ["PRECISE_MEASURED", "TOLERANT_ESTIMATED"] },
+        "clubhead_speed": { "type": "string", "enum": ["PRECISE_MEASURED", "TOLERANT_ESTIMATED"] },
+        "carry_distance": { "type": "string", "enum": ["PRECISE_MEASURED", "TOLERANT_ESTIMATED"] },
+        "compensated_clubface": { "type": "string", "enum": ["PRECISE_MEASURED", "TOLERANT_ESTIMATED"] }
       }
     }
   }

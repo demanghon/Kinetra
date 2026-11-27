@@ -9,9 +9,9 @@ const SCHEMAS_DIR = path.join(ROOT_DIR, "schemas");
 const FIXTURES_DIR = path.join(ROOT_DIR, "fixtures", "simulation");
 
 describe("Seam 1 — JSON Schema Draft 2020-12 Contract Validator (REQ-ARCH-003, REQ-SIM-002, REQ-API-001)", () => {
-  it("loads all 7 canonical schemas and validates a compliant SimulationFixture manifest with cross-schema $ref resolution", () => {
+  it("loads all 11 canonical schemas and validates a compliant SimulationFixture manifest with cross-schema $ref resolution", () => {
     const registry = SchemaRegistry.fromDirectory(SCHEMAS_DIR);
-    assert.equal(registry.count(), 7);
+    assert.equal(registry.count(), 11);
 
     const manifest01 = JSON.parse(
       fs.readFileSync(
@@ -24,6 +24,167 @@ describe("Seam 1 — JSON Schema Draft 2020-12 Contract Validator (REQ-ARCH-003,
       manifest01
     );
     assert.equal(result.valid, true, `Expected valid manifest, got: ${JSON.stringify(result.errors)}`);
+  });
+
+  it("validates the 4 new v2 schemas: metric-provenance, radar-telemetry (Tier 3A/3B), coach-analytics, and course-round", () => {
+    const registry = SchemaRegistry.fromDirectory(SCHEMAS_DIR);
+
+    const radarDoppler3A = {
+      capture_id: "cap-doppler-01",
+      radar_tier: "DOPPLER_1D_RADAR",
+      device_model: "DIY-CDM324-24GHz",
+      radial_ball_speed_mps: 43.2,
+      clubhead_speed_mps: 34.3,
+      measured_vertical_launch_deg: null,
+      measured_horizontal_launch_deg: null,
+      spin_measured: false,
+      measured_backspin_rpm: null,
+      measured_sidespin_rpm: null,
+      signal_snr_db: 28.5,
+      provenance: {
+        source: "DOPPLER_1D_RADAR",
+        accuracy_mode: "PRECISE_MEASURED",
+        uncertainty_label: "±1-2%",
+        confidence: 0.94,
+      },
+    };
+    const radarRes = registry.validate(
+      "https://kinetra.golf/schemas/radar-telemetry.schema.json",
+      radarDoppler3A
+    );
+    assert.equal(radarRes.valid, true, JSON.stringify(radarRes.errors));
+
+    const coachReport = {
+      report_id: "coach-2026-11-27-01",
+      generated_at_iso: "2026-11-27T19:00:00Z",
+      report_type: "PRACTICE_SESSION_REPORT",
+      active_sensor_tier: "TIER_2_IMU_GRIP",
+      primary_focus: {
+        fault_code: "FAULT_INSUFFICIENT_PELVIC_SHIFT",
+        title_fr: "Transfert du bassin insuffisant à l'impact",
+        root_cause_explanation_fr: "Le poids reste sur la jambe arrière à P7, provoquant un scooping compensatoire.",
+        observed_symptoms_fr: ["Smash Factor bas (1.26)", "Backspin élevé au Fer 7"],
+        key_phases: ["P5", "P7"],
+        recommended_drill_fr: "Step-Through Drill (15 balles au Fer 7)",
+        measurable_success_target_fr: "Hanche avant devant la ligne cheville à P7 sur >= 70% des coups",
+        priority_score: 88.5,
+        provenance: {
+          source: "SMARTPHONE_VISION",
+          accuracy_mode: "PRECISE_MEASURED",
+          uncertainty_label: "±1.5 cm",
+          confidence: 0.91,
+        },
+      },
+      secondary_focus: null,
+      practice_session_summary: {
+        session_id: "prac-01",
+        total_ball_strikes: 30,
+        ignored_dry_swings: 8,
+        per_club_stats: [
+          {
+            club_id: "iron-7-t100",
+            club_label: "7I",
+            shots_count: 30,
+            center_strike_rate_pct: 63.3,
+            mean_tempo_ratio: 2.9,
+            tempo_std_dev: 0.18,
+            mean_carry_m: 118.4,
+            lateral_dispersion_std_m: 6.2,
+            carry_provenance: {
+              source: "HYBRID_FUSION",
+              accuracy_mode: "TOLERANT_ESTIMATED",
+              uncertainty_label: "±8-12%",
+              confidence: 0.72,
+            },
+          },
+        ],
+        biggest_blocker_fr: "Fer 7 : scooping lié au manque de transfert bassin",
+        fatigue_drift: {
+          detected: true,
+          early_bucket_center_pct: 70.0,
+          late_bucket_center_pct: 50.0,
+          summary_fr: "Baisse de centrage de 20 pts sur le dernier tiers du seau.",
+        },
+      },
+      progression_trends: [
+        {
+          fault_code: "FAULT_INSUFFICIENT_PELVIC_SHIFT",
+          status: "IMPROVING",
+          sessions_analyzed: 3,
+          delta_summary_fr: "+3.5 cm de transfert bassin moyen vers la cible à P7.",
+        },
+      ],
+    };
+    const coachRes = registry.validate(
+      "https://kinetra.golf/schemas/coach-analytics.schema.json",
+      coachReport
+    );
+    assert.equal(coachRes.valid, true, JSON.stringify(coachRes.errors));
+
+    const courseRound = {
+      round_id: "round-01",
+      course_name: "Golf National — Aigle",
+      played_at_iso: "2026-11-27T09:00:00Z",
+      holes_count: 9,
+      active_sensor_tier: "TIER_2_IMU_GRIP",
+      benchmark_handicap: "HCP_10",
+      total_strokes: 41,
+      score_to_par: 5,
+      ignored_practice_swings_count: 14,
+      stats_summary: {
+        fir_hit: 5,
+        fir_opportunities: 7,
+        gir_hit: 4,
+        gir_opportunities: 9,
+        total_putts: 17,
+        scrambling_saved: 2,
+        scrambling_opportunities: 5,
+        penalties: 1,
+      },
+      strokes_gained: {
+        sg_off_the_tee: 0.4,
+        sg_approach: -1.8,
+        sg_around_the_green: 0.2,
+        sg_putting: -0.3,
+        sg_total: -1.5,
+      },
+      holes: [
+        {
+          hole_number: 1,
+          par: 4,
+          strokes: 4,
+          putts: 2,
+          fir: true,
+          gir: true,
+          shots: [
+            {
+              shot_number: 1,
+              club_id: "driver-1w",
+              mount_slot_id: 1,
+              detection_mode: "IMU_AUTO_16G_PDM",
+              start_gps: { lat: 48.7541, lon: 2.0752, horizontal_accuracy_m: 3.2 },
+              end_gps: { lat: 48.7559, lon: 2.0761, horizontal_accuracy_m: 3.5 },
+              played_distance_m: 211.4,
+              distance_provenance: {
+                source: "GPS_COURSE",
+                accuracy_mode: "PRECISE_MEASURED",
+                uncertainty_label: "±3-5 m",
+                confidence: 0.95,
+              },
+              start_lie: "TEE",
+              end_lie: "FAIRWAY",
+              penalty_strokes: 0,
+              shot_strokes_gained: 0.25,
+            },
+          ],
+        },
+      ],
+    };
+    const courseRes = registry.validate(
+      "https://kinetra.golf/schemas/course-round.schema.json",
+      courseRound
+    );
+    assert.equal(courseRes.valid, true, JSON.stringify(courseRes.errors));
   });
 
   it("rejects a ClubProfile whose 4-bit GPIO mount code is '1111' (reserved for UNMOUNTED state) or has undeclared properties", () => {

@@ -1,4 +1,11 @@
 target/
 **/target/
 node_modules/
+.venv-cad/
+**/__pycache__/
+*.pyc
 .DS_Store
+
+# Personal swing videos and local analysis artifacts (kept locally in workspace, never committed)
+fixtures/videos/*
+!fixtures/videos/README.md

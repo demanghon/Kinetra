@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kinetra.golf/schemas/radar-telemetry.schema.json",
+  "title": "RadarTelemetryMeasurement",
+  "description": "Unified RadarProvider contract supporting both Tier 3A entry-level/DIY 1D Doppler radar (radial speed) and Tier 3B full multi-antenna/hybrid launch monitor radar (3D launch vector and spin) (REQ-BAL-002, REQ-BAL-003, ADR-0006).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "capture_id",
+    "radar_tier",
+    "device_model",
+    "radial_ball_speed_mps",
+    "spin_measured",
+    "signal_snr_db",
+    "provenance"
+  ],
+  "properties": {
+    "capture_id": {
+      "type": "string"
+    },
+    "radar_tier": {
+      "type": "string",
+      "enum": ["DOPPLER_1D_RADAR", "FULL_RADAR"]
+    },
+    "device_model": {
+      "type": "string",
+      "examples": ["DIY-CDM324-24GHz", "OPS241-A", "Garmin-Approach-R10", "FlightScope-Mevo-Plus", "Rapsodo-MLM2PRO"]
+    },
+    "radial_ball_speed_mps": {
+      "type": "number",
+      "minimum": 5.0,
+      "maximum": 100.0,
+      "description": "Directly measured line-of-sight radial ball velocity (requires cosine correction in Tier 3A)."
+    },
+    "clubhead_speed_mps": {
+      "type": ["number", "null"],
+      "minimum": 5.0,
+      "maximum": 70.0
+    },
+    "measured_vertical_launch_deg": {
+      "type": ["number", "null"],
+      "minimum": 0.0,
+      "maximum": 60.0,
+      "description": "Populated in Tier 3B (FULL_RADAR); null in Tier 3A (DOPPLER_1D_RADAR)."
+    },
+    "measured_horizontal_launch_deg": {
+      "type": ["number", "null"],
+      "minimum": -30.0,
+      "maximum": 30.0,
+      "description": "Populated in Tier 3B (FULL_RADAR); null in Tier 3A (DOPPLER_1D_RADAR)."
+    },
+    "spin_measured": {
+      "type": "boolean",
+      "description": "True only when the radar/hybrid unit directly measures spin (e.g. Mevo+ Pro / MLM2PRO / TrackMan)."
+    },
+    "measured_backspin_rpm": {
+      "type": ["number", "null"],
+      "minimum": 500.0,
+      "maximum": 14000.0
+    },
+    "measured_sidespin_rpm": {
+      "type": ["number", "null"],
+      "minimum": -5000.0,
+      "maximum": 5000.0
+    },
+    "signal_snr_db": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 80.0
+    },
+    "provenance": {
+      "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json"
+    }
+  }
+}

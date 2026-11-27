@@ -1,96 +1,91 @@
-# 06 — Contrats d'API, Bus d'Événements Temps Réel & Intégration Client 3D (`schemas/` & `client-app`)
+# 06 — Contrats d'API, Schémas JSON & Expérience Mobile Visuelle Silencieuse (`schemas/` & `client-app`)
 
-- **Statut :** Normatif (Phase 1 — SDD)
-- **Version :** 1.0.0
-- **Modules cibles :** Tous les modules (`imu-engine`, `ballistic-core`, `video-sync`, `bag-scanner`, `sim-harness`, `client-app`)
-- **Répertoire des schémas :** `schemas/*.schema.json` (JSON Schema Draft 2020-12)
-
----
-
-## 1. Inventaire Normatif des Schémas de Données (`schemas/`)
-
-Tous les échanges inter-modules sont gouvernés par **7 schémas JSON Draft 2020-12** situés dans `schemas/` avec `$id` canonique et interdiction des propriétés non déclarées (`"additionalProperties": false`) :
-
-| Fichier de Schéma | `$id` Canonique | Producteur | Consommateur(s) | Rôle du Contrat |
-| :--- | :--- | :--- | :--- | :--- |
-| [club-profile.schema.json](../schemas/club-profile.schema.json) | `https://kinetra.golf/schemas/club-profile.schema.json` | `bag-scanner` / UI | `imu-engine`, `ballistic-core`, `client-app` | Définit un club du sac : matériau du shaft (`steel` \| `graphite`), flex (`L/A/R/S/X`), constantes mécaniques `ClubPhysicsCatalog` ($EI, GJ, \kappa_{\text{aniso}}$) et calibration `Keyed Butt-Cap Mount`. |
-| [ball-profile.schema.json](../schemas/ball-profile.schema.json) | `https://kinetra.golf/schemas/ball-profile.schema.json` | `client-app` / `sim-harness` | `ballistic-core` | Définit les propriétés physiques et aérodynamiques de la balle (`tour_ball` vs `range_ball`). |
-| [imu-telemetry.schema.json](../schemas/imu-telemetry.schema.json) | `https://kinetra.golf/schemas/imu-telemetry.schema.json` | `GeoTrick IMU` $\rightarrow$ `imu-engine` | `video-sync`, `ballistic-core`, `client-app` | Contient le burst $1000\text{ Hz}$ ($\pm 16\,g$), la signature d'écrêtage (`Impact Clipping Signature`), la localisation d'impact (`heel`/`center`/`toe`) et la `Compensated Clubface Orientation`. |
-| [video-sync-session.schema.json](../schemas/video-sync-session.schema.json) | `https://kinetra.golf/schemas/video-sync-session.schema.json` | `video-sync` | `ballistic-core`, `client-app` | Session vidéo v1 mono-smartphone (`dtl` ou `face_on`) ou v2 `dual_camera`, `Spatial Calibration Frame`, `Impact Sync Anchor` ($t=0$), fenêtre de départ DTL et squelette 3D. |
-| [bag-scanner.schema.json](../schemas/bag-scanner.schema.json) | `https://kinetra.golf/schemas/bag-scanner.schema.json` | `bag-scanner` | `client-app` | Événements de la machine à états d'onboarding interactif (consignes vocales TTS, résultat OCR/Vision, scores de confiance). |
-| [ballistic-trajectory.schema.json](../schemas/ballistic-trajectory.schema.json) | `https://kinetra.golf/schemas/ballistic-trajectory.schema.json` | `ballistic-core` | `client-app`, `sim-harness` | Vecteur de lancement fusionné, indicateurs `is_dry_swing` / `is_virtual_ball`, points 3D du vol, *carry*, roule, dispersion et équivalent `tour_ball`. |
-| [simulation-fixture.schema.json](../schemas/simulation-fixture.schema.json) | `https://kinetra.golf/schemas/simulation-fixture.schema.json` | `sim-harness` | `sim-harness` (CI/CD) | Contrat maître validant les manifests et les assertions `expected_outcomes.json` de `fixtures/simulation/`. |
+- **Statut :** Normatif (Phase 2 — 100 % React Native On-Device, Zéro TTS, Badges `Précis`/`Tolérant`)
+- **Version :** 2.0.0
+- **Modules cibles :** Tous les modules (`imu-engine`, `ballistic-core`, `video-sync`, `bag-scanner`, `coach-engine`, `course-tracker`, `sim-harness`, `client-app`)
+- **ADRs liés :** [ADR-0001](../docs/adr/0001-sdd-normative-ears-and-json-schema.md), [ADR-0005](../docs/adr/0005-react-native-jsi-skia-and-on-device-edge-ai.md), [ADR-0006](../docs/adr/0006-incremental-sensor-tiers-accuracy-modes-and-no-tts.md)
 
 ---
 
-## 2. Protocole d'Événements Temps Réel & Appels WASM/FFI
+## 1. Inventaire Normatif des Schémas (`schemas/*.schema.json`, Draft 2020-12)
 
-### 2.1 Interface WebAssembly (`imu-engine` & `ballistic-core` $\leftrightarrow$ `client-app` / `sim-harness`)
-Les moteurs Rust exposent trois fonctions pures déterministes sérialisant/désérialisant des structures validées par les schémas JSON :
+### 1.1 Schémas Existants (à enrichir avec `MetricProvenance` & sans TTS)
+| Schéma | Rôle du Contrat | Évolutions v2 |
+| :--- | :--- | :--- |
+| [club-profile.schema.json](../schemas/club-profile.schema.json) | Profil club, `ClubPhysicsCatalog`, `mount_slot_id` (`1..14`), calibration offset | Ajout des distances réelles GPS apprises sur parcours (`on_course_gapping_m`). |
+| [ball-profile.schema.json](../schemas/ball-profile.schema.json) | Propriétés `tour_ball` vs `range_ball` | Inchangé. |
+| [imu-telemetry.schema.json](../schemas/imu-telemetry.schema.json) | Burst 1000 Hz, signature d'impact, statut batterie/charge | Ajout drapeau `gyro_saturated_any` et bloc `MetricProvenance`. |
+| [video-sync-session.schema.json](../schemas/video-sync-session.schema.json) | Session vidéo, calibration, `Impact Sync Anchor`, squelette 3D | Ajout indexation **`swing_phases_p1_p10`** et métriques pro (*early extension*, *spine angle*, *pelvic shift*, *shaft lean*). |
+| [bag-scanner.schema.json](../schemas/bag-scanner.schema.json) | Machine à états onboarding visuel | **Suppression du champ vocal `tts_utterance_fr`**, remplacé par `visual_prompt_fr` + `haptic_cue`. |
+| [ballistic-trajectory.schema.json](../schemas/ballistic-trajectory.schema.json) | Fusion multi-sources, RK4 50 Hz, carry, roule | Ajout `active_sensor_tier`, `metric_provenance` par grandeur (`PRECISE_MEASURED` vs `TOLERANT_ESTIMATED`). |
+| [simulation-fixture.schema.json](../schemas/simulation-fixture.schema.json) | Manifests & assertions CI/CD | Ajout assertions sur `accuracy_mode` et champs radar/coach/parcours optionnels. |
+
+### 1.2 Nouveaux Schémas Créés (Phase 2 — 11 Schémas Canoniques au Total)
+| Nouveau Schéma | Producteur | Consommateur(s) | Rôle du Contrat |
+| :--- | :--- | :--- | :--- |
+| [metric-provenance.schema.json](../schemas/metric-provenance.schema.json) | Tous les moteurs | Tous les modules & UI | Contrat transversal réutilisable (`$ref`) de provenance, mode `PRECISE_MEASURED` vs `TOLERANT_ESTIMATED`, incertitude et confiance. |
+| [radar-telemetry.schema.json](../schemas/radar-telemetry.schema.json) | Adaptateur `RadarProvider` (3A / 3B) | `ballistic-core`, `sim-harness`, `client-app` | Contrat unifié pour Radar Doppler 1D (vitesse radiale) et Launch Monitor Radar 3D (angles + spin). |
+| [coach-analytics.schema.json](../schemas/coach-analytics.schema.json) | `coach-engine` | `client-app`, `sim-harness` | Diagnostic causes racines, priorités actives (max 2), drills, bilan de séance de practice et tendances longitudinales (zéro TTS). |
+| [course-round.schema.json](../schemas/course-round.schema.json) | `course-tracker` | `coach-engine`, `client-app`, `sim-harness` | Partie sur parcours : trous, coups GPS validés, coups d'essai rejetés, score auto, FIR/GIR/Putts et **Strokes Gained**. |
+
+---
+
+## 2. Interfaces Natif FFI / WASM (`imu-engine` & `ballistic-core`)
+
+Les moteurs Rust compilent en bibliothèques natives Android (`.so`) / iOS (`.a`) appelées via JSI/FFI ($< 0.5\text{ ms}$) et en `wasm32-unknown-unknown` :
 1. `analyze_imu_swing(burst_json: &str, club_profile_json: &str) -> Result<String, KinetraError>`
-   - Entrées : flux brut $1000\text{ Hz}$ + `Club Profile`.
-   - Sortie : objet `ImuSwingAnalysis` conforme à `imu-telemetry.schema.json` (incluant `Impact Clipping Signature` et `Compensated Clubface Orientation`).
-2. `compute_ballistic_flight(imu_analysis_json: &str, video_sync_json: &str, ball_profile_json: &str) -> Result<String, KinetraError>`
-   - Entrées : sortie `imu-engine` + sortie `video-sync` + `Ball Profile`.
-   - Sortie : objet `BallisticFlightResult` conforme à `ballistic-trajectory.schema.json`.
-3. `verify_address_tare(stream_100hz_window_json: &str, spatial_calibration_json: &str) -> Result<String, KinetraError>`
-   - Vérifie l'immobilité de $0.8\text{ s}$ à l'adresse et retourne le quaternion de tare $\mathbf{q}_{\text{tare}}$.
-
-### 2.2 Bus WebSocket (`client-app` $\leftrightarrow$ `video-sync` & `bag-scanner`)
-Les messages échangés sur le bus WebSocket suivent une enveloppe JSON typée :
-- `session.calibration.updated` : statut temps réel du niveau à bulle virtuel et de l'alignement au sol.
-- `imu.address.locked` : notification de verrouillage de la tare d'adresse (`Address Pose Tare` validée, bip sonore "Prêt à swinguer").
-- `swing.captured.raw` : réception du burst IMU $1000\text{ Hz}$ et du segment audio/vidéo.
-- `swing.analysis.completed` : diffusion simultanée vers Highcharts (courbes de vitesse, déflexion shaft, saturation $16\,g$, torsion $\omega_z$) et Three.js (ruban 3D du plan de swing, animation de la déflexion du shaft et trajectoire balistique 3D).
-- `bag_scanner.step.prompt` : émission de la consigne vocale TTS (`tts_utterance_fr`) et de l'état courant du scan de club.
+2. `compute_ballistic_flight(imu_analysis_json: Option<&str>, video_sync_json: Option<&str>, radar_json: Option<&str>, ball_profile_json: &str) -> Result<String, KinetraError>`
+3. `verify_address_tare(stream_window_json: &str, nominal_offset_deg: f64) -> Result<String, KinetraError>`
 
 ---
 
-## 3. Spécification de Restitution Client Mobile (`src/client-app` : React Native JSI + Skia 120Hz + VisionCamera v4 + Three.js + On-Device Voice/Vision AI)
+## 3. Spécification de l'Application Mobile (`src/client-app` / `apps/mobile`)
 
-1. **Vue Télémétrie $120\text{ Hz}$ (React Native Skia & Victory Native XL Synchronisés sur $t = 0$)** :
-   - Curseur temporel vertical partagé à $120\text{ Hz}$ avec le lecteur vidéo image par image ($t \in [-1200\text{ ms}, +300\text{ ms}]$).
-   - Courbe 1 : Vitesse tête de club compensée vs vitesse des mains (mise en évidence du *release* et du *kick* du shaft).
-   - Courbe 2 : Déflexion du shaft en mm (*Lead/Lag* et *Toe-Down Droop*) + angle de torsion (*Twist* en degrés).
-   - Courbe 3 : Signature d'impact à $1000\text{ Hz}$ (zoom sur $[-5\text{ ms}, +25\text{ ms}]$ montrant le plateau d'écrêtage à $16\,g$, le saut de torsion gyroscopique $\Delta \omega_z$ et le *ring-down* avec affichage graphique de la face de club et du point d'impact `Toe / Center / Heel`).
-2. **Scène 3D Interactive (`@react-three/fiber` + `expo-gl` OpenGL ES / Metal) & Overlay Caméra Live (`VisionCamera v4` + `MediaPipe LiteRT`)** :
-   - En direct pendant la session : superposition GPU zéro-copie à $60\text{ FPS}$ du niveau à bulle virtuel, des repères au sol et du squelette 3D MediaPipe exécuté localement sur le NPU/GPU du smartphone.
-   - Interaction vocale locale en direct (`Sherpa-ONNX` / `Whisper.rn` STT + `Piper Neural TTS` embarqué) pour dialoguer hors-ligne avec le joueur ($< 150\text{ ms}$ de latence).
-   - Rendu 3D post-swing du squelette, du ruban du plan de swing (*Backswing* en bleu, *Downswing* en orange) et de la trajectoire de balle avec cône de dispersion, sommet (*apex*), point de chute (*carry*), roule (*roll*), et superposition en pointillés de la courbe comparative `tour_ball` lorsque l'utilisateur tape des balles de practice (`range_ball`).
-3. **Jauge de Batterie & Suivi d'Avancement de Charge du Capteur GeoTrick (`Battery & Charge Status Widget`)** :
-   - **En session de jeu (`DISCHARGING`)** : affichage permanent dans l'en-tête de `client-app` du pourcentage de batterie (`battery_percent`), de la tension (`battery_mv`), du club actuellement détecté (`mount_slot_id`), de l'autonomie restante estimée en heures de jeu (`estimated_remaining_play_hours`) et d'une alerte visuelle/vocale dès que `battery_percent <= 15%`.
-   - **En cours de recharge USB-C (`CHARGING_CC` / `CHARGING_CV` / `CHARGE_COMPLETE`)** : affichage d'une jauge animée d'avancement de la charge en temps réel ($0\% \rightarrow 100\%$), de la phase de charge (`Courant Constant 50 mA` puis `Finition Tension Constante 4.2 V`), du temps restant estimé en minutes (`estimated_minutes_to_full`), d'une notification lorsque la charge atteint $100\%$ (`CHARGE_COMPLETE`), et d'une alerte spécifique si le câble USB-C est branché alors que l'interrupteur physique `ESP101` est resté sur `OFF` (`SWITCH_OFF_DURING_CHARGE_WARNING`).
-4. **Coach Vocal Naturel On-Device (`VocalCoachService` : `Sherpa-ONNX` + `Piper Neural TTS` / `Kokoro-82M`)** :
-   - Synthèse vocale neuronale française exécutée **100 % en local sur le téléphone** (sans reconnaissance vocale STT en v1 : communication unidirectionnelle Téléphone $\rightarrow$ Joueur, fluide et naturelle en $< 40\text{ ms}$).
-   - **Usages partagés** :
-     1. **Guidage d'onboarding du sac (`bag-scanner`)** : indique quand présenter la tête, quand tourner le manche, quand clipser le capteur sur l'embase et confirme à voix haute le club reconnu.
-     2. **Indications de session live** : annonce automatiquement le changement de club dès que le capteur est clipsé sur une nouvelle embase (*"Fer 7 sélectionné"*) et confirme le verrouillage de la posture d'adresse (*"Prêt"*).
-     3. **Conseils d'entraînement post-swing (`Training Feedback`)** : génère et énonce après chaque coup un diagnostic synthétique et un conseil actionnable basés sur les métriques mesurées (ex. vitesse tête de club, centrage `toe`/`center`/`heel`, angle de face compensé, chemin de club et *carry*).
+Stack unique : **React Native (New Architecture JSI) + Skia 120 Hz + Victory Native XL + VisionCamera v4 + Three.js (`@react-three/fiber`)**, **100 % On-Device et silencieuse (aucun moteur TTS, aucun backend obligatoire)**.
+
+### Les 4 Écrans Principaux
+1. **Studio Vidéo Pro (Palier 1+)** :
+   - Capture 60–240 FPS shutter court, niveau à bulle AR, auto-clip.
+   - Lecteur image par image Skia $120\text{ Hz}$ avec saut direct **`P1` $\rightarrow$ `P10`**, palette de tracés vectoriels, squelette/plans automatiques et comparaison **Côte à Côte / Ghost Overlay** synchronisée sur `P7` ($t = 0$).
+2. **Practice & Télémétrie (Paliers 1 $\rightarrow$ 3B)** :
+   - En-tête permanent affichant le **`Sensor Tier` actif**, le club détecté (`mount_slot_id`), et le widget batterie/charge `BQ25101` (`battery_percent`, `charging_state`, `estimated_minutes_to_full`, alerte `SWITCH_OFF_DURING_CHARGE_WARNING`).
+   - Cartes de métriques avec **badge visuel explicite `Précis` vs `Tolérant (±)`**, courbes synchronisées Victory Native XL ($120\text{ Hz}$) et vue 3D trajectoire (avec courbe pointillée `tour_ball` en mode practice).
+3. **Coach & Progression (100 % Visuel/Texte, Zéro TTS)** :
+   - Carte **Priorité #1 actuelle** (cause racine illustrée sur tes arrêts sur image P4/P7 + drill concret).
+   - Bilan de séance de practice (tableaux dispersion par club, régularité, fatigue) et graphiques de progression multi-séances.
+4. **Parcours & Partie GPS (`On-Course Round`)** :
+   - Vue carte satellite / trou en cours, club auto-détecté en temps réel, compteur discret des coups validés (coups d'essai filtrés automatiquement), carte de score auto-remplie, distances GPS par club et résumé **Strokes Gained** fin de partie.
 
 ---
 
 ## 4. Codes d'Erreur Normalisés
 
-| Code d'Erreur | Module Émetteur | Signification & Action Système |
+| Code d'Erreur | Module Émetteur | Signification & Action UI Visuelle |
 | :--- | :--- | :--- |
-| `ERR_SCHEMA_VALIDATION_FAILED` | Tous | Le payload JSON viole le schéma Draft 2020-12 correspondant. |
-| `ERR_MOUNT_NOT_LOCKED` | `imu-engine` | Le capteur GeoTrick n'est pas enclenché à fond dans la `Keyed Butt-Cap Mount` (`KEYED_MOUNT_LOCKED == 0`). |
-| `ERR_ADDRESS_TARE_UNSTABLE` | `imu-engine` | Le joueur a démarré son backswing sans marquer la pause de $0.8\text{ s}$ à l'adresse. |
-| `ERR_BLE_BURST_CRC_MISMATCH` | `imu-engine` | Trame corrompue dans le burst $1000\text{ Hz}$ $\implies$ demande de retransmission BLE automatique du bloc. |
-| `ERR_CAMERA_TILT_OUT_OF_BOUNDS` | `video-sync` | Le smartphone a bougé hors des tolérances du niveau à bulle ($|\text{roll}| > 1^\circ$ ou $|\text{pitch}| > 3^\circ$). |
+| `ERR_SCHEMA_VALIDATION_FAILED` | Tous | Payload non conforme JSON Schema Draft 2020-12. |
+| `ERR_MOUNT_NOT_LOCKED` | `imu-engine` | Capteur déclipsé (`mount_slot_id == 0`). |
+| `ERR_MOUNT_MISALIGNED_REPOSITION_REQUIRED` | `imu-engine` | Offset de pose embase $> \pm 12.0^\circ$ $\implies$ invite visuelle de réalignement. |
+| `ERR_ADDRESS_TARE_UNSTABLE` | `imu-engine` | Pause d'adresse $< 0.8\text{ s}$. |
+| `ERR_BLE_BURST_CRC_MISMATCH` | `imu-engine` | Trame corrompue $\implies$ retransmission BLE automatique. |
+| `ERR_GYRO_SATURATION_DETECTED` | `imu-engine` | Dépassement $\pm 2000^\circ/\text{s}$ $\implies$ dégradation du score de confiance + avertissement technique. |
+| `ERR_CAMERA_TILT_OUT_OF_BOUNDS` | `video-sync` | Smartphone hors tolérance niveau à bulle. |
+| `ERR_GPS_ACCURACY_LOW` | `course-tracker` | Précision GNSS $> 10\text{ m}$ $\implies$ tag `TOLERANT_ESTIMATED` sur la distance du coup. |
 
 ---
 
 ## 5. Exigences Normatives (`REQ-API-*`)
 
 ### `REQ-API-001` — Validation Systématique JSON Schema Draft 2020-12
-> **When** un événement ou un résultat d'analyse est émis sur le bus WebSocket ou retourné par le module WebAssembly, **the system shall** garantir qu'il passe sans erreur la validation contre son schéma dans `schemas/*.schema.json`.
+> **When** un objet traverse une frontière de module ou est sauvegardé, **the system shall** valider sa conformité contre `schemas/*.schema.json`.
 
-### `REQ-API-002` — Synchronisation Curseur Vidéo ↔ Highcharts ↔ Scène 3D
-> **While** l'utilisateur déplace le curseur temporel de lecture d'un swing dans `client-app`, **the system shall** synchroniser à $\le 1\text{ frame}$ près l'image vidéo affichée, le marqueur vertical sur les courbes Highcharts et la pose 3D du club dans Three.js en utilisant `Impact Sync Anchor` ($t = 0$) comme origine commune.
+### `REQ-API-002` — Synchronisation Curseur Vidéo P1–P10 ↔ Courbes Skia ↔ Vue 3D
+> **While** l'utilisateur scrubbe un swing dans `client-app`, **the system shall** synchroniser à $\le 1\text{ frame}$ près la vidéo, les tracés biomécaniques, les courbes Victory Native XL et la vue 3D autour de `Impact Sync Anchor` (`P7`, $t = 0$).
 
-### `REQ-API-003` — Affichage Temps Réel de l'État Batterie & de l'Avancement de la Charge
-> **While** le capteur GeoTrick IMU est connecté en BLE (en session de swing ou branché sur son chargeur USB-C), **the system shall** afficher dans `client-app` le niveau de batterie (`battery_percent`, `battery_mv`), l'état du chargeur (`charging_state`), la barre de progression de la charge avec le décompte en minutes (`estimated_minutes_to_full`) jusqu'à $100\%$, ainsi qu'une alerte immédiate si `charging_state == "SWITCH_OFF_DURING_CHARGE_WARNING"` ou si `battery_percent <= 15.0`.
+### `REQ-API-003` — Affichage Obligatoire des Badges `Précis` vs `Tolérant`
+> **When** une métrique est rendue dans `client-app`, **the system shall** afficher visuellement son `accuracy_mode` (`PRECISE_MEASURED` vs `TOLERANT_ESTIMATED`) et permettre de consulter sa source (`MetricProvenance`) et sa marge d'incertitude en 1 tap.
 
-### `REQ-API-004` — Synthèse Vocale Neuronale Locale (`VocalCoachService`) pour l'Onboarding et les Conseils d'Entraînement
-> **When** une étape du `bag-scanner` change d'état, qu'un changement d'embase de club (`mount_slot_id`) est détecté en BLE, ou que l'analyse d'un swing se termine pendant un entraînement, **the system shall** synthétiser et diffuser localement sur le smartphone (via `Sherpa-ONNX` avec le modèle neuronal français `Piper fr_FR-siwis-medium` ou `Kokoro-82M`, sans accès réseau ni STT) l'indication sonore ou le conseil biomécanique/balistique correspondant en moins de $80\text{ ms}$.
+### `REQ-API-004` — Télémétrie Batterie & Charge `BQ25101` Temps Réel
+> **While** le capteur GeoTrick est connecté en BLE (jeu ou recharge USB-C), **the system shall** afficher `battery_percent`, `charging_state`, le temps restant (`estimated_minutes_to_full` ou `estimated_remaining_play_hours`) et une bannière visuelle d'alerte pour `SWITCH_OFF_DURING_CHARGE_WARNING` ou `battery_percent <= 15%`.
+
+### `REQ-API-005` — Interface 100 % Silencieuse (Absence Totale de TTS)
+> **While** l'utilisateur interagit avec `client-app` (onboarding, practice, coaching, parcours), **the system shall** restituer toute information exclusivement en texte/graphique/haptique sans jamais initialiser ni invoquer de moteur de synthèse vocale TTS.

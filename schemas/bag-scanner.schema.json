@@ -2,14 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kinetra.golf/schemas/bag-scanner.schema.json",
   "title": "BagScannerInteractiveEvent",
-  "description": "Interactive voice-guided (TTS) and continuous video club onboarding state, supporting full-bag onboarding and single-club post-hoc update with 4-bit Auto-ID mount binding.",
+  "description": "100% visual & silent (zero TTS) continuous video club onboarding state supporting full-bag onboarding, single-club update, Tier 1 (smartphone only), and Tier 2+ 4-bit Auto-ID mount binding (REQ-BAG-001..007, ADR-0006).",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "scan_session_id",
     "scan_mode",
     "current_state",
-    "tts_utterance_fr",
+    "visual_prompt_fr",
+    "haptic_cue",
     "frame_sharpness_score",
     "detected_mount_slot_id",
     "extracted_attributes",
@@ -39,9 +40,14 @@
         "CLUB_SAVED"
       ]
     },
-    "tts_utterance_fr": {
+    "visual_prompt_fr": {
       "type": "string",
-      "description": "Spoken French guidance delivered to the golfer via Text-To-Speech."
+      "description": "Concise on-screen French AR banner guidance displayed visually to the golfer (zero synthesized voice TTS per ADR-0006)."
+    },
+    "haptic_cue": {
+      "type": "string",
+      "enum": ["NONE", "STEP_LOCKED", "WARNING_ALERT", "CLUB_SAVED"],
+      "description": "Subtle tactile haptic pulse emitted on state progression or alignment alert."
     },
     "frame_sharpness_score": {
       "type": "number",
@@ -52,7 +58,7 @@
       "type": ["integer", "null"],
       "minimum": 1,
       "maximum": 14,
-      "description": "Mount slot ID (1..14) received over BLE when the golfer clips the XIAO sensor onto the club's Keyed Butt-Cap Mount."
+      "description": "Mount slot ID (1..14) received over BLE in Tier 2+, or null in Tier 1 (smartphone-only)."
     },
     "extracted_attributes": {
       "type": "object",
@@ -97,7 +103,7 @@
     },
     "requires_user_confirmation": {
       "type": "boolean",
-      "description": "True whenever any required attribute confidence is below 0.85 after the 6s scan window."
+      "description": "True whenever any required attribute confidence is below 0.85 after the 4s scan window or when mount alignment exceeds ±12°."
     },
     "resolved_club_profile": {
       "oneOf": [

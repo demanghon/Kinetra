@@ -1,7 +1,7 @@
 /**
- * `bag-scanner` — On-Device Vision (`YOLOv11n` + `PaddleOCR-v4` + `MobileNetV3-Small`)
- * & Local Neural TTS (`Sherpa-ONNX` + `Piper / Kokoro-82M`) Bag Onboarding & Single-Club
- * Update Engine (`REQ-BAG-001`..`007`, `specs/03-bag-scanner-ai.md`).
+ * `bag-scanner` — 100% Visual & Silent (Zero TTS) On-Device Vision
+ * (`YOLOv11n` + `PaddleOCR-v4` + `MobileNetV3-Small`) Bag Onboarding & Single-Club
+ * Update Engine (`REQ-BAG-001`..`007`, `specs/03-bag-scanner-ai.md`, `ADR-0006`).
  */
 
 export type ClubCategory =
@@ -62,11 +62,14 @@ export interface ClubProfilePayload {
   };
 }
 
+export type HapticCue = "NONE" | "STEP_LOCKED" | "WARNING_ALERT" | "CLUB_SAVED";
+
 export interface BagScannerInteractiveEvent {
   scan_session_id: string;
   scan_mode: ScanMode;
   current_state: BagScannerState;
-  tts_utterance_fr: string;
+  visual_prompt_fr: string;
+  haptic_cue: HapticCue;
   frame_sharpness_score: number;
   detected_mount_slot_id: number | null;
   extracted_attributes: {
@@ -263,7 +266,8 @@ export class BagScannerSession {
   private readonly scanSessionId: string;
   private readonly scanMode: ScanMode;
   private state: BagScannerState = "WAIT_CLUB_HEAD";
-  private ttsUtteranceFr: string;
+  private visualPromptFr: string;
+  private hapticCue: HapticCue = "NONE";
   private sharpnessScore = 0.0;
   private detectedMountSlotId: number | null;
   private clubCategory: ClubCategory | null = null;
@@ -283,10 +287,10 @@ export class BagScannerSession {
     this.scanSessionId = options.scanSessionId;
     this.scanMode = options.scanMode;
     this.detectedMountSlotId = options.preClippedMountSlotId ?? null;
-    this.ttsUtteranceFr =
+    this.visualPromptFr =
       options.scanMode === "SINGLE_CLUB_UPDATE" && this.detectedMountSlotId !== null
-        ? `Mise à jour du club sur l'embase numéro ${this.detectedMountSlotId}. Présentez la tête du club devant la caméra.`
-        : "Présentez la tête de votre club devant la caméra.";
+        ? `Mise à jour embase #${this.detectedMountSlotId} — 1/3 Cadrez la tête du club.`
+        : "1/3 — Cadrez la tête de votre club devant la caméra.";
   }
 
   public currentEvent(): BagScannerInteractiveEvent {
@@ -294,7 +298,8 @@ export class BagScannerSession {
       scan_session_id: this.scanSessionId,
       scan_mode: this.scanMode,
       current_state: this.state,
-      tts_utterance_fr: this.ttsUtteranceFr,
+      visual_prompt_fr: this.visualPromptFr,
+      haptic_cue: this.hapticCue,
       frame_sharpness_score: this.sharpnessScore,
       detected_mount_slot_id: this.detectedMountSlotId,
       extracted_attributes: {
@@ -328,7 +333,8 @@ export class BagScannerSession {
     this.sharpnessScore = frame.sharpnessScore;
     if (frame.sharpnessScore < 0.70) {
       this.state = "SCANNING_HEAD";
-      this.ttsUtteranceFr = "Stabilisez la tête du club devant la caméra.";
+      this.hapticCue = "NONE";
+      this.visualPromptFr = "Stabilisez la tête du club dans le cadre.";
       return this.currentEvent();
     }
 
@@ -340,14 +346,17 @@ export class BagScannerSession {
 
     if (frame.headConfidence >= 0.85) {
       this.state = "WAIT_SHAFT_LABEL";
+      this.hapticCue = "STEP_LOCKED";
       this.requiresUserConfirmation = false;
-      this.ttsUtteranceFr = `${frame.clubLabel} ${frame.brand} ${frame.model} reconnu. Tournez maintenant le club et montrez les inscriptions du manche.`;
+      this.visualPromptFr = `${frame.clubLabel} ${frame.brand} ${frame.model} validé — 2/3 Montrez le manche.`;
     } else if (frame.timedOutAfter6s) {
       this.state = "ASK_USER_HEAD";
+      this.hapticCue = "WARNING_ALERT";
       this.requiresUserConfirmation = true;
-      this.ttsUtteranceFr = "Sélectionnez le numéro du club à l'écran.";
+      this.visualPromptFr = "Sélectionnez le club à l'écran.";
     } else {
       this.state = "SCANNING_HEAD";
+      this.hapticCue = "NONE";
     }
     return this.currentEvent();
   }
@@ -363,7 +372,8 @@ export class BagScannerSession {
     this.sharpnessScore = frame.sharpnessScore;
     if (frame.sharpnessScore < 0.70) {
       this.state = "SCANNING_SHAFT";
-      this.ttsUtteranceFr = "Stabilisez le manche devant la caméra.";
+      this.hapticCue = "NONE";
+      this.visualPromptFr = "Stabilisez le manche dans le cadre.";
       return this.currentEvent();
     }
 
@@ -386,15 +396,18 @@ export class BagScannerSession {
         return this.bindMountSlot(this.detectedMountSlotId);
       }
       this.state = "WAIT_MOUNT_CLIP";
+      this.hapticCue = "STEP_LOCKED";
       const matFr = this.shaftMaterial === "steel" ? "Acier" : "Graphite";
-      this.ttsUtteranceFr = `Manche ${matFr} flex ${this.flexRating} détecté. Clipsez maintenant le capteur sur l'embase de ce club.`;
+      this.visualPromptFr = `Manche ${matFr} ${this.flexRating} validé — 3/3 Clipsez le capteur sur l'embase.`;
     } else if (frame.timedOutAfter6s) {
       this.state = "ASK_USER_SHAFT";
+      this.hapticCue = "WARNING_ALERT";
       this.requiresUserConfirmation = true;
-      this.ttsUtteranceFr =
-        "Inscription peu lisible : touchez Acier ou Graphite et le flex à l'écran.";
+      this.visualPromptFr =
+        "Étiquette peu lisible : touchez Acier/Graphite et le flex.";
     } else {
       this.state = "SCANNING_SHAFT";
+      this.hapticCue = "NONE";
     }
 
     return this.currentEvent();
@@ -414,7 +427,8 @@ export class BagScannerSession {
       return this.bindMountSlot(this.detectedMountSlotId);
     }
     this.state = "WAIT_MOUNT_CLIP";
-    this.ttsUtteranceFr = "Clipsez maintenant le capteur sur l'embase de ce club.";
+    this.hapticCue = "STEP_LOCKED";
+    this.visualPromptFr = "3/3 — Clipsez le capteur sur l'embase de ce club.";
     return this.currentEvent();
   }
 
@@ -428,10 +442,11 @@ export class BagScannerSession {
     const roundedOffset = Math.round(measuredAlignmentOffsetDeg * 10) / 10;
     if (Math.abs(roundedOffset) > 12.0) {
       this.state = "WAIT_MOUNT_CLIP";
+      this.hapticCue = "WARNING_ALERT";
       this.requiresUserConfirmation = true;
       this.resolvedClubProfile = null;
       const sideFr = roundedOffset > 0 ? "la droite" : "la gauche";
-      this.ttsUtteranceFr = `Attention, l'embase numéro ${mountSlotId} est décalée de ${Math.abs(roundedOffset).toFixed(1)} degrés vers ${sideFr}. Décollez-la maintenant et réalignez la flèche FACE avec le bord d'attaque du club.`;
+      this.visualPromptFr = `Embase #${mountSlotId} décalée de ${Math.abs(roundedOffset).toFixed(1)}° vers ${sideFr}. Décollez-la et réalignez la flèche ▲ FACE.`;
       return this.currentEvent();
     }
 
@@ -451,15 +466,16 @@ export class BagScannerSession {
     });
 
     this.state = "CLUB_SAVED";
+    this.hapticCue = "CLUB_SAVED";
     const matFr = this.shaftMaterial === "steel" ? "Acier" : "Graphite";
     const offsetNote =
       Math.abs(roundedOffset) > 0.05
-        ? ` (étalonnage d'alignement ${roundedOffset > 0 ? "+" : ""}${roundedOffset.toFixed(1)}° enregistré)`
+        ? ` (offset ${roundedOffset > 0 ? "+" : ""}${roundedOffset.toFixed(1)}° enregistré)`
         : "";
-    this.ttsUtteranceFr =
+    this.visualPromptFr =
       this.scanMode === "SINGLE_CLUB_UPDATE"
-        ? `${this.clubLabel} ${this.brand} ${this.model} en ${matFr} ${this.flexRating} mis à jour sur l'embase numéro ${mountSlotId}${offsetNote}.`
-        : `${this.clubLabel} ${this.brand} ${this.model} lié à l'embase numéro ${mountSlotId}${offsetNote}. Passez au club suivant.`;
+        ? `${this.clubLabel} ${this.brand} ${this.model} (${matFr} ${this.flexRating}) mis à jour sur embase #${mountSlotId}${offsetNote}.`
+        : `${this.clubLabel} ${this.brand} ${this.model} lié à l'embase #${mountSlotId}${offsetNote}.`;
 
     return this.currentEvent();
   }

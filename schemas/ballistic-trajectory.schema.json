@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kinetra.golf/schemas/ballistic-trajectory.schema.json",
   "title": "BallisticTrajectoryResult",
-  "description": "3D ballistic launch vector, aerodynamic flight metrics, range_ball vs tour_ball comparison, and Dry Swing support.",
+  "description": "3D ballistic launch vector, incremental multi-tier fusion (Smartphone / IMU / Doppler 1D / Full Radar), explicit MetricProvenance (PRECISE_MEASURED vs TOLERANT_ESTIMATED), range_ball vs tour_ball comparison, and Dry Swing support.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -18,11 +18,22 @@
     "capture_id": {
       "type": "string"
     },
+    "active_sensor_tier": {
+      "type": "string",
+      "enum": [
+        "TIER_1_SMARTPHONE",
+        "TIER_2_IMU_GRIP",
+        "TIER_3A_DOPPLER_1D",
+        "TIER_3B_FULL_RADAR"
+      ]
+    },
     "fusion_mode": {
       "type": "string",
       "enum": [
         "HYBRID_IMU_AND_DTL_VIDEO",
         "AUTONOMOUS_IMU_FACE_ON",
+        "DOPPLER_1D_HYBRID",
+        "FULL_RADAR_DIRECT",
         "DRY_SWING_VIRTUAL_BALL",
         "DRY_SWING_KINEMATICS_ONLY"
       ]
@@ -83,6 +94,18 @@
         "landing_angle_deg": { "type": "number", "minimum": 0.0, "maximum": 75.0 },
         "flight_time_s": { "type": "number", "minimum": 0.0, "maximum": 12.0 },
         "tour_ball_equivalent_carry_m": { "type": "number", "minimum": 0.0, "maximum": 380.0 }
+      }
+    },
+    "metric_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ball_speed": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "clubhead_speed": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "smash_factor": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "launch_angles": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "spin": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "carry_distance": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" }
       }
     },
     "trajectory_points_50hz": {

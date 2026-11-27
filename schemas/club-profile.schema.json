@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kinetra.golf/schemas/club-profile.schema.json",
   "title": "ClubProfile",
-  "description": "Physical, geometric, and elastodynamic specification of a golf club and its 4-bit Auto-ID Keyed Butt-Cap Mount.",
+  "description": "Physical, geometric, and elastodynamic specification of a golf club, its optional 4-bit Auto-ID Keyed Butt-Cap Mount (Tier 2+), and real on-course GPS gapping distances.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -146,7 +146,7 @@
       }
     },
     "butt_cap_mount": {
-      "type": "object",
+      "type": ["object", "null"],
       "additionalProperties": false,
       "required": [
         "mount_slot_id",
@@ -168,14 +168,32 @@
         },
         "keyway_type": {
           "type": "string",
-          "const": "ASYMMETRIC_D_LOCK_V1"
+          "enum": ["ASYMMETRIC_D_LOCK_V1", "ASYMMETRIC_D_LOCK_V2_BREP"]
         },
         "nominal_face_alignment_offset_deg": {
           "type": "number",
           "minimum": -12.0,
           "maximum": 12.0,
-          "description": "Permanent axial alignment offset (in degrees) measured during initial gravity calibration of the glued mount (auto-compensated up to ±12°; >12° requires physical repositioning)."
+          "description": "Permanent axial alignment offset (in degrees) measured during initial gravity calibration of the mount (auto-compensated up to ±12°; >12° requires physical repositioning)."
         }
+      }
+    },
+    "on_course_gapping_m": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "sample_count",
+        "median_total_distance_m",
+        "p75_good_strike_distance_m",
+        "lateral_dispersion_std_m",
+        "provenance"
+      ],
+      "properties": {
+        "sample_count": { "type": "integer", "minimum": 1 },
+        "median_total_distance_m": { "type": "number", "minimum": 0.0, "maximum": 400.0 },
+        "p75_good_strike_distance_m": { "type": "number", "minimum": 0.0, "maximum": 420.0 },
+        "lateral_dispersion_std_m": { "type": "number", "minimum": 0.0, "maximum": 100.0 },
+        "provenance": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" }
       }
     }
   }

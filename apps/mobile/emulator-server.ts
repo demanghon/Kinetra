@@ -1,0 +1,173 @@
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  INITIAL_SHOT_TELEMETRY,
+  KINETRA_BAG_14_CLUBS,
+  type ShotTelemetry,
+  buildTrajectoryCurve,
+} from "./src/data/telemetryPresets.ts";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.KINETRA_MOBILE_PORT || 4173);
+
+let simCounter = 1;
+
+export function generateLiveBleShot(slotId: number): ShotTelemetry {
+  const club =
+    KINETRA_BAG_14_CLUBS.find((c) => c.slotId === slotId) ?? KINETRA_BAG_14_CLUBS[6];
+
+  // Deterministic pseudo-random variation around club physics profile
+  const phase = simCounter * 1.37;
+  simCounter += 1;
+
+  const baseClubSpeedMph = 110 - (club.loftDeg - 9) * 0.68;
+  const clubSpeedMph = Number((baseClubSpeedMph + Math.sin(phase) * 2.1).toFixed(1));
+  const clubSpeedKmh = Number((clubSpeedMph * 1.60934).toFixed(1));
+
+  const strikeOffsetMm = Number((Math.cos(phase * 1.3) * 5.2).toFixed(1));
+  const strikeVerticalMm = Number((Math.sin(phase * 0.9) * 3.0).toFixed(1));
+  const strikeLocation: "toe" | "center" | "heel" =
+    strikeOffsetMm > 7.5 ? "toe" : strikeOffsetMm < -7.5 ? "heel" : "center";
+
+  const smashPenalty = Math.min(0.09, Math.abs(strikeOffsetMm) * 0.004);
+  const smashFactor = Number((club.targetSmash - smashPenalty).toFixed(2));
+  const ballSpeedMph = Number((clubSpeedMph * smashFactor).toFixed(1));
+  const ballSpeedKmh = Number((ballSpeedMph * 1.60934).toFixed(1));
+
+  const clubPathDeg = Number((1.4 + Math.sin(phase) * 2.2).toFixed(1));
+  const faceAngleDeg = Number((clubPathDeg * 0.45 + Math.cos(phase) * 1.1).toFixed(1));
+  const faceToPathDeg = Number((faceAngleDeg - clubPathDeg).toFixed(1));
+  const attackAngleDeg = Number(
+    (club.slotId === 1 ? 2.1 : -2.5 - (club.loftDeg / 60) * 2.8).toFixed(1)
+  );
+  const dynamicLoftDeg = Number((club.loftDeg * 0.78 + attackAngleDeg * 0.35).toFixed(1));
+  const launchAngleDeg = Number((dynamicLoftDeg * 0.74).toFixed(1));
+
+  const backspinRpm = Math.round(
+    club.targetSpinRpm + (faceToPathDeg * 110 - strikeVerticalMm * 95)
+  );
+  const sidespinRpm = Math.round(faceToPathDeg * 165 - strikeOffsetMm * 28);
+
+  const carryDistanceM = Number(
+    (
+      ballSpeedMph *
+      (1.52 - (club.loftDeg - 9) * 0.0068) *
+      (1 - Math.abs(faceToPathDeg) * 0.008)
+    ).toFixed(1)
+  );
+  const apexHeightM = Number((22 + Math.sin((launchAngleDeg * Math.PI) / 55) * 9.5).toFixed(1));
+  const flightTimeS = Number((3.8 + carryDistanceM * 0.012).toFixed(1));
+  const lateralDispersionM = Number(((sidespinRpm / 100) * 1.35 + faceAngleDeg * 0.9).toFixed(1));
+
+  const shotShape =
+    Math.abs(faceToPathDeg) <= 1.0
+      ? "Droit (Straight)"
+      : faceToPathDeg < 0
+        ? "Draw Contrôlé"
+        : "Fade Léger";
+
+  const axialGyroTwistDegS = Number((-strikeOffsetMm * 19.5).toFixed(0));
+  const leadDeflectionMm = Number(((75 - club.shaftEI) * 0.95 + 10.5).toFixed(1));
+  const toeDownDeflectionMm = Number((leadDeflectionMm * 0.29).toFixed(1));
+
+  return {
+    id: `live-ble-shot-${Date.now()}-${simCounter}`,
+    label: `Coup BLE Live #${simCounter - 1} — ${club.name}`,
+    badge: `LIVE #${simCounter - 1}`,
+    timestamp: `XIAO 400Hz · Slot #${club.slotId}`,
+    clubSlotId: club.slotId,
+    clubName: club.name,
+    shaftModel: "True Temper Dynamic Gold S300",
+    ballType: "tour_ball",
+    carryDistanceM,
+    tourNormalizedCarryM: carryDistanceM,
+    totalDistanceM: Number((carryDistanceM * 1.062).toFixed(1)),
+    ballSpeedMph,
+    ballSpeedKmh,
+    clubSpeedMph,
+    clubSpeedKmh,
+    smashFactor,
+    launchAngleDeg,
+    backspinRpm,
+    sidespinRpm,
+    apexHeightM,
+    flightTimeS,
+    lateralDispersionM,
+    shotShape,
+    clubPathDeg,
+    faceAngleDeg,
+    faceToPathDeg,
+    attackAngleDeg,
+    dynamicLoftDeg,
+    strikeLocation,
+    strikeOffsetMm,
+    strikeVerticalMm,
+    axialGyroTwistDegS,
+    impactPeakG: 16.0,
+    leadDeflectionMm,
+    toeDownDeflectionMm,
+    dynamicLoftDeltaDeg: Number((leadDeflectionMm * 0.11).toFixed(1)),
+    kickVelocityMS: Number((leadDeflectionMm * 0.088).toFixed(2)),
+    backswingMs: 830,
+    downswingMs: 280,
+    tempoRatio: 2.96,
+    trajectory: buildTrajectoryCurve(carryDistanceM, apexHeightM, lateralDispersionM, flightTimeS),
+    metricInsight: `Auto-ID Slot #${club.slotId} (${club.code}) détecté en <100 ms. Impact ${strikeLocation.toUpperCase()} (${strikeOffsetMm >= 0 ? "+" : ""}${strikeOffsetMm} mm, Δωz=${axialGyroTwistDegS}°/s), Smash ${smashFactor}, ratio Face-to-Path ${faceToPathDeg >= 0 ? "+" : ""}${faceToPathDeg}° (${shotShape}).`,
+  };
+}
+
+export function createMobileEmulatorServer() {
+  const htmlPath = path.join(__dirname, "emulator-ui.html");
+
+  return http.createServer((req, res) => {
+    const url = new URL(req.url || "/", `http://localhost:${PORT}`);
+
+    if (req.method === "GET" && url.pathname === "/api/telemetry") {
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(
+        JSON.stringify({
+          shots: INITIAL_SHOT_TELEMETRY,
+          clubs: KINETRA_BAG_14_CLUBS,
+        })
+      );
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/simulate-shot") {
+      let body = "";
+      req.on("data", (chunk) => {
+        body += chunk;
+      });
+      req.on("end", () => {
+        let slotId = 7;
+        try {
+          const parsed = JSON.parse(body || "{}");
+          if (parsed.slotId) slotId = Number(parsed.slotId);
+        } catch {
+          // ignore
+        }
+        const shot = generateLiveBleShot(slotId);
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify(shot));
+      });
+      return;
+    }
+
+    // Serve UI HTML
+    const html = fs.readFileSync(htmlPath, "utf-8");
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(html);
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const server = createMobileEmulatorServer();
+  server.listen(PORT, "127.0.0.1", () => {
+    console.log(`\n=============================================================`);
+    console.log(`  KINETRA MOBILE EMULATOR & METRICS LAUNCH MONITOR ACTIF`);
+    console.log(`  Ouvrez sur votre PC : http://localhost:${PORT}`);
+    console.log(`=============================================================\n`);
+  });
+}

@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kinetra.golf/schemas/course-round.schema.json",
+  "title": "OnCourseRound",
+  "description": "GPS-tracked golf round with automatic club detection (4-bit Auto-ID mount), automatic practice-swing rejection (dry_swing), real played GPS club distances, automatic scoring (FIR/GIR/Putts), and Strokes Gained (REQ-COURSE-001..006).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "round_id",
+    "course_name",
+    "played_at_iso",
+    "holes_count",
+    "active_sensor_tier",
+    "benchmark_handicap",
+    "total_strokes",
+    "score_to_par",
+    "ignored_practice_swings_count",
+    "stats_summary",
+    "strokes_gained",
+    "holes"
+  ],
+  "properties": {
+    "round_id": { "type": "string" },
+    "course_name": { "type": "string" },
+    "played_at_iso": { "type": "string" },
+    "holes_count": { "type": "integer", "enum": [9, 18] },
+    "active_sensor_tier": {
+      "type": "string",
+      "enum": ["TIER_1_SMARTPHONE", "TIER_2_IMU_GRIP"]
+    },
+    "benchmark_handicap": {
+      "type": "string",
+      "enum": ["PGA_TOUR", "SCRATCH_0", "HCP_10", "HCP_18"]
+    },
+    "total_strokes": { "type": "integer", "minimum": 18, "maximum": 200 },
+    "score_to_par": { "type": "integer", "minimum": -30, "maximum": 120 },
+    "ignored_practice_swings_count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Total dry_swing / practice swings automatically rejected by the GeoTrick IMU impact filter."
+    },
+    "stats_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fir_hit",
+        "fir_opportunities",
+        "gir_hit",
+        "gir_opportunities",
+        "total_putts",
+        "scrambling_saved",
+        "scrambling_opportunities",
+        "penalties"
+      ],
+      "properties": {
+        "fir_hit": { "type": "integer", "minimum": 0, "maximum": 18 },
+        "fir_opportunities": { "type": "integer", "minimum": 0, "maximum": 18 },
+        "gir_hit": { "type": "integer", "minimum": 0, "maximum": 18 },
+        "gir_opportunities": { "type": "integer", "minimum": 0, "maximum": 18 },
+        "total_putts": { "type": "integer", "minimum": 0, "maximum": 90 },
+        "scrambling_saved": { "type": "integer", "minimum": 0, "maximum": 18 },
+        "scrambling_opportunities": { "type": "integer", "minimum": 0, "maximum": 18 },
+        "penalties": { "type": "integer", "minimum": 0, "maximum": 40 }
+      }
+    },
+    "strokes_gained": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sg_off_the_tee",
+        "sg_approach",
+        "sg_around_the_green",
+        "sg_putting",
+        "sg_total"
+      ],
+      "properties": {
+        "sg_off_the_tee": { "type": "number" },
+        "sg_approach": { "type": "number" },
+        "sg_around_the_green": { "type": "number" },
+        "sg_putting": { "type": "number" },
+        "sg_total": { "type": "number" }
+      }
+    },
+    "holes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 18,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "hole_number",
+          "par",
+          "strokes",
+          "putts",
+          "fir",
+          "gir",
+          "shots"
+        ],
+        "properties": {
+          "hole_number": { "type": "integer", "minimum": 1, "maximum": 18 },
+          "par": { "type": "integer", "minimum": 3, "maximum": 6 },
+          "strokes": { "type": "integer", "minimum": 1, "maximum": 20 },
+          "putts": { "type": "integer", "minimum": 0, "maximum": 10 },
+          "fir": { "type": ["boolean", "null"] },
+          "gir": { "type": "boolean" },
+          "shots": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "shot_number",
+                "club_id",
+                "mount_slot_id",
+                "detection_mode",
+                "start_gps",
+                "end_gps",
+                "played_distance_m",
+                "distance_provenance",
+                "start_lie",
+                "end_lie",
+                "penalty_strokes",
+                "shot_strokes_gained"
+              ],
+              "properties": {
+                "shot_number": { "type": "integer", "minimum": 1 },
+                "club_id": { "type": "string" },
+                "mount_slot_id": { "type": ["integer", "null"], "minimum": 1, "maximum": 14 },
+                "detection_mode": {
+                  "type": "string",
+                  "enum": ["IMU_AUTO_16G_PDM", "IMU_SHORT_GAME_LOW_SHOCK", "MANUAL_TAP"]
+                },
+                "start_gps": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["lat", "lon", "horizontal_accuracy_m"],
+                  "properties": {
+                    "lat": { "type": "number", "minimum": -90.0, "maximum": 90.0 },
+                    "lon": { "type": "number", "minimum": -180.0, "maximum": 180.0 },
+                    "horizontal_accuracy_m": { "type": "number", "minimum": 0.0, "maximum": 100.0 }
+                  }
+                },
+                "end_gps": {
+                  "type": ["object", "null"],
+                  "additionalProperties": false,
+                  "required": ["lat", "lon", "horizontal_accuracy_m"],
+                  "properties": {
+                    "lat": { "type": "number", "minimum": -90.0, "maximum": 90.0 },
+                    "lon": { "type": "number", "minimum": -180.0, "maximum": 180.0 },
+                    "horizontal_accuracy_m": { "type": "number", "minimum": 0.0, "maximum": 100.0 }
+                  }
+                },
+                "played_distance_m": { "type": ["number", "null"], "minimum": 0.0, "maximum": 450.0 },
+                "distance_provenance": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+                "start_lie": {
+                  "type": "string",
+                  "enum": ["TEE", "FAIRWAY", "ROUGH", "SAND", "RECOVERY", "GREEN"]
+                },
+                "end_lie": {
+                  "type": "string",
+                  "enum": ["FAIRWAY", "ROUGH", "SAND", "RECOVERY", "GREEN", "HOLED", "PENALTY"]
+                },
+                "penalty_strokes": { "type": "integer", "minimum": 0, "maximum": 2 },
+                "shot_strokes_gained": { "type": "number" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

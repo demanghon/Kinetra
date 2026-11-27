@@ -4,7 +4,7 @@ Issues, system specifications, and implementation tickets for Kinetra are versio
 
 ## Conventions
 
-- System-wide normative specifications live in `specs/00-architecture.md` through `specs/06-api-contracts.md`.
+- System-wide normative specifications live in `specs/00-architecture.md` through `specs/09-market-benchmark-and-roadmap.md`.
 - Tracer-bullet implementation tickets live one file per ticket at `specs/tickets/<NN>-<slug>.md` (or `.scratch/<feature-slug>/issues/<NN>-<slug>.md` for isolated feature spikes), numbered from `01`, never a single combined tickets file.
 - Triage state is recorded as a `Status:` line near the top of each ticket file (see `triage-labels.md` for the role strings).
 - Blocking edges are recorded as `Blocked by: NN, NN` near the top of each ticket file.

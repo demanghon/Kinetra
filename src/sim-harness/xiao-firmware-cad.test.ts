@@ -11,10 +11,8 @@ const FIRMWARE_PATH = path.join(
   "geotrick_xiao_nrf52840",
   "geotrick_xiao_nrf52840.ino"
 );
-const MOUNT_CAD_PATH = path.join(ROOT_DIR, "hardware", "cad", "geotrick_keyed_butt_cap_mount.scad");
-const HOUSING_CAD_PATH = path.join(ROOT_DIR, "hardware", "cad", "geotrick_sensor_pod_housing.scad");
 
-describe("Ticket 04 — XIAO BLE nRF52840 Sense Firmware & Parametric 3D CAD Models (REQ-IMU-007, REQ-IMU-008, REQ-IMU-009)", () => {
+describe("Ticket 04 — XIAO BLE nRF52840 Sense Firmware & Parametric B-Rep 3D CAD Models (REQ-IMU-007..011, ADR-0007)", () => {
   it("implements Wake-on-Use power states, pulsed 4-bit GPIO D0..D3 reading, and 50mA BQ25101 charge pinning in firmware", () => {
     assert.ok(fs.existsSync(FIRMWARE_PATH), "Firmware file must exist");
     const fw = fs.readFileSync(FIRMWARE_PATH, "utf-8");
@@ -37,18 +35,47 @@ describe("Ticket 04 — XIAO BLE nRF52840 Sense Firmware & Parametric 3D CAD Mod
     assert.ok(fw.includes("computeCrc8"), "Must compute CRC-8 polynomial 0x07 on 24-byte frame");
   });
 
-  it("provides parametric OpenSCAD 3D models for the non-destructive mount (smooth 3.8mm centering pin + 3M VHB pad) and XIAO housing", () => {
-    assert.ok(fs.existsSync(MOUNT_CAD_PATH), "Mount OpenSCAD file must exist");
-    assert.ok(fs.existsSync(HOUSING_CAD_PATH), "Housing OpenSCAD file must exist");
+  it("provides clean ROUND B-Rep parametric Python CAD (build123d -> STEP + STL, Ø45mm, 2x M3x12mm) and Blender Cycles script without obsolete v1 OpenSCAD files", () => {
+    const cadScript = path.join(ROOT_DIR, "hardware", "cad", "build_geotrick_cad_v2.py");
+    const blenderScript = path.join(ROOT_DIR, "hardware", "cad", "blender_render_v2.py");
 
-    const mountScad = fs.readFileSync(MOUNT_CAD_PATH, "utf-8");
-    assert.match(mountScad, /vent_pin_diameter_mm\s*=\s*3\.8/);
-    assert.match(mountScad, /vhb_pad_thickness_mm\s*=\s*0\.5/);
-    assert.match(mountScad, /pogo_pin_count\s*=\s*5/);
+    assert.ok(fs.existsSync(cadScript), "build_geotrick_cad_v2.py must exist");
+    assert.ok(fs.existsSync(blenderScript), "blender_render_v2.py must exist");
 
-    const housingScad = fs.readFileSync(HOUSING_CAD_PATH, "utf-8");
-    assert.match(housingScad, /xiao_length_mm\s*=\s*21\.0/);
-    assert.match(housingScad, /lipo_length_mm\s*=\s*30\.0/);
-    assert.match(housingScad, /esp101_recess_depth_mm\s*=\s*1\.2/);
+    // Ensure obsolete v1 OpenSCAD files have been cleaned up
+    assert.equal(
+      fs.existsSync(path.join(ROOT_DIR, "hardware", "cad", "geotrick_sensor_pod_housing.scad")),
+      false,
+      "Obsolete v1 housing .scad should be removed"
+    );
+    assert.equal(
+      fs.existsSync(path.join(ROOT_DIR, "hardware", "cad", "geotrick_keyed_butt_cap_mount.scad")),
+      false,
+      "Obsolete v1 mount .scad should be removed"
+    );
+
+    const cadSource = fs.readFileSync(cadScript, "utf-8");
+    assert.match(cadSource, /pod_outer_d:\s*float\s*=\s*45\.0/);
+    assert.match(cadSource, /m3_tap_bore_d:\s*float\s*=\s*2\.7/);
+    assert.match(cadSource, /xiao_len_x:\s*float\s*=\s*21\.0/);
+    assert.match(cadSource, /lipo_env_len_x:\s*float\s*=\s*35\.5/);
+
+    const v2Dir = path.join(ROOT_DIR, "hardware", "cad", "v2");
+    for (const file of [
+      "geotrick_pod_base_v2.step",
+      "geotrick_pod_base_v2.stl",
+      "geotrick_pod_lid_v2.step",
+      "geotrick_pod_lid_v2.stl",
+      "geotrick_butt_cap_mount_v2.step",
+      "geotrick_butt_cap_mount_v2.stl",
+      "geotrick_lipo_shield_plate_v2.step",
+      "geotrick_lipo_shield_plate_v2.stl",
+      "geotrick_full_assembly_v2.step",
+      "cad_v2_blueprint.png",
+    ]) {
+      const fullPath = path.join(v2Dir, file);
+      assert.ok(fs.existsSync(fullPath), `Missing v2 CAD deliverable: ${file}`);
+      assert.ok(fs.statSync(fullPath).size > 1000, `Deliverable ${file} unexpectedly empty`);
+    }
   });
 });

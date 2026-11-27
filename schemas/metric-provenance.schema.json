@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kinetra.golf/schemas/metric-provenance.schema.json",
+  "title": "MetricProvenance",
+  "description": "Normative trust metadata declaring the sensor source, accuracy mode (PRECISE_MEASURED vs TOLERANT_ESTIMATED), realistic physical uncertainty envelope, and confidence of any Kinetra metric (REQ-ARCH-002, ADR-0006).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "accuracy_mode",
+    "uncertainty_label",
+    "confidence"
+  ],
+  "properties": {
+    "source": {
+      "type": "string",
+      "enum": [
+        "SMARTPHONE_VISION",
+        "IMU_GRIP",
+        "GPS_COURSE",
+        "DOPPLER_1D_RADAR",
+        "FULL_RADAR",
+        "HYBRID_FUSION",
+        "RULE_ENGINE"
+      ]
+    },
+    "accuracy_mode": {
+      "type": "string",
+      "enum": ["PRECISE_MEASURED", "TOLERANT_ESTIMATED"],
+      "description": "PRECISE_MEASURED = directly resolved by a physically capable sensor; TOLERANT_ESTIMATED = inferred/modeled proxy suitable for trends."
+    },
+    "uncertainty_label": {
+      "type": "string",
+      "description": "Human-readable realistic field uncertainty envelope (e.g. '±2.0 ms', '±1-2%', '±1.5-3.0°', '±3-5 m')."
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    }
+  }
+}

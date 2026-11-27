@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Kinetra Telemetry",
+    "slug": "kinetra-telemetry",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0F16",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kinetra.telemetry"
+    },
+    "android": {
+      "package": "com.kinetra.telemetry",
+      "adaptiveIcon": {
+        "backgroundColor": "#0A0F16"
+      }
+    }
+  }
+}

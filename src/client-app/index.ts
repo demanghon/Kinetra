@@ -1,10 +1,12 @@
 /**
- * `client-app` — Mobile Client Controllers & ViewModels (React Native JSI + Skia 120Hz +
- * On-Device Neural TTS `VocalCoachService` + Live Battery/Charge Widget + Synchronized 3D Replay)
- * (`REQ-API-002`, `REQ-API-003`, `REQ-API-004`, `ADR-0005`).
+ * `client-app` — 100% Visual & Silent (Zero TTS) Mobile Client Controllers & ViewModels
+ * (React Native JSI + Skia 120Hz + Visual Coach Cards + Live Battery/Charge Widget + Synchronized 3D Replay)
+ * (`REQ-API-002`, `REQ-API-003`, `REQ-API-004`, `REQ-API-005`, `ADR-0005`, `ADR-0006`).
  */
 
-import type { ClubProfilePayload } from "../bag-scanner/index.ts";
+import type { ClubProfilePayload, HapticCue } from "../bag-scanner/index.ts";
+
+export type AccuracyMode = "PRECISE_MEASURED" | "TOLERANT_ESTIMATED";
 
 export interface PowerTelemetryPayload {
   battery_mv: number;
@@ -35,7 +37,7 @@ export interface BatteryAndChargeWidgetState {
 }
 
 /**
- * Builds the live battery & 50mA BQ25101 charging progress widget state (`REQ-API-003`).
+ * Builds the live battery & 50mA BQ25101 charging progress widget state (`REQ-API-004`).
  */
 export function buildBatteryAndChargeWidgetState(
   telemetry: PowerTelemetryPayload
@@ -86,54 +88,63 @@ export function buildBatteryAndChargeWidgetState(
   };
 }
 
-export interface VocalCoachOptions {
-  engine: "SHERPA_ONNX_LOCAL";
-  voiceModel: "fr_FR-siwis-medium" | "fr_FR-upmc-medium" | "kokoro-82m-ff_siwis";
+export interface VisualClubSwitchBanner {
+  activeClub: ClubProfilePayload | null;
+  bannerTitleFr: string;
+  bannerSubtitleFr: string;
+  accuracyMode: AccuracyMode;
+  hapticCue: HapticCue;
 }
 
-export class VocalCoachService {
-  public readonly engine: string;
-  public readonly voiceModel: string;
+export interface VisualSwingCoachCard {
+  headlineFr: string;
+  diagnosticFr: string;
+  actionableCueFr: string;
+  carrySummaryFr: string | null;
+  carryAccuracyMode: AccuracyMode;
+  strikeAccuracyMode: AccuracyMode;
+  hapticCue: HapticCue;
+}
 
-  constructor(options: VocalCoachOptions) {
-    this.engine = options.engine;
-    this.voiceModel = options.voiceModel;
-  }
-
+/**
+ * 100% visual & silent (zero TTS) post-swing card and BLE club-switch notification service
+ * (`REQ-API-003`, `REQ-API-005`, `ADR-0006`).
+ */
+export class VisualCoachFeedbackService {
   /**
-   * Automatically selects the club when a 4-bit GPIO `mount_slot_id` change is received over BLE (`REQ-IMU-007`, `REQ-API-004`).
+   * Automatically selects the club when a 4-bit GPIO `mount_slot_id` change is received over BLE (`REQ-IMU-007`).
    */
   public onBleMountSlotChanged(
     mountSlotId: number,
     bagClubs: ClubProfilePayload[]
-  ): {
-    activeClub: ClubProfilePayload | null;
-    ttsUtteranceFr: string;
-    estimatedSynthesisLatencyMs: number;
-  } {
+  ): VisualClubSwitchBanner {
     const found =
-      bagClubs.find((c) => c.butt_cap_mount.mount_slot_id === mountSlotId) ??
+      bagClubs.find((c) => c.butt_cap_mount?.mount_slot_id === mountSlotId) ??
       null;
     if (!found) {
       return {
         activeClub: null,
-        ttsUtteranceFr: `Embase numéro ${mountSlotId} non associée. Voulez-vous scanner ce club ?`,
-        estimatedSynthesisLatencyMs: 28,
+        bannerTitleFr: `Embase #${mountSlotId} non associée`,
+        bannerSubtitleFr: "Touchez pour scanner ou associer ce club.",
+        accuracyMode: "PRECISE_MEASURED",
+        hapticCue: "WARNING_ALERT",
       };
     }
 
-    const matFr = found.shaft_material === "steel" ? "acier" : "graphite";
+    const matFr = found.shaft_material === "steel" ? "Acier" : "Graphite";
     return {
       activeClub: found,
-      ttsUtteranceFr: `${found.club_label} ${found.brand} ${found.model}, manche ${matFr} ${found.flex_rating} sélectionné.`,
-      estimatedSynthesisLatencyMs: 24,
+      bannerTitleFr: `${found.club_label} ${found.brand} ${found.model}`,
+      bannerSubtitleFr: `Embase #${mountSlotId} • Manche ${matFr} ${found.flex_rating}`,
+      accuracyMode: "PRECISE_MEASURED",
+      hapticCue: "STEP_LOCKED",
     };
   }
 
   /**
-   * Generates a natural French coaching tip after a swing for local neural TTS synthesis (`REQ-API-004`).
+   * Generates a structured visual post-swing coaching card with explicit `Précis` / `Tolérant` badges (zero TTS).
    */
-  public generatePostSwingCoachingFeedback(input: {
+  public generatePostSwingVisualCard(input: {
     imu: {
       swing_event_classification: "ball_strike" | "dry_swing";
       impact_clipping_signature: {
@@ -154,7 +165,8 @@ export class VocalCoachService {
         tour_ball_equivalent_carry_m: number;
       } | null;
     };
-  }): { ttsUtteranceFr: string; estimatedSynthesisLatencyMs: number } {
+    hasFullRadar?: boolean;
+  }): VisualSwingCoachCard {
     const { imu, ballistics } = input;
     const speedKmh = Math.round(
       imu.compensated_clubhead_at_impact.clubhead_speed_mps * 3.6
@@ -164,37 +176,62 @@ export class VocalCoachService {
     const offsetMm = Math.abs(
       Math.round(imu.impact_clipping_signature.estimated_horizontal_impact_mm)
     );
+    const carryAccuracyMode: AccuracyMode = input.hasFullRadar
+      ? "PRECISE_MEASURED"
+      : "TOLERANT_ESTIMATED";
 
     if (imu.swing_event_classification === "dry_swing") {
       return {
-        ttsUtteranceFr: `Swing à vide à ${speedKmh} kilomètres heure, tempo ${imu.compensated_clubhead_at_impact.tempo_backswing_to_downswing_ratio.toFixed(1)} pour 1.`,
-        estimatedSynthesisLatencyMs: 32,
+        headlineFr: "Swing à vide (Dry Swing)",
+        diagnosticFr: `Vitesse estimée ${speedKmh} km/h • Tempo mesuré ${imu.compensated_clubhead_at_impact.tempo_backswing_to_downswing_ratio.toFixed(1)}:1`,
+        actionableCueFr: "Coup d'essai ignoré en statistiques de frappe.",
+        carrySummaryFr: null,
+        carryAccuracyMode: "TOLERANT_ESTIMATED",
+        strikeAccuracyMode: "PRECISE_MEASURED",
+        hapticCue: "NONE",
       };
     }
 
-    const carryText = ballistics.flight_summary
+    const carrySummaryFr = ballistics.flight_summary
       ? ballistics.flight_summary.active_ball_type === "range_ball"
-        ? `Portée ${ballistics.flight_summary.carry_distance_m.toFixed(0)} mètres en balle de practice, soit ${ballistics.flight_summary.tour_ball_equivalent_carry_m.toFixed(0)} mètres avec une balle de parcours.`
-        : `Portée ${ballistics.flight_summary.carry_distance_m.toFixed(0)} mètres.`
-      : "";
+        ? `Carry ${ballistics.flight_summary.carry_distance_m.toFixed(0)} m (practice) • ~${ballistics.flight_summary.tour_ball_equivalent_carry_m.toFixed(0)} m équiv. Pro V1`
+        : `Carry ${ballistics.flight_summary.carry_distance_m.toFixed(0)} m`
+      : null;
 
     if (zone === "toe") {
       return {
-        ttsUtteranceFr: `${carryText} Impact décentré de ${offsetMm} millimètres en pointe avec une face ouverte de ${faceDeg.toFixed(1)} degrés. Gardez votre posture et vos bras plus proches du corps à la descente.`,
-        estimatedSynthesisLatencyMs: 38,
+        headlineFr: `Impact en pointe (~${offsetMm} mm)`,
+        diagnosticFr: `Face estimée ${faceDeg >= 0 ? "+" : ""}${faceDeg.toFixed(1)}° • Vitesse ${speedKmh} km/h`,
+        actionableCueFr:
+          "Maintenez votre posture (Tush Line) et gardez les bras plus proches du corps à la descente.",
+        carrySummaryFr,
+        carryAccuracyMode,
+        strikeAccuracyMode: "TOLERANT_ESTIMATED",
+        hapticCue: "WARNING_ALERT",
       };
     }
 
     if (zone === "heel") {
       return {
-        ttsUtteranceFr: `${carryText} Impact à ${offsetMm} millimètres au talon. Laissez un peu plus d'espace entre vos mains et vos cuisses à l'adresse.`,
-        estimatedSynthesisLatencyMs: 36,
+        headlineFr: `Impact au talon (~${offsetMm} mm)`,
+        diagnosticFr: `Face estimée ${faceDeg >= 0 ? "+" : ""}${faceDeg.toFixed(1)}° • Vitesse ${speedKmh} km/h`,
+        actionableCueFr:
+          "Vérifiez votre distance à la balle à P1 et évitez d'avancer le bassin vers la balle à P7.",
+        carrySummaryFr,
+        carryAccuracyMode,
+        strikeAccuracyMode: "TOLERANT_ESTIMATED",
+        hapticCue: "WARNING_ALERT",
       };
     }
 
     return {
-      ttsUtteranceFr: `Excellent contact plein centre à ${speedKmh} kilomètres heure ! ${carryText}`,
-      estimatedSynthesisLatencyMs: 30,
+      headlineFr: "Contact centré",
+      diagnosticFr: `Vitesse estimée ${speedKmh} km/h • Tempo ${imu.compensated_clubhead_at_impact.tempo_backswing_to_downswing_ratio.toFixed(1)}:1`,
+      actionableCueFr: "Bon centrage — vérifiez le transfert bassin sur la vue Face-On (P7).",
+      carrySummaryFr,
+      carryAccuracyMode,
+      strikeAccuracyMode: "TOLERANT_ESTIMATED",
+      hapticCue: "STEP_LOCKED",
     };
   }
 }

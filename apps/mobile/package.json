@@ -1,0 +1,20 @@
+{
+  "name": "@kinetra/mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kinetra Mobile Launch Monitor & GeoTrick BLE Telemetry App (Expo / React Native)",
+  "main": "App.tsx",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "emulator": "node emulator-server.ts"
+  },
+  "dependencies": {
+    "expo": "~52.0.0",
+    "react": "18.3.1",
+    "react-native": "0.76.5",
+    "react-native-svg": "15.8.0"
+  }
+}

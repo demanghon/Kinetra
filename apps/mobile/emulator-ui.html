@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Kinetra Telemetry — Émulateur Mobile & Launch Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-workbench: #05080c;
+      --bg-carbon: #0A0F16;
+      --bg-surface: #111924;
+      --bg-elevated: #182332;
+      --bg-interactive: #1E2D40;
+      --hairline: #243247;
+      --hairline-strong: #334763;
+
+      --turf-optimal: #10B981;
+      --turf-optimal-bg: rgba(16, 185, 129, 0.12);
+      --amber-caution: #F59E0B;
+      --amber-caution-bg: rgba(245, 158, 11, 0.12);
+      --crimson-alert: #EF4444;
+      --crimson-alert-bg: rgba(239, 68, 68, 0.14);
+      --cyan-vector: #38BDF8;
+      --cyan-vector-bg: rgba(56, 189, 248, 0.12);
+
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+
+      --font-sans: 'Fira Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Fira Code', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-workbench);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* Top PC Emulator Workbench Bar */
+    .workbench-header {
+      width: 100%;
+      background: #080d14;
+      border-bottom: 1px solid var(--hairline);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 40;
+    }
+
+    .workbench-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--turf-optimal);
+      box-shadow: 0 0 10px var(--turf-optimal);
+    }
+
+    .workbench-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--text-primary);
+    }
+
+    .workbench-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .workbench-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .wb-btn {
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--hairline);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms ease;
+    }
+
+    .wb-btn:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--hairline-strong);
+    }
+
+    .wb-btn:active {
+      transform: scale(0.98);
+    }
+
+    .wb-btn.active {
+      background: var(--turf-optimal-bg);
+      color: var(--turf-optimal);
+      border-color: var(--turf-optimal);
+    }
+
+    .wb-btn-simulate {
+      background: var(--turf-optimal);
+      color: #04130d;
+      border-color: var(--turf-optimal);
+      font-weight: 700;
+    }
+
+    .wb-btn-simulate:hover {
+      background: #34d399;
+      color: #04130d;
+      border-color: #34d399;
+    }
+
+    /* Emulator Stage */
+    .emulator-stage {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 16px 32px;
+    }
+
+    /* Device Chassis Modes */
+    .device-chassis {
+      background: var(--bg-carbon);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: width 240ms ease, height 240ms ease, border-radius 240ms ease;
+      position: relative;
+    }
+
+    .device-chassis.mode-iphone {
+      width: 412px;
+      height: 868px;
+      border-radius: 44px;
+      border: 10px solid #1b2533;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 0 1px #2e3e54;
+    }
+
+    .device-chassis.mode-pixel {
+      width: 430px;
+      height: 890px;
+      border-radius: 32px;
+      border: 8px solid #18212e;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 0 1px #2e3e54;
+    }
+
+    .device-chassis.mode-tablet {
+      width: min(1140px, 96vw);
+      min-height: 780px;
+      height: auto;
+      border-radius: 20px;
+      border: 2px solid var(--hairline-strong);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Mobile Status Bar */
+    .mobile-status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px 6px;
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid rgba(36, 50, 71, 0.5);
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* App Top Header */
+    .app-header {
+      background: var(--bg-surface);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .club-pill-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .club-code-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--turf-optimal-bg);
+      border: 1px solid var(--turf-optimal);
+      color: var(--turf-optimal);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .club-header-info h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .club-header-meta {
+      font-size: 11px;
+      color: var(--turf-optimal);
+      font-family: var(--font-mono);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .unit-toggle-btn {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 34px;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .unit-toggle-btn:hover {
+      background: var(--bg-interactive);
+      border-color: var(--cyan-vector);
+    }
+
+    /* Horizontal Shot Switcher Strip */
+    .shot-strip {
+      display: flex;
+      gap: 8px;
+      padding: 10px 16px;
+      background: #0d141d;
+      border-bottom: 1px solid var(--hairline);
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    .shot-chip {
+      flex: 0 0 auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 7px 11px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 150ms ease;
+      min-width: 112px;
+    }
+
+    .shot-chip:hover {
+      border-color: var(--hairline-strong);
+      background: var(--bg-elevated);
+    }
+
+    .shot-chip.active {
+      background: var(--turf-optimal-bg);
+      border-color: var(--turf-optimal);
+    }
+
+    .shot-chip-badge {
+      font-size: 10px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .shot-chip.active .shot-chip-badge {
+      color: var(--turf-optimal);
+    }
+
+    .shot-chip-main {
+      font-size: 14px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shot-chip-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* Main Scrollable Viewport */
+    .app-viewport {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Hero Carry Card */
+    .hero-carry-card {
+      background: linear-gradient(180deg, #131e2c 0%, #101823 100%);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 16px;
+      padding: 16px;
+      position: relative;
+    }
+
+    .hero-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .hero-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.6px;
+    }
+
+    .hero-carry-value-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .hero-carry-number {
+      font-family: var(--font-mono);
+      font-size: 46px;
+      font-weight: 700;
+      color: var(--turf-optimal);
+      line-height: 1.05;
+      letter-spacing: -1.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-carry-unit {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .ball-norm-pill {
+      background: var(--bg-elevated);
+      border: 1px solid var(--amber-caution);
+      color: var(--amber-caution);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      text-align: right;
+      transition: all 150ms ease;
+    }
+
+    .ball-norm-pill.tour-active {
+      border-color: var(--turf-optimal);
+      color: var(--turf-optimal);
+      background: var(--turf-optimal-bg);
+    }
+
+    .ball-norm-pill span {
+      display: block;
+      font-size: 9px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .hero-secondary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .hero-mini-stat {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hero-mini-label {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .hero-mini-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Telemetry 2-Column (or 4-Column on Tablet) Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .device-chassis.mode-tablet .metrics-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .metric-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .metric-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 3px;
+      height: 100%;
+      background: var(--hairline-strong);
+    }
+
+    .metric-card.tone-optimal::before { background: var(--turf-optimal); }
+    .metric-card.tone-caution::before { background: var(--amber-caution); }
+    .metric-card.tone-alert::before { background: var(--crimson-alert); }
+    .metric-card.tone-vector::before { background: var(--cyan-vector); }
+
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .metric-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .metric-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+    }
+
+    .metric-main-row {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      margin: 6px 0 4px;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -0.7px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .metric-card.tone-optimal .metric-value { color: var(--turf-optimal); }
+    .metric-card.tone-caution .metric-value { color: var(--amber-caution); }
+    .metric-card.tone-alert .metric-value { color: var(--crimson-alert); }
+    .metric-card.tone-vector .metric-value { color: var(--cyan-vector); }
+
+    .metric-unit {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .metric-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Diagnostic Telemetry Strip */
+    .diagnostic-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--hairline-strong);
+      border-left: 3px solid var(--cyan-vector);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .diagnostic-header {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan-vector);
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .diagnostic-text {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-primary);
+    }
+
+    /* Section Panels for Flight, Face Radar, Shaft & Sensor */
+    .panel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .panel-subtitle {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    .svg-container {
+      width: 100%;
+      background: #0c121b;
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    /* 14-Club Auto-ID Grid */
+    .club-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .club-slot-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 8px 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 140ms ease;
+    }
+
+    .club-slot-btn:hover {
+      border-color: var(--cyan-vector);
+    }
+
+    .club-slot-btn.active {
+      background: var(--turf-optimal-bg);
+      border-color: var(--turf-optimal);
+    }
+
+    .club-slot-code {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .club-slot-btn.active .club-slot-code {
+      color: var(--turf-optimal);
+    }
+
+    .club-slot-bits {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Calibration Slider */
+    .slider-wrap {
+      margin-top: 10px;
+    }
+
+    .slider-input {
+      width: 100%;
+      accent-color: var(--turf-optimal);
+      cursor: pointer;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--hairline);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 12px 12px;
+      gap: 8px;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 8px 6px;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 150ms ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .nav-tab.active {
+      color: var(--turf-optimal);
+      background: var(--turf-optimal-bg);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top PC Workbench Controls -->
+  <header class="workbench-header">
+    <div class="workbench-brand">
+      <span class="status-dot"></span>
+      <div>
+        <div class="workbench-title">KINETRA MOBILE EMULATOR — METRICS-FIRST WORKSTATION</div>
+        <div class="workbench-subtitle">Moteur Physique Rust/TS Connecté · XIAO nRF52840 Sense (400 Hz)</div>
+      </div>
+    </div>
+    <div class="workbench-controls">
+      <button class="wb-btn active" id="btn-mode-iphone" onclick="setChassisMode('iphone')">iPhone 16 Pro</button>
+      <button class="wb-btn" id="btn-mode-pixel" onclick="setChassisMode('pixel')">Pixel 9 Pro</button>
+      <button class="wb-btn" id="btn-mode-tablet" onclick="setChassisMode('tablet')">Vue Tablette / Plein Écran</button>
+      <button class="wb-btn wb-btn-simulate" onclick="simulateNewBleShot()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+        Simuler un Coup BLE Live
+      </button>
+    </div>
+  </header>
+
+  <!-- Emulator Stage -->
+  <main class="emulator-stage">
+    <div id="device-chassis" class="device-chassis mode-iphone">
+
+      <!-- Phone OS Status Bar -->
+      <div class="mobile-status-bar">
+        <span>22:35</span>
+        <div class="status-icons">
+          <span>BLE 400Hz</span>
+          <span>BQ25101 92%</span>
+        </div>
+      </div>
+
+      <!-- Kinetra App Header -->
+      <div class="app-header">
+        <div class="club-pill-header">
+          <div class="club-code-badge" id="hdr-club-code">7i</div>
+          <div class="club-header-info">
+            <h1 id="hdr-club-name">Fer 7 T100 34°</h1>
+            <div class="club-header-meta" id="hdr-club-meta">
+              Auto-ID Slot #7 (0111) · Tare ±0.0°
+            </div>
+          </div>
+        </div>
+        <button class="unit-toggle-btn" id="btn-unit-toggle" onclick="toggleSpeedUnit()">
+          MPH
+        </button>
+      </div>
+
+      <!-- Shot Selector Strip -->
+      <div class="shot-strip" id="shot-strip"></div>
+
+      <!-- TAB 1: TELEMETRY (METRICS-FIRST LAUNCH MONITOR) -->
+      <div class="app-viewport" id="tab-telemetry">
+        <!-- Hero Carry Card -->
+        <section class="hero-carry-card">
+          <div class="hero-top-row">
+            <div>
+              <div class="hero-label">PORTÉE (CARRY)</div>
+              <div class="hero-carry-value-wrap">
+                <span class="hero-carry-number" id="val-carry">113.4</span>
+                <span class="hero-carry-unit">m</span>
+              </div>
+            </div>
+            <button class="ball-norm-pill" id="btn-ball-norm" onclick="toggleBallNorm()">
+              <div id="lbl-ball-mode">BALLE PRACTICE (88%)</div>
+              <span id="lbl-ball-sub">Toucher pour normaliser Tour</span>
+            </button>
+          </div>
+
+          <div class="hero-secondary-strip">
+            <div class="hero-mini-stat">
+              <span class="hero-mini-label">Total</span>
+              <span class="hero-mini-val" id="val-total">120.2 m</span>
+            </div>
+            <div class="hero-mini-stat">
+              <span class="hero-mini-label">Apex</span>
+              <span class="hero-mini-val" id="val-apex">25.8 m</span>
+            </div>
+            <div class="hero-mini-stat">
+              <span class="hero-mini-label">Dispersion</span>
+              <span class="hero-mini-val" id="val-dispersion">-2.4 m</span>
+            </div>
+            <div class="hero-mini-stat">
+              <span class="hero-mini-label">Trajectoire</span>
+              <span class="hero-mini-val" id="val-shape">Draw Haut</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Primary 8 Telemetry Cards Grid -->
+        <section class="metrics-grid" id="metrics-grid"></section>
+
+        <!-- Compact Face & Delivery Vector Strip right on the main screen -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">Impact Face & Vecteur Chemin/Face</span>
+            <span class="panel-subtitle" id="mini-impact-summary">Centre (+2.8mm Pointe)</span>
+          </div>
+          <div class="svg-container" id="mini-delivery-svg"></div>
+        </section>
+
+        <!-- Telemetry Diagnostic Note -->
+        <section class="diagnostic-panel">
+          <div class="diagnostic-header">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            LECTURE TÉLÉMÉTRIQUE INSTANTANÉE
+          </div>
+          <p class="diagnostic-text" id="val-insight"></p>
+        </section>
+      </div>
+
+      <!-- TAB 2: 3D FLIGHT, FACE HEATMAP & SHAFT DEFLECTION -->
+      <div class="app-viewport hidden" id="tab-flight">
+        <!-- 2D/3D Ballistic Trajectory Card -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">Trajectoire 3D RK4 Magnus (Profil & Dispersion)</span>
+            <span class="panel-subtitle" id="flight-time-label">Vol : 5.1 s</span>
+          </div>
+          <div class="svg-container" id="trajectory-svg-box"></div>
+        </section>
+
+        <!-- Clubface Impact Radar -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">Localisation d'Impact (±16g + Torsion Δωz)</span>
+            <span class="panel-subtitle" id="twist-rate-label">Δωz = -42°/s</span>
+          </div>
+          <div class="svg-container" id="face-radar-svg-box"></div>
+        </section>
+
+        <!-- Shaft Deflection Euler-Bernoulli -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">Déflexion & Torsion du Shaft (Euler-Bernoulli)</span>
+            <span class="panel-subtitle" id="shaft-model-label">Dynamic Gold S300</span>
+          </div>
+          <div class="hero-secondary-strip" style="margin-top: 4px; padding-top: 4px; border-top: none;">
+            <div class="hero-mini-stat">
+              <span class="hero-mini-label">Lead Flex</span>
+              <span class="hero-mini-val" id="val-lead-flex">+16.4 mm</span>
+            </div>
+            <div class="hero-mini-stat">
+              <span class="hero-mini-label">Toe-Down</span>
+              <span class="hero-mini-val" id="val-toedown">5.2 mm</span>
+            </div>
+            <div class="hero-mini-stat">
+              <span class="hero-mini-label">Loft Ajouté</span>
+              <span class="hero-mini-val" id="val-loft-delta">+3.1°</span>
+            </div>
+            <div class="hero-mini-stat">
+              <span class="hero-mini-label">Kick Speed</span>
+              <span class="hero-mini-val" id="val-kick-vel">1.42 m/s</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 3: 14-CLUB AUTO-ID BAG & MOUNT CALIBRATION -->
+      <div class="app-viewport hidden" id="tab-sensor">
+        <!-- Mount Alignment Calibration (REQ-IMU-010) -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">Étalonnage Gravitaire de l'Embase (REQ-IMU-010)</span>
+            <span class="panel-subtitle" id="mount-status-badge">AUTO-COMPENSÉ</span>
+          </div>
+          <p class="diagnostic-text" id="mount-cal-desc" style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">
+            Simulez un décalage de collage de l'embase sur le shaft (-15° à +15°) :
+          </p>
+          <div class="slider-wrap">
+            <input type="range" min="-15" max="15" step="0.5" value="3.4" class="slider-input" id="mount-slider" oninput="updateMountCalibration(this.value)" />
+          </div>
+          <div class="svg-container" id="mount-gauge-svg" style="margin-top: 10px;"></div>
+        </section>
+
+        <!-- 14-Club Auto-ID Selector -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">Sac 14 Embases Auto-ID (D0..D3 GPIO)</span>
+            <span class="panel-subtitle">Switch &lt; 100 ms</span>
+          </div>
+          <div class="club-grid" id="club-grid"></div>
+        </section>
+      </div>
+
+      <!-- Bottom Navigation Bar -->
+      <nav class="bottom-nav">
+        <button class="nav-tab active" id="nav-telemetry" onclick="switchTab('telemetry')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Métriques</span>
+        </button>
+        <button class="nav-tab" id="nav-flight" onclick="switchTab('flight')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20"/><path d="M4 20c4-12 10-14 16-4"/></svg>
+          <span>Trajectoire & Face</span>
+        </button>
+        <button class="nav-tab" id="nav-sensor" onclick="switchTab('sensor')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Sac & Capteur</span>
+        </button>
+      </nav>
+    </div>
+  </main>
+
+  <script>
+    let state = {
+      shots: [],
+      clubs: [],
+      selectedShotId: "",
+      activeTab: "telemetry",
+      speedUnit: "mph",
+      forceTourNorm: false,
+      mountOffsetDeg: 3.4,
+    };
+
+    async function initApp() {
+      const res = await fetch("/api/telemetry");
+      const data = await res.json();
+      state.shots = data.shots;
+      state.clubs = data.clubs;
+      state.selectedShotId = state.shots[0].id;
+      renderAll();
+    }
+
+    function getActiveShot() {
+      return state.shots.find((s) => s.id === state.selectedShotId) || state.shots[0];
+    }
+
+    function getClubForShot(shot) {
+      return state.clubs.find((c) => c.slotId === shot.clubSlotId) || state.clubs[6];
+    }
+
+    function setChassisMode(mode) {
+      const chassis = document.getElementById("device-chassis");
+      chassis.className = "device-chassis mode-" + mode;
+      ["iphone", "pixel", "tablet"].forEach((m) => {
+        document.getElementById("btn-mode-" + m).classList.toggle("active", m === mode);
+      });
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ["telemetry", "flight", "sensor"].forEach((t) => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        document.getElementById("nav-" + t).classList.toggle("active", t === tab);
+      });
+      renderAll();
+    }
+
+    function toggleSpeedUnit() {
+      state.speedUnit = state.speedUnit === "mph" ? "kmh" : "mph";
+      document.getElementById("btn-unit-toggle").textContent = state.speedUnit.toUpperCase();
+      renderAll();
+    }
+
+    function toggleBallNorm() {
+      state.forceTourNorm = !state.forceTourNorm;
+      renderAll();
+    }
+
+    function selectShot(id) {
+      state.selectedShotId = id;
+      const shot = getActiveShot();
+      state.forceTourNorm = shot.ballType === "tour_ball";
+      renderAll();
+    }
+
+    async function simulateNewBleShot(slotOverride) {
+      const currentShot = getActiveShot();
+      const slotId = slotOverride || currentShot.clubSlotId;
+      const res = await fetch("/api/simulate-shot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slotId }),
+      });
+      const newShot = await res.json();
+      state.shots.unshift(newShot);
+      state.selectedShotId = newShot.id;
+      state.forceTourNorm = newShot.ballType === "tour_ball";
+      renderAll();
+    }
+
+    function updateMountCalibration(val) {
+      state.mountOffsetDeg = parseFloat(val);
+      renderMountCalibration();
+      renderHeader();
+    }
+
+    function renderHeader() {
+      const shot = getActiveShot();
+      const club = getClubForShot(shot);
+      document.getElementById("hdr-club-code").textContent = club.code;
+      document.getElementById("hdr-club-name").textContent = club.name;
+      const absOff = Math.abs(state.mountOffsetDeg);
+      const calLabel =
+        absOff <= 12
+          ? `Tare auto ${state.mountOffsetDeg >= 0 ? "+" : ""}${state.mountOffsetDeg.toFixed(1)}°`
+          : `ALERTE EMBASE ${state.mountOffsetDeg >= 0 ? "+" : ""}${state.mountOffsetDeg.toFixed(1)}°`;
+      document.getElementById("hdr-club-meta").textContent =
+        `Auto-ID #${club.slotId} (${club.gpioBits}) · ${calLabel}`;
+    }
+
+    function renderShotStrip() {
+      const container = document.getElementById("shot-strip");
+      container.innerHTML = state.shots
+        .map((s) => {
+          const active = s.id === state.selectedShotId ? "active" : "";
+          const club = getClubForShot(s);
+          return `
+            <button class="shot-chip ${active}" onclick="selectShot('${s.id}')">
+              <span class="shot-chip-badge">${s.badge} · ${club.code}</span>
+              <div class="shot-chip-main">${s.carryDistanceM.toFixed(1)} m</div>
+              <div class="shot-chip-sub">Smash ${s.smashFactor.toFixed(2)} · ${s.shotShape}</div>
+            </button>
+          `;
+        })
+        .join("");
+    }
+
+    function renderTelemetryTab() {
+      const shot = getActiveShot();
+      const club = getClubForShot(shot);
+      const isTourDisplay = state.forceTourNorm || shot.ballType === "tour_ball";
+      const carryVal = isTourDisplay ? shot.tourNormalizedCarryM : shot.carryDistanceM;
+      const speedMult = isTourDisplay && shot.ballType === "range_ball" ? 1.055 : 1.0;
+
+      document.getElementById("val-carry").textContent = carryVal.toFixed(1);
+      document.getElementById("val-total").textContent =
+        (shot.totalDistanceM * (carryVal / shot.carryDistanceM)).toFixed(1) + " m";
+      document.getElementById("val-apex").textContent = shot.apexHeightM.toFixed(1) + " m";
+      document.getElementById("val-dispersion").textContent =
+        (shot.lateralDispersionM > 0 ? "+" : "") + shot.lateralDispersionM.toFixed(1) + " m";
+      document.getElementById("val-shape").textContent = shot.shotShape;
+
+      const normBtn = document.getElementById("btn-ball-norm");
+      normBtn.classList.toggle("tour-active", isTourDisplay);
+      document.getElementById("lbl-ball-mode").textContent = isTourDisplay
+        ? "BALLE TOUR (100%)"
+        : "BALLE PRACTICE (88%)";
+      document.getElementById("lbl-ball-sub").textContent =
+        shot.ballType === "range_ball"
+          ? isTourDisplay
+            ? `Mesuré practice : ${shot.carryDistanceM.toFixed(1)} m`
+            : `Éq. ProV1 : ${shot.tourNormalizedCarryM.toFixed(1)} m`
+          : "Mesuré avec Balle Tour";
+
+      const isMph = state.speedUnit === "mph";
+      const clubSpd = isMph ? shot.clubSpeedMph : shot.clubSpeedKmh;
+      const ballSpd = (isMph ? shot.ballSpeedMph : shot.ballSpeedKmh) * speedMult;
+
+      const smashDiff = shot.smashFactor - club.targetSmash;
+      const smashTone =
+        smashDiff >= -0.02 ? "optimal" : smashDiff >= -0.07 ? "caution" : "alert";
+
+      const spinDiff = Math.abs(shot.backspinRpm - club.targetSpinRpm);
+      const spinTone = spinDiff <= 700 ? "optimal" : spinDiff <= 1400 ? "caution" : "alert";
+
+      const pathTone =
+        Math.abs(shot.clubPathDeg) <= 3.0
+          ? "optimal"
+          : Math.abs(shot.clubPathDeg) <= 4.5
+            ? "caution"
+            : "alert";
+
+      const faceTone =
+        Math.abs(shot.faceAngleDeg) <= 2.0
+          ? "optimal"
+          : Math.abs(shot.faceAngleDeg) <= 3.5
+            ? "caution"
+            : "alert";
+
+      const tempoTone =
+        Math.abs(shot.tempoRatio - 3.0) <= 0.35 ? "optimal" : "caution";
+
+      const cards = [
+        {
+          title: "Vitesse Club",
+          tag: "IMU 400Hz",
+          value: clubSpd.toFixed(1),
+          unit: state.speedUnit,
+          subLeft: isMph ? `${shot.clubSpeedKmh.toFixed(1)} km/h` : `${shot.clubSpeedMph.toFixed(1)} mph`,
+          subRight: `Kick ${shot.kickVelocityMS.toFixed(2)} m/s`,
+          tone: "vector",
+        },
+        {
+          title: "Vitesse Balle",
+          tag: isTourDisplay ? "ProV1 100%" : "Practice 88%",
+          value: ballSpd.toFixed(1),
+          unit: state.speedUnit,
+          subLeft: `VLA +${shot.launchAngleDeg.toFixed(1)}°`,
+          subRight: `Pic ${shot.impactPeakG.toFixed(0)}g`,
+          tone: "optimal",
+        },
+        {
+          title: "Smash Factor",
+          tag: `Cible ${club.targetSmash.toFixed(2)}`,
+          value: (shot.smashFactor * (speedMult > 1 ? 1.04 : 1)).toFixed(2),
+          unit: "ratio",
+          subLeft: smashDiff >= -0.02 ? "Compression pure" : "Perte loft/impact",
+          subRight: `${smashDiff >= 0 ? "+" : ""}${smashDiff.toFixed(2)}`,
+          tone: smashTone,
+        },
+        {
+          title: "Backspin",
+          tag: `Cible ${club.targetSpinRpm}`,
+          value: String(shot.backspinRpm),
+          unit: "rpm",
+          subLeft: `Axe ${shot.sidespinRpm > 0 ? "+" : ""}${shot.sidespinRpm} rpm`,
+          subRight: spinDiff <= 700 ? "Spin optimal" : "Spin élevé",
+          tone: spinTone,
+        },
+        {
+          title: "Chemin (Path)",
+          tag: shot.clubPathDeg >= 0 ? "Int-Ext" : "Ext-Int",
+          value: `${shot.clubPathDeg > 0 ? "+" : ""}${shot.clubPathDeg.toFixed(1)}°`,
+          unit: "deg",
+          subLeft: shot.clubPathDeg >= 0 ? "Couloir Draw" : "Couloir Fade",
+          subRight: "Plan DTL",
+          tone: pathTone,
+        },
+        {
+          title: "Angle de Face",
+          tag: `F2P ${shot.faceToPathDeg > 0 ? "+" : ""}${shot.faceToPathDeg.toFixed(1)}°`,
+          value: `${shot.faceAngleDeg > 0 ? "+" : ""}${shot.faceAngleDeg.toFixed(1)}°`,
+          unit: "deg",
+          subLeft: Math.abs(shot.faceAngleDeg) <= 1.5 ? "Face Square" : shot.faceAngleDeg > 0 ? "Ouverte" : "Fermée",
+          subRight: `Δωz ${shot.axialGyroTwistDegS}°/s`,
+          tone: faceTone,
+        },
+        {
+          title: "Angle d'Attaque",
+          tag: shot.attackAngleDeg < 0 ? "Descendant" : "Remontant",
+          value: `${shot.attackAngleDeg > 0 ? "+" : ""}${shot.attackAngleDeg.toFixed(1)}°`,
+          unit: "deg",
+          subLeft: `Loft dyn. ${shot.dynamicLoftDeg.toFixed(1)}°`,
+          subRight: `Loft stat. ${club.loftDeg}°`,
+          tone: "vector",
+        },
+        {
+          title: "Tempo Swing",
+          tag: "Cible 3.0:1",
+          value: `${shot.tempoRatio.toFixed(2)}:1`,
+          unit: "ratio",
+          subLeft: `Back ${shot.backswingMs} ms`,
+          subRight: `Down ${shot.downswingMs} ms`,
+          tone: tempoTone,
+        },
+      ];
+
+      document.getElementById("metrics-grid").innerHTML = cards
+        .map(
+          (c) => `
+          <article class="metric-card tone-${c.tone}">
+            <div class="metric-header">
+              <span class="metric-title">${c.title}</span>
+              <span class="metric-tag">${c.tag}</span>
+            </div>
+            <div class="metric-main-row">
+              <span class="metric-value">${c.value}</span>
+              <span class="metric-unit">${c.unit}</span>
+            </div>
+            <div class="metric-sub">
+              <span>${c.subLeft}</span>
+              <span>${c.subRight}</span>
+            </div>
+          </article>
+        `
+        )
+        .join("");
+
+      document.getElementById("val-insight").textContent = shot.metricInsight;
+      renderMiniDeliverySvg(shot);
+    }
+
+    function renderMiniDeliverySvg(shot) {
+      const strikeLabels = { center: "Sweet-Spot Centre", toe: "Impact Pointe (Toe)", heel: "Impact Talon (Heel)" };
+      document.getElementById("mini-impact-summary").textContent =
+        `${strikeLabels[shot.strikeLocation]} (${shot.strikeOffsetMm >= 0 ? "+" : ""}${shot.strikeOffsetMm.toFixed(1)} mm)`;
+
+      // Map strike offset (-22..+22 mm) to clubface x (45..135)
+      const cx = 90 + (shot.strikeOffsetMm / 22) * 38;
+      const cy = 44 - (shot.strikeVerticalMm / 15) * 18;
+      const dotColor =
+        shot.strikeLocation === "center" ? "#10B981" : "#EF4444";
+
+      // Path & Face vector diagram on right half
+      const pathRad = (shot.clubPathDeg * 4 * Math.PI) / 180;
+      const faceRad = (shot.faceAngleDeg * 4 * Math.PI) / 180;
+      const px = 265 + Math.sin(pathRad) * 58;
+      const py = 74 - Math.cos(pathRad) * 58;
+      const fx = 265 + Math.sin(faceRad) * 52;
+      const fy = 74 - Math.cos(faceRad) * 52;
+
+      document.getElementById("mini-delivery-svg").innerHTML = `
+        <svg viewBox="0 0 360 88" width="100%" height="88">
+          <!-- Left: Clubface Mini Radar -->
+          <rect x="36" y="14" width="108" height="60" rx="12" fill="#131d2b" stroke="#334763" stroke-width="1.5"/>
+          <line x1="52" y1="26" x2="128" y2="26" stroke="#243247" stroke-width="1"/>
+          <line x1="50" y1="36" x2="130" y2="36" stroke="#243247" stroke-width="1"/>
+          <line x1="50" y1="46" x2="130" y2="46" stroke="#243247" stroke-width="1"/>
+          <line x1="52" y1="56" x2="128" y2="56" stroke="#243247" stroke-width="1"/>
+          <circle cx="90" cy="44" r="14" fill="none" stroke="rgba(16,185,129,0.35)" stroke-dasharray="3 2"/>
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6.5" fill="${dotColor}" stroke="#0A0F16" stroke-width="2"/>
+          <text x="16" y="47" fill="#64748B" font-size="9" font-family="Fira Code">TALON</text>
+          <text x="149" y="47" fill="#64748B" font-size="9" font-family="Fira Code">POINTE</text>
+
+          <!-- Divider -->
+          <line x1="196" y1="10" x2="196" y2="78" stroke="#243247" stroke-width="1"/>
+
+          <!-- Right: Top-down Path vs Face Vectors -->
+          <line x1="265" y1="76" x2="265" y2="12" stroke="#334763" stroke-dasharray="3 3" stroke-width="1"/>
+          <line x1="265" y1="74" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#38BDF8" stroke-width="2.5"/>
+          <line x1="265" y1="74" x2="${fx.toFixed(1)}" y2="${fy.toFixed(1)}" stroke="#10B981" stroke-width="2.5"/>
+          <circle cx="265" cy="74" r="3.5" fill="#F8FAFC"/>
+          <text x="292" y="32" fill="#38BDF8" font-size="10" font-family="Fira Code">Path ${shot.clubPathDeg > 0 ? "+" : ""}${shot.clubPathDeg}°</text>
+          <text x="292" y="48" fill="#10B981" font-size="10" font-family="Fira Code">Face ${shot.faceAngleDeg > 0 ? "+" : ""}${shot.faceAngleDeg}°</text>
+          <text x="292" y="64" fill="#94A3B8" font-size="10" font-family="Fira Code">F2P ${shot.faceToPathDeg > 0 ? "+" : ""}${shot.faceToPathDeg}°</text>
+        </svg>
+      `;
+    }
+
+    function renderFlightTab() {
+      const shot = getActiveShot();
+      document.getElementById("flight-time-label").textContent =
+        `Vol : ${shot.flightTimeS.toFixed(1)} s · Apex : ${shot.apexHeightM.toFixed(1)} m`;
+      document.getElementById("twist-rate-label").textContent =
+        `Δωz = ${shot.axialGyroTwistDegS}°/s · Pic ±${shot.impactPeakG}g`;
+      document.getElementById("shaft-model-label").textContent = shot.shaftModel;
+      document.getElementById("val-lead-flex").textContent = `+${shot.leadDeflectionMm.toFixed(1)} mm`;
+      document.getElementById("val-toedown").textContent = `${shot.toeDownDeflectionMm.toFixed(1)} mm`;
+      document.getElementById("val-loft-delta").textContent = `+${shot.dynamicLoftDeltaDeg.toFixed(1)}°`;
+      document.getElementById("val-kick-vel").textContent = `${shot.kickVelocityMS.toFixed(2)} m/s`;
+
+      // Render Side Profile (Apex) + Top View (Lateral Dispersion) SVG
+      const maxX = Math.max(250, ...state.shots.map((s) => s.carryDistanceM * 1.05));
+      const maxY = 42;
+
+      const pathsHtml = state.shots
+        .map((s) => {
+          const isCurrent = s.id === shot.id;
+          const color = isCurrent ? "#10B981" : "rgba(148, 163, 184, 0.32)";
+          const width = isCurrent ? 3 : 1.5;
+          const sidePts = s.trajectory
+            .map((p) => {
+              const sx = 28 + (p.x_m / maxX) * 304;
+              const sy = 105 - (p.y_m / maxY) * 82;
+              return `${sx.toFixed(1)},${sy.toFixed(1)}`;
+            })
+            .join(" ");
+          const topPts = s.trajectory
+            .map((p) => {
+              const sx = 28 + (p.x_m / maxX) * 304;
+              const sy = 162 + (p.z_m / 30) * 34;
+              return `${sx.toFixed(1)},${sy.toFixed(1)}`;
+            })
+            .join(" ");
+          return `
+            <polyline fill="none" stroke="${color}" stroke-width="${width}" points="${sidePts}" />
+            <polyline fill="none" stroke="${color}" stroke-width="${width}" points="${topPts}" />
+          `;
+        })
+        .join("");
+
+      document.getElementById("trajectory-svg-box").innerHTML = `
+        <svg viewBox="0 0 360 206" width="100%" height="206">
+          <!-- Side Profile Grid -->
+          <text x="28" y="16" fill="#94A3B8" font-size="9" font-family="Fira Code">VUE PROFIL (APEX HAUTEUR vs PORTÉE)</text>
+          <line x1="28" y1="105" x2="336" y2="105" stroke="#334763" stroke-width="1"/>
+          <line x1="28" y1="64" x2="336" y2="64" stroke="#1E2D40" stroke-dasharray="3 3" stroke-width="1"/>
+
+          <!-- Top Dispersion View Grid -->
+          <text x="28" y="126" fill="#94A3B8" font-size="9" font-family="Fira Code">VUE AÉRIENNE (DISPERSION GAUCHE / DROITE)</text>
+          <line x1="28" y1="162" x2="336" y2="162" stroke="#334763" stroke-dasharray="4 3" stroke-width="1"/>
+          <text x="300" y="145" fill="#64748B" font-size="8" font-family="Fira Code">GAUCHE (-)</text>
+          <text x="300" y="188" fill="#64748B" font-size="8" font-family="Fira Code">DROITE (+)</text>
+
+          ${pathsHtml}
+        </svg>
+      `;
+
+      // Detailed Clubface Impact Radar
+      const cx = 180 + (shot.strikeOffsetMm / 24) * 65;
+      const cy = 62 - (shot.strikeVerticalMm / 18) * 28;
+      const dotColor = shot.strikeLocation === "center" ? "#10B981" : "#EF4444";
+
+      document.getElementById("face-radar-svg-box").innerHTML = `
+        <svg viewBox="0 0 360 124" width="100%" height="124">
+          <rect x="85" y="16" width="190" height="92" rx="18" fill="#131d2b" stroke="#334763" stroke-width="2"/>
+          <line x1="180" y1="16" x2="180" y2="108" stroke="#243247" stroke-dasharray="3 3"/>
+          <line x1="85" y1="62" x2="275" y2="62" stroke="#243247" stroke-dasharray="3 3"/>
+          <circle cx="180" cy="62" r="22" fill="rgba(16,185,129,0.10)" stroke="#10B981" stroke-dasharray="4 2"/>
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8" fill="${dotColor}" stroke="#F8FAFC" stroke-width="2"/>
+          <text x="24" y="65" fill="#94A3B8" font-size="10" font-family="Fira Code">TALON</text>
+          <text x="290" y="65" fill="#94A3B8" font-size="10" font-family="Fira Code">POINTE</text>
+          <text x="115" y="120" fill="#38BDF8" font-size="10" font-family="Fira Code">
+            Offset: ${shot.strikeOffsetMm >= 0 ? "+" : ""}${shot.strikeOffsetMm.toFixed(1)} mm (H) / ${shot.strikeVerticalMm >= 0 ? "+" : ""}${shot.strikeVerticalMm.toFixed(1)} mm (V)
+          </text>
+        </svg>
+      `;
+    }
+
+    function renderMountCalibration() {
+      const off = state.mountOffsetDeg;
+      const absOff = Math.abs(off);
+      const badge = document.getElementById("mount-status-badge");
+
+      let color = "#10B981";
+      let statusText = `ALIGNÉ (${off >= 0 ? "+" : ""}${off.toFixed(1)}°)`;
+      if (absOff > 12.0) {
+        color = "#EF4444";
+        statusText = `REPOSITIONNER EMBASE (${off >= 0 ? "+" : ""}${off.toFixed(1)}° > ±12°)`;
+      } else if (absOff > 3.0) {
+        color = "#F59E0B";
+        statusText = `AUTO-COMPENSÉ PAR MATRICE (${off >= 0 ? "+" : ""}${off.toFixed(1)}°)`;
+      }
+      badge.textContent = statusText;
+      badge.style.color = color;
+
+      const xPos = 180 + (off / 15) * 130;
+      document.getElementById("mount-gauge-svg").innerHTML = `
+        <svg viewBox="0 0 360 66" width="100%" height="66">
+          <!-- Tolerance bands -->
+          <rect x="30" y="22" width="300" height="12" rx="6" fill="rgba(239,68,68,0.28)"/>
+          <rect x="76" y="22" width="208" height="12" rx="4" fill="rgba(245,158,11,0.32)"/>
+          <rect x="154" y="22" width="52" height="12" rx="2" fill="rgba(16,185,129,0.45)"/>
+          <line x1="180" y1="14" x2="180" y2="42" stroke="#F8FAFC" stroke-width="1.5"/>
+          <circle cx="${xPos.toFixed(1)}" cy="28" r="8" fill="${color}" stroke="#0A0F16" stroke-width="2.5"/>
+          <text x="68" y="54" fill="#94A3B8" font-size="9" font-family="Fira Code">-12°</text>
+          <text x="173" y="54" fill="#10B981" font-size="9" font-family="Fira Code">0°</text>
+          <text x="272" y="54" fill="#94A3B8" font-size="9" font-family="Fira Code">+12°</text>
+        </svg>
+      `;
+    }
+
+    function renderClubGrid() {
+      const shot = getActiveShot();
+      document.getElementById("club-grid").innerHTML = state.clubs
+        .map((c) => {
+          const active = c.slotId === shot.clubSlotId ? "active" : "";
+          return `
+            <button class="club-slot-btn ${active}" onclick="simulateNewBleShot(${c.slotId})">
+              <div class="club-slot-code">${c.code}</div>
+              <div class="club-slot-bits">#${c.slotId} · ${c.gpioBits}</div>
+            </button>
+          `;
+        })
+        .join("");
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderShotStrip();
+      renderTelemetryTab();
+      renderFlightTab();
+      renderMountCalibration();
+      renderClubGrid();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kinetra.golf/schemas/coach-analytics.schema.json",
+  "title": "CoachAnalyticsReport",
+  "description": "Visual-only (zero TTS) root-cause biomechanical diagnosis, strict priority ranking (max 2 active focuses), practice session summary, fatigue drift, and longitudinal progression tracking (REQ-COACH-001..006).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_id",
+    "generated_at_iso",
+    "report_type",
+    "active_sensor_tier",
+    "primary_focus",
+    "secondary_focus",
+    "progression_trends"
+  ],
+  "properties": {
+    "report_id": {
+      "type": "string"
+    },
+    "generated_at_iso": {
+      "type": "string"
+    },
+    "report_type": {
+      "type": "string",
+      "enum": [
+        "SINGLE_SWING_DIAGNOSIS",
+        "PRACTICE_SESSION_REPORT",
+        "LONGITUDINAL_PROGRESSION"
+      ]
+    },
+    "active_sensor_tier": {
+      "type": "string",
+      "enum": [
+        "TIER_1_SMARTPHONE",
+        "TIER_2_IMU_GRIP",
+        "TIER_3A_DOPPLER_1D",
+        "TIER_3B_FULL_RADAR"
+      ]
+    },
+    "primary_focus": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "fault_code",
+        "title_fr",
+        "root_cause_explanation_fr",
+        "observed_symptoms_fr",
+        "key_phases",
+        "recommended_drill_fr",
+        "measurable_success_target_fr",
+        "priority_score",
+        "provenance"
+      ],
+      "properties": {
+        "fault_code": {
+          "type": "string",
+          "enum": [
+            "FAULT_INSUFFICIENT_PELVIC_SHIFT",
+            "FAULT_EARLY_EXTENSION",
+            "FAULT_EARLY_RELEASE_CASTING",
+            "FAULT_OVER_THE_TOP_STEEP",
+            "FAULT_TEMPO_TRANSITION_RUSH",
+            "FAULT_STRIKE_DISPERSION_OFFCENTER",
+            "FAULT_COURSE_SCORING_LEAK"
+          ]
+        },
+        "title_fr": { "type": "string" },
+        "root_cause_explanation_fr": { "type": "string" },
+        "observed_symptoms_fr": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "key_phases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10"]
+          }
+        },
+        "recommended_drill_fr": { "type": "string" },
+        "measurable_success_target_fr": { "type": "string" },
+        "priority_score": { "type": "number", "minimum": 0.0, "maximum": 100.0 },
+        "provenance": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" }
+      }
+    },
+    "secondary_focus": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "fault_code",
+        "title_fr",
+        "root_cause_explanation_fr",
+        "observed_symptoms_fr",
+        "key_phases",
+        "recommended_drill_fr",
+        "measurable_success_target_fr",
+        "priority_score",
+        "provenance"
+      ],
+      "properties": {
+        "fault_code": {
+          "type": "string",
+          "enum": [
+            "FAULT_INSUFFICIENT_PELVIC_SHIFT",
+            "FAULT_EARLY_EXTENSION",
+            "FAULT_EARLY_RELEASE_CASTING",
+            "FAULT_OVER_THE_TOP_STEEP",
+            "FAULT_TEMPO_TRANSITION_RUSH",
+            "FAULT_STRIKE_DISPERSION_OFFCENTER",
+            "FAULT_COURSE_SCORING_LEAK"
+          ]
+        },
+        "title_fr": { "type": "string" },
+        "root_cause_explanation_fr": { "type": "string" },
+        "observed_symptoms_fr": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "key_phases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10"]
+          }
+        },
+        "recommended_drill_fr": { "type": "string" },
+        "measurable_success_target_fr": { "type": "string" },
+        "priority_score": { "type": "number", "minimum": 0.0, "maximum": 100.0 },
+        "provenance": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" }
+      }
+    },
+    "practice_session_summary": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "session_id",
+        "total_ball_strikes",
+        "ignored_dry_swings",
+        "per_club_stats",
+        "biggest_blocker_fr",
+        "fatigue_drift"
+      ],
+      "properties": {
+        "session_id": { "type": "string" },
+        "total_ball_strikes": { "type": "integer", "minimum": 0 },
+        "ignored_dry_swings": { "type": "integer", "minimum": 0 },
+        "per_club_stats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "club_id",
+              "club_label",
+              "shots_count",
+              "center_strike_rate_pct",
+              "mean_tempo_ratio",
+              "tempo_std_dev",
+              "mean_carry_m",
+              "lateral_dispersion_std_m",
+              "carry_provenance"
+            ],
+            "properties": {
+              "club_id": { "type": "string" },
+              "club_label": { "type": "string" },
+              "shots_count": { "type": "integer", "minimum": 1 },
+              "center_strike_rate_pct": { "type": "number", "minimum": 0.0, "maximum": 100.0 },
+              "mean_tempo_ratio": { "type": "number", "minimum": 1.0, "maximum": 6.0 },
+              "tempo_std_dev": { "type": "number", "minimum": 0.0 },
+              "mean_carry_m": { "type": "number", "minimum": 0.0, "maximum": 380.0 },
+              "lateral_dispersion_std_m": { "type": "number", "minimum": 0.0 },
+              "carry_provenance": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" }
+            }
+          }
+        },
+        "biggest_blocker_fr": { "type": "string" },
+        "fatigue_drift": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "detected",
+            "early_bucket_center_pct",
+            "late_bucket_center_pct",
+            "summary_fr"
+          ],
+          "properties": {
+            "detected": { "type": "boolean" },
+            "early_bucket_center_pct": { "type": "number", "minimum": 0.0, "maximum": 100.0 },
+            "late_bucket_center_pct": { "type": "number", "minimum": 0.0, "maximum": 100.0 },
+            "summary_fr": { "type": "string" }
+          }
+        }
+      }
+    },
+    "progression_trends": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fault_code",
+          "status",
+          "sessions_analyzed",
+          "delta_summary_fr"
+        ],
+        "properties": {
+          "fault_code": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["IMPROVING", "STABLE", "REGRESSING", "RESOLVED"]
+          },
+          "sessions_analyzed": { "type": "integer", "minimum": 1 },
+          "delta_summary_fr": { "type": "string" }
+        }
+      }
+    }
+  }
+}

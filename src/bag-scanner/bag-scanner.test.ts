@@ -11,8 +11,8 @@ import { SchemaRegistry } from "../sim-harness/index.ts";
 const ROOT_DIR = path.resolve(import.meta.dirname, "../..");
 const SCHEMAS_DIR = path.join(ROOT_DIR, "schemas");
 
-describe("Ticket 07 — On-Device Vision & Local Neural TTS Bag Scanner + Single-Club Update (REQ-BAG-001..007)", () => {
-  it("Seam 1: ignores blurry video frames (<0.70 sharpness), drives TTS state transitions, and binds 4-bit GPIO mount_slot_id", () => {
+describe("Ticket 07 — 100% Visual & Silent (Zero TTS) On-Device Vision Bag Scanner + Single-Club Update (REQ-BAG-001..007)", () => {
+  it("Seam 1: ignores blurry video frames (<0.70 sharpness), drives visual/haptic state transitions, and binds 4-bit GPIO mount_slot_id", () => {
     const registry = SchemaRegistry.fromDirectory(SCHEMAS_DIR);
     const scanner = new BagScannerSession({
       scanSessionId: "scan-bag-01",
@@ -22,7 +22,8 @@ describe("Ticket 07 — On-Device Vision & Local Neural TTS Bag Scanner + Single
     // Initial state: WAIT_CLUB_HEAD
     let evt = scanner.currentEvent();
     assert.equal(evt.current_state, "WAIT_CLUB_HEAD");
-    assert.match(evt.tts_utterance_fr, /Présentez la tête/i);
+    assert.match(evt.visual_prompt_fr, /Cadrez la tête/i);
+    assert.equal(evt.haptic_cue, "NONE");
 
     // 1. Feed blurry frame (sharpness 0.45 < 0.70) -> stays in WAIT_CLUB_HEAD / SCANNING_HEAD without accepting OCR
     evt = scanner.processHeadFrame({
@@ -45,7 +46,8 @@ describe("Ticket 07 — On-Device Vision & Local Neural TTS Bag Scanner + Single
       headConfidence: 0.94,
     });
     assert.equal(evt.current_state, "WAIT_SHAFT_LABEL");
-    assert.match(evt.tts_utterance_fr, /7I|Titleist|manche/i);
+    assert.equal(evt.haptic_cue, "STEP_LOCKED");
+    assert.match(evt.visual_prompt_fr, /7I|Titleist|manche/i);
 
     // 3. Feed shaft frame (PaddleOCR + MobileNetV3 specularity -> steel Stiff, confidence >= 0.85) -> advances to WAIT_MOUNT_CLIP
     evt = scanner.processShaftFrame({
@@ -58,18 +60,20 @@ describe("Ticket 07 — On-Device Vision & Local Neural TTS Bag Scanner + Single
     assert.equal(evt.current_state, "WAIT_MOUNT_CLIP");
     assert.equal(evt.extracted_attributes.shaft_material, "steel");
     assert.equal(evt.extracted_attributes.flex_rating, "S");
-    assert.match(evt.tts_utterance_fr, /Clipsez maintenant le capteur/i);
+    assert.match(evt.visual_prompt_fr, /Clipsez le capteur/i);
 
-    // 4a. Simulate badly glued mount (+22.5° > ±12° limit) -> alerts user to peel and re-align immediately!
+    // 4a. Simulate badly glued mount (+22.5° > ±12° limit) -> alerts user visually to peel and re-align immediately!
     evt = scanner.bindMountSlot(7, 22.5);
     assert.equal(evt.current_state, "WAIT_MOUNT_CLIP");
+    assert.equal(evt.haptic_cue, "WARNING_ALERT");
     assert.equal(evt.requires_user_confirmation, true);
     assert.equal(evt.resolved_club_profile, null);
-    assert.match(evt.tts_utterance_fr, /décalée de 22\.5 degrés.*Décollez-la/i);
+    assert.match(evt.visual_prompt_fr, /décalée de 22\.5°.*Décollez-la/i);
 
     // 4b. Re-stick mount within hand tolerance (+3.2° <= ±12°) -> saves permanent offset +3.2° in ClubProfile!
     evt = scanner.bindMountSlot(7, 3.2);
     assert.equal(evt.current_state, "CLUB_SAVED");
+    assert.equal(evt.haptic_cue, "CLUB_SAVED");
     assert.equal(evt.detected_mount_slot_id, 7);
     assert.ok(evt.resolved_club_profile !== null);
     assert.equal(evt.resolved_club_profile?.butt_cap_mount.mount_slot_id, 7);

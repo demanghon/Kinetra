@@ -4,14 +4,14 @@ import path from "node:path";
 import fs from "node:fs";
 import {
   buildBatteryAndChargeWidgetState,
-  VocalCoachService,
+  VisualCoachFeedbackService,
   computeSynchronizedReplayFrame,
 } from "./index.ts";
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "../..");
 const FIXTURES_DIR = path.join(ROOT_DIR, "fixtures", "simulation");
 
-describe("Ticket 08 — Mobile Client App: Live Battery/Charge Widget, Local Neural TTS Coach & 120Hz Synchronized Replay (REQ-API-002, REQ-API-003, REQ-API-004)", () => {
+describe("Ticket 08 — Mobile Client App: 100% Visual & Silent (Zero TTS) Battery Widget, Visual Coach Cards & 120Hz Synchronized Replay (REQ-API-002..005)", () => {
   it("Seam 1: renders live battery state, 50mA charging progress countdown, low-battery alert (<=15%), and ESP101 switch-off warning", () => {
     const chargingState = buildBatteryAndChargeWidgetState({
       battery_mv: 3780,
@@ -58,11 +58,8 @@ describe("Ticket 08 — Mobile Client App: Live Battery/Charge Widget, Local Neu
     assert.match(lowBattery.alertBannerFr!, /Batterie faible/i);
   });
 
-  it("Seam 2: VocalCoachService (Sherpa-ONNX Piper/Kokoro local TTS) announces automatic club switches and synthesizes actionable post-swing coaching tips", () => {
-    const coach = new VocalCoachService({
-      engine: "SHERPA_ONNX_LOCAL",
-      voiceModel: "fr_FR-siwis-medium",
-    });
+  it("Seam 2: VisualCoachFeedbackService displays silent visual club-switch banners and post-swing cards with Précis/Tolérant badges (zero TTS)", () => {
+    const coach = new VisualCoachFeedbackService();
 
     const manifest04 = JSON.parse(
       fs.readFileSync(path.join(FIXTURES_DIR, "04-single-face-on-toe-strike", "manifest.json"), "utf-8")
@@ -74,19 +71,23 @@ describe("Ticket 08 — Mobile Client App: Live Battery/Charge Widget, Local Neu
       fs.readFileSync(path.join(FIXTURES_DIR, "04-single-face-on-toe-strike", "expected_outcomes.json"), "utf-8")
     );
 
-    // 1. Automatic club switch when sensor is clipped onto slot #4
-    const switchCue = coach.onBleMountSlotChanged(4, [manifest04.club_profile]);
-    assert.equal(switchCue.activeClub?.club_label, "7I");
-    assert.match(switchCue.ttsUtteranceFr, /7I.*Ping.*G430/i);
+    // 1. Automatic club switch when sensor is clipped onto slot #4 -> PRECISE_MEASURED visual banner
+    const switchBanner = coach.onBleMountSlotChanged(4, [manifest04.club_profile]);
+    assert.equal(switchBanner.activeClub?.club_label, "7I");
+    assert.match(switchBanner.bannerTitleFr, /7I.*Ping.*G430/i);
+    assert.equal(switchBanner.accuracyMode, "PRECISE_MEASURED");
+    assert.equal(switchBanner.hapticCue, "STEP_LOCKED");
 
-    // 2. Post-swing coaching feedback on Toe Strike (-14mm)
-    const swingTip = coach.generatePostSwingCoachingFeedback({
+    // 2. Post-swing visual coaching card on Toe Strike (-14mm) -> TOLERANT_ESTIMATED badges in Tier 2
+    const swingCard = coach.generatePostSwingVisualCard({
       imu: imu04,
       ballistics: bal04,
     });
-    assert.match(swingTip.ttsUtteranceFr, /pointe/i);
-    assert.match(swingTip.ttsUtteranceFr, /14/);
-    assert.ok(swingTip.estimatedSynthesisLatencyMs < 80);
+    assert.match(swingCard.headlineFr, /pointe/i);
+    assert.match(swingCard.headlineFr, /14/);
+    assert.equal(swingCard.carryAccuracyMode, "TOLERANT_ESTIMATED");
+    assert.equal(swingCard.strikeAccuracyMode, "TOLERANT_ESTIMATED");
+    assert.equal(swingCard.hapticCue, "WARNING_ALERT");
   });
 
   it("Seam 3: synchronizes video frame index, 120Hz Skia telemetry cursor, face strike map, and 3D ball coordinates within <= 1 frame around Impact Sync Anchor (t=0)", () => {

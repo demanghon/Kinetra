@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kinetra.golf/schemas/video-sync-session.schema.json",
   "title": "VideoSyncSession",
-  "description": "Single-Camera Session (v1: DTL or Face-On) extensible to Dual-Camera (v2), Spatial Calibration Frame, and millisecond Impact Sync Anchor.",
+  "description": "Pro-grade smartphone video session (v1 DTL or Face-On, extensible to v2 dual-camera), Spatial Calibration Frame, silent-audio millisecond Impact Sync Anchor, automatic P1-P10 phase indexing, and 2D/3D biomechanics (REQ-SYNC-001..008).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -77,13 +77,35 @@
       "properties": {
         "sync_method": {
           "type": "string",
-          "enum": ["ACOUSTIC_SHOCK_AND_16G_CLIPPING", "OPTICAL_FLASH_AND_ACOUSTIC", "DRY_SWING_LOW_POINT_CORRELATION"]
+          "enum": [
+            "ACOUSTIC_SHOCK_AND_16G_CLIPPING",
+            "OPTICAL_FLASH_AND_ACOUSTIC",
+            "DRY_SWING_LOW_POINT_CORRELATION",
+            "VIDEO_ONLY_ACOUSTIC_IMPACT"
+          ]
         },
         "imu_impact_timestamp_ms": { "type": "number" },
         "audio_peak_raw_timestamp_ms": { "type": ["number", "null"] },
         "acoustic_tof_correction_ms": { "type": "number", "minimum": 0.0, "maximum": 20.0 },
         "aligned_sync_offset_ms": { "type": "number" },
         "sync_uncertainty_ms": { "type": "number", "minimum": 0.0, "maximum": 8.0 }
+      }
+    },
+    "swing_phases_p1_p10": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["p1_ms", "p4_ms", "p7_ms"],
+      "properties": {
+        "p1_ms": { "type": "number" },
+        "p2_ms": { "type": ["number", "null"] },
+        "p3_ms": { "type": ["number", "null"] },
+        "p4_ms": { "type": "number" },
+        "p5_ms": { "type": ["number", "null"] },
+        "p6_ms": { "type": ["number", "null"] },
+        "p7_ms": { "type": "number", "const": 0.0 },
+        "p8_ms": { "type": ["number", "null"] },
+        "p9_ms": { "type": ["number", "null"] },
+        "p10_ms": { "type": ["number", "null"] }
       }
     },
     "dtl_launch_window": {
@@ -120,6 +142,29 @@
         "x_factor_top_deg": { "type": "number" },
         "pelvis_lateral_sway_cm": { "type": "number" },
         "swing_plane_angle_deg": { "type": "number" }
+      }
+    },
+    "pro_biomechanics": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "spine_angle_p1_deg": { "type": ["number", "null"] },
+        "spine_angle_p7_deg": { "type": ["number", "null"] },
+        "early_extension_cm": { "type": ["number", "null"] },
+        "pelvic_shift_p7_cm": { "type": ["number", "null"] },
+        "head_vertical_drop_cm": { "type": ["number", "null"] },
+        "shaft_lean_p7_deg": { "type": ["number", "null"] },
+        "swing_plane_deviation_p6_deg": { "type": ["number", "null"] }
+      }
+    },
+    "metric_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "phases_p1_p10": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "biomechanics_2d": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "rotations_3d": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
+        "dtl_launch_window": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" }
       }
     }
   }
