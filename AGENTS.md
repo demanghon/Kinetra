@@ -1,20 +1,31 @@
-# Kinetra — Agent Instructions & SDD Governance
+# Kinetra — Agent Instructions, SDD Governance & Skills Catalog
 
-Kinetra is a real-time golf swing biomechanical and ballistic analysis platform combining an external club-mounted BLE IMU sensor (GeoTrick), synchronized dual-smartphone video capture (Face-On + Down-The-Line), AI club bag onboarding (Bag Scanner), a deterministic 3D ballistic & shaft deflection engine, and a deterministic CI/CD Simulation Harness.
+Kinetra is a 100% on-device, visually driven (zero TTS) golf performance platform combining incremental multi-tier measurement (`Smartphone` → `+ GeoTrick BLE IMU` → `+ 1D Doppler Radar` → `+ Full Radar`) with explicit `PRECISE_MEASURED` vs `TOLERANT_ESTIMATED` provenance (`MetricProvenance`), pro-grade swing video analysis (`P1–P10`), a root-cause AI progression coach & practice analytics, GPS on-course game tracking (`Strokes Gained`), B-Rep parametric CAD (`build123d`), and a deterministic CI/CD Simulation Harness.
 
 ## Spec-Driven Development (SDD) Rules
 
-1. **Zero Application Code Before Spec Sign-Off**: Do not write implementation code in `src/` until all normative specifications in `specs/` and formal data contracts in `schemas/` are validated.
-2. **Normative Requirement Traceability (EARS)**: Every functional or physical requirement in `specs/*.md` carries a unique identifier (`REQ-<DOMAIN>-<NNN>`) written in EARS syntax (*When / While / If … the system shall …*) and links to:
-   - Its formal data contract in `schemas/*.schema.json`
-   - Its deterministic verification scenario in `fixtures/simulation/`
-3. **Single Source of Truth for Contracts**: All cross-language payloads (Rust `imu-engine` & `ballistic-core`, TypeScript `video-sync` & `client-app`, Python `bag-scanner`) are governed by JSON Schema Draft 2020-12 files in `schemas/`.
+1. **Zero Application Code Before Spec Sign-Off**: Do not write implementation code in `src/` until the normative specifications in `specs/` (`00` through `09`) and formal data contracts in `schemas/` are validated.
+2. **Normative Requirement Traceability (EARS)**: Every functional or physical requirement in `specs/*.md` carries a unique identifier (`REQ-<DOMAIN>-<NNN>`) written in EARS syntax (*When / While / If … the system shall …*) and links to its JSON Schema contract in `schemas/` and deterministic verification in `fixtures/simulation/`.
+3. **Single Source of Truth for Contracts**: All cross-language payloads (Rust `imu-engine` & `ballistic-core`, TypeScript `video-sync`, `bag-scanner`, `coach-engine`, `course-tracker`, `client-app`, `sim-harness`) are governed by JSON Schema Draft 2020-12 files in `schemas/*.schema.json`.
+4. **No Voice TTS**: Per `ADR-0006`, all user-facing UX is strictly visual/tactile (zero synthesized TTS). Hardware acoustic channels (XIAO `MP34DT05-A` PDM mic and smartphone video PCM audio) are used exclusively as silent technical sensors for impact detection and millisecond sync.
+5. **Skill Registry Maintenance**: Whenever a new agent skill is adopted or becomes necessary for Kinetra, update the **Active Skills Catalog** below in `AGENTS.md` in the same change.
 
 ## Agent skills
 
+### Active Skills Catalog
+
+Use the following installed skills according to the task domain (keep this table updated whenever a new skill is needed):
+
+| Domain | Pack / Plugin | Skills to use | When to activate in Kinetra |
+| :--- | :--- | :--- | :--- |
+| **Engineering & SDD** | `mattpocock-skills` | `tdd`, `code-review`, `codebase-design`, `domain-modeling`, `diagnosing-bugs`, `research`, `prototype`, `grilling`, `pr` | Feature implementation (test-first), PR/branch review against specs, `GLOSSARY.md` & ADR updates (`docs/adr/`), debugging firmware/physics/sync, stress-testing design decisions. |
+| **UI/UX & Ergonomics (Mobile & Web)** | `ui-ux-pro-max-skill` | `ui-ux-pro-max`, `design-system`, `ui-styling` | Designing or refining screens, telemetry charts, `Précis`/`Tolérant` badges, color/typography tokens, dark mode, accessibility, and responsive layouts. |
+| **Frontend & Web Verification** | `anthropics-skills` | `frontend-design`, `webapp-testing` | Distinctive UI direction and automated Playwright verification of the web emulator (`apps/mobile/emulator-ui.html`) or web views. |
+| **Mobile App (Expo / React Native)** | `expo-skills` | `expo-overview` *(entry point)*, `expo-design-system`, `expo-native-ui`, `expo-ui`, `expo-router`, `expo-animation`, `expo-data-fetching`, `expo-dev-client`, `eas-app-stores` | Any work in `apps/mobile/` or `src/client-app/`: load `expo-overview` first, then route to native UI, navigation, Reanimated/Skia 120Hz motion, dev builds, and store releases. |
+
 ### Issue tracker
 
-Specs live in `specs/` and implementation tickets live as local markdown files in `specs/tickets/` (and `.scratch/<feature-slug>/` for feature work). See `docs/agents/issue-tracker.md`.
+Specs live in `specs/` (`00` through `09`) and implementation tickets live as local markdown files in `specs/tickets/` (and `.scratch/<feature-slug>/` for feature work). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
