@@ -1,45 +1,100 @@
 /**
- * Kinetra Telemetry Design System — Color Tokens
- * Grounded in outdoor driving range + indoor launch monitor readability (contrast >= 7:1 on primary readouts).
+ * Kinetra Telemetry Design System — Dual Theme Color Tokens (Zero Green)
+ * - Light (Default — Daylight Cobalt & Signal): optimized for direct sunlight readability (>= 7:1 contrast).
+ * - Dark (Stealth Titanium & Cobalt): optimized for indoor bays, simulators, and low-light sessions.
  */
-export const colors = {
-  carbonBg: "#0A0F16",
-  panelSurface: "#111924",
-  panelElevated: "#182332",
-  panelInteractive: "#1E2D40",
-  hairline: "#243247",
-  hairlineStrong: "#334763",
+export const lightColors = {
+  appBg: "#F4F6F9",
+  panelSurface: "#FFFFFF",
+  panelElevated: "#EEF2F7",
+  panelInteractive: "#E2E8F0",
+  hairline: "#E2E8F0",
+  hairlineStrong: "#CBD5E1",
+  crossGridLine: "#DCE3ED",
 
-  // Semantic Telemetry Status Colors
-  turfOptimal: "#10B981",
-  turfOptimalSurface: "rgba(16, 185, 129, 0.12)",
-  amberCaution: "#F59E0B",
-  amberCautionSurface: "rgba(245, 158, 11, 0.12)",
+  // Semantic Telemetry Status Colors (Cobalt + Signal Orange)
+  cobaltPrimary: "#1D4ED8",
+  cobaltSurface: "#DBEAFE",
+  signalAccent: "#FF5A1F",
+  signalSurface: "#FFF1EB",
+  signalText: "#C2410C",
+  crimsonAlert: "#DC2626",
+  crimsonAlertSurface: "rgba(220, 38, 38, 0.12)",
+  iceVector: "#0284C7",
+  iceVectorSurface: "rgba(2, 132, 199, 0.12)",
+
+  // Text Hierarchy
+  textPrimary: "#0F172A",
+  textSecondary: "#64748B",
+  textMuted: "#94A3B8",
+  onAccent: "#FFFFFF",
+} as const;
+
+export const darkColors = {
+  appBg: "#111318",
+  panelSurface: "#181C24",
+  panelElevated: "#1F2430",
+  panelInteractive: "#262C3A",
+  hairline: "#272D3B",
+  hairlineStrong: "#364054",
+  crossGridLine: "#2A3142",
+
+  // Semantic Telemetry Status Colors (Titanium + Cobalt/Ice + Signal Orange)
+  cobaltPrimary: "#2563EB",
+  cobaltSurface: "rgba(56, 189, 248, 0.14)",
+  signalAccent: "#FF5A1F",
+  signalSurface: "rgba(255, 90, 31, 0.14)",
+  signalText: "#FF7A45",
   crimsonAlert: "#EF4444",
   crimsonAlertSurface: "rgba(239, 68, 68, 0.14)",
-  cyanVector: "#38BDF8",
-  cyanVectorSurface: "rgba(56, 189, 248, 0.12)",
+  iceVector: "#38BDF8",
+  iceVectorSurface: "rgba(56, 189, 248, 0.14)",
 
   // Text Hierarchy
   textPrimary: "#F8FAFC",
   textSecondary: "#94A3B8",
   textMuted: "#64748B",
-  onAccent: "#06110C",
+  onAccent: "#FFFFFF",
+} as const;
+
+// Backwards-compatible alias for existing mobile theme consumers
+export const colors = {
+  carbonBg: darkColors.appBg,
+  panelSurface: darkColors.panelSurface,
+  panelElevated: darkColors.panelElevated,
+  panelInteractive: darkColors.panelInteractive,
+  hairline: darkColors.hairline,
+  hairlineStrong: darkColors.hairlineStrong,
+
+  turfOptimal: lightColors.cobaltPrimary,
+  turfOptimalSurface: darkColors.cobaltSurface,
+  amberCaution: lightColors.signalAccent,
+  amberCautionSurface: darkColors.signalSurface,
+  crimsonAlert: darkColors.crimsonAlert,
+  crimsonAlertSurface: darkColors.crimsonAlertSurface,
+  cyanVector: darkColors.iceVector,
+  cyanVectorSurface: darkColors.iceVectorSurface,
+
+  textPrimary: darkColors.textPrimary,
+  textSecondary: darkColors.textSecondary,
+  textMuted: darkColors.textMuted,
+  onAccent: darkColors.onAccent,
 } as const;
 
 export type TelemetryTone = "optimal" | "caution" | "alert" | "vector" | "neutral";
 
-export function getToneColors(tone: TelemetryTone) {
+export function getToneColors(tone: TelemetryTone, mode: "light" | "dark" = "light") {
+  const palette = mode === "dark" ? darkColors : lightColors;
   switch (tone) {
     case "optimal":
-      return { fg: colors.turfOptimal, bg: colors.turfOptimalSurface, border: "#059669" };
+      return { fg: palette.cobaltPrimary, bg: palette.cobaltSurface, border: palette.cobaltPrimary };
     case "caution":
-      return { fg: colors.amberCaution, bg: colors.amberCautionSurface, border: "#D97706" };
+      return { fg: palette.signalText, bg: palette.signalSurface, border: palette.signalAccent };
     case "alert":
-      return { fg: colors.crimsonAlert, bg: colors.crimsonAlertSurface, border: "#DC2626" };
+      return { fg: palette.crimsonAlert, bg: palette.crimsonAlertSurface, border: palette.crimsonAlert };
     case "vector":
-      return { fg: colors.cyanVector, bg: colors.cyanVectorSurface, border: "#0284C7" };
+      return { fg: palette.iceVector, bg: palette.iceVectorSurface, border: palette.iceVector };
     default:
-      return { fg: colors.textPrimary, bg: colors.panelElevated, border: colors.hairline };
+      return { fg: palette.textPrimary, bg: palette.panelElevated, border: palette.hairline };
   }
 }

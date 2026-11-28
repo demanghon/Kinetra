@@ -26,6 +26,34 @@
       "type": "string",
       "enum": ["dtl", "face_on"]
     },
+    "camera_angle_detection": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["mode", "detected_role", "torso_azimuth_deg", "confidence", "oblique_warning_triggered"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["auto", "manual"]
+        },
+        "detected_role": {
+          "type": "string",
+          "enum": ["dtl", "face_on", "oblique_invalid"]
+        },
+        "torso_azimuth_deg": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 90.0
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "oblique_warning_triggered": {
+          "type": "boolean"
+        }
+      }
+    },
     "spatial_calibration_frame": {
       "type": "object",
       "additionalProperties": false,
@@ -43,6 +71,7 @@
         "camera_to_ball_distance_m": { "type": "number", "minimum": 1.5, "maximum": 4.5 },
         "camera_height_m": { "type": "number", "minimum": 0.5, "maximum": 1.8 },
         "ground_target_line_locked": { "type": "boolean", "const": true },
+        "full_body_in_frame": { "type": "boolean" },
         "calibration_valid": { "type": "boolean", "const": true }
       }
     },

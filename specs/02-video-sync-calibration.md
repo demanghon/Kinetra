@@ -12,11 +12,13 @@
 
 L'analyse vidéo est le **socle du Palier 1** : même sans capteur IMU ni radar, Kinetra doit offrir un niveau de fluidité, de lisibilité et de rigueur biomécanique comparable aux meilleurs outils du marché (**Onform**, **V1 Golf**, **Sportsbox AI**).
 
-### 1.1 Acquisition Haute Qualité & Contrôle Manuel de l'Obturation
-- **Cadence** : $120\text{ ou }240\text{ FPS}$ prioritaires (minimum $60\text{ FPS}$) en $1080\text{p}$ ou $720\text{p}$ haute vitesse.
-- **Vitesse d'obturation (*Shutter Speed*)** : verrouillage manuel ou prioritaire à $\le \frac{1}{1000}\text{ s}$ (cible $\frac{1}{2000}\text{ s}$ en extérieur) afin d'obtenir un shaft et une tête de club nets sans flou cinétique à l'impact.
+### 1.1 Acquisition Haute Qualité, Modes Caméra & Contrôle Manuel de l'Obturation
+- **Modes d'acquisition utilisateur (choix guidé au Setup)** :
+  1. **Caméra Arrière `120–240 FPS` *(Recommandé — Qualité Studio Pro)*** : obturation rapide $\le \frac{1}{1000}\text{ s}$ (cible $\frac{1}{2000}\text{ s}$ en extérieur) pour un shaft et une tête nets à l'impact. L'écran faisant dos au joueur sur trépied, la validation de cadrage sur le tapis (joueur complet + `DTL`/`Face-On`) est confirmée sans TTS par **flash LED arrière** (tourné vers le golfeur) et/ou bip tonal discret optionnel.
+  2. **Caméra Frontale `60 FPS` *(Mode Miroir 3 m)*** : l'écran fait face au golfeur pour vérifier son cadrage en direct et lire le HUD 3 m après chaque balle, en assumant explicitement la cadence `60 FPS` (adaptée à la posture `P1–P10`, au tempo et aux métriques IMU).
+  3. **Mode Sans Vidéo (`IMU seul`, Palier 2+)** : smartphone posé au sol face au joueur à côté du tapis pour une lecture continue du HUD sans trépied.
 - **Auto-découpage du swing (*Auto-Clip*)** : buffer vidéo circulaire en continu permettant d'isoler automatiquement chaque swing sur $[t_{\text{P1}} - 0.5\text{ s},\; t_{\text{P10}} + 0.5\text{ s}]$ sans que le joueur n'ait à revenir toucher son téléphone entre deux balles.
-- **Topologie v1 & v2** : mono-smartphone en v1 (`dtl` par défaut ou `face_on`), nativement extensible à `dual_camera` (DTL + Face-On synchronisés sur $t = 0$) sans rupture de schéma.
+- **Topologie v1 & v2** : mono-smartphone en v1 (`dtl` ou `face_on` détectés automatiquement), nativement extensible à `dual_camera` (DTL + Face-On synchronisés sur $t = 0$) sans rupture de schéma.
 
 ---
 
@@ -65,9 +67,17 @@ L'interface vidéo permet de **sauter instantanément d'une position P1 à P10 e
 
 ## 4. Calibration Spatiale & Synchronisation `Impact Sync Anchor` ($t = 0$)
 
-### 4.1 Calibration Spatiale Guidée (`Spatial Calibration Frame`)
-1. **Niveau à bulle virtuel** (IMU interne smartphone) : validation bloquée tant que $|\text{roll}| > 1.0^\circ$ ou $|\text{pitch}| > 3.0^\circ$.
-2. **Gabarit AR au sol** : alignement sur la ligne de cible $+\vec{X}_w$, repère de balle $O_{\text{ball}}$ et étalon métrique (longueur du club actif $L_{\text{club}}$).
+### 4.1 Calibration Spatiale Guidée (`Spatial Calibration Frame`), Cadrage AR Plein Écran & Auto-Détection `DTL` / `Face-On`
+1. **Viseur Réalité Augmentée (AR) Plein Écran** : pendant l'étape de cadrage, le flux vidéo temps réel occupe 100 % de l'écran (barres de navigation masquées) avec une superposition AR légère affichant :
+   - **Niveau à bulle virtuel + ligne d'horizon dynamique** (IMU interne smartphone) : validation bloquée tant que $|\text{roll}| > 1.0^\circ$ ou $|\text{pitch}| > 3.0^\circ$.
+   - **Estimation directe de distance (`Trop près` / `Idéal` / `Trop loin`) & Silhouette AR avec arc `P1–P4`** : projection géométrique à l'échelle (via `FOV` de l'objectif `1x` ou ultra grand-angle **`0.5x`**, taille joueur et gabarit tapis au sol — enrichie par `ARKit`/`ARCore`/LiDAR en natif) montrant en **vert** les zones captées (pieds, posture, arc complet du club jusqu'au sommet `P4`) et en **rouge/ambre** toute zone coupée.
+   - **Repère « Ligne des mains » en `DTL`** : axe vertical guidant l'alignement de la caméra sur la ligne des mains (hauteur hanches $\approx 1{,}0\text{–}1{,}2\text{ m}$) plutôt que derrière la balle.
+2. **Auto-armement mains libres (`Je vais sur le tapis`) & Vérification `full_body_in_frame`** :
+   - En caméra arrière (`120–240 FPS`), après calage du trépied, l'utilisateur active l'auto-armement et rejoint le tapis : dès que `MediaPipe Pose Landmarker 3D` valide le joueur complet (`full_body_in_frame == true`) et l'angle `DTL`/`Face-On` pendant $1{,}5\text{ s}$, **1 flash LED arrière + 1 bip discret** (zéro TTS) lancent automatiquement la séance sans aller-retour. En cas de troncature ou d'angle oblique 3/4, **3 flashs rapides** invitent à recaler le trépied.
+3. **Auto-détection d'angle caméra (`AUTO` par défaut)** : dès que le golfeur se place à l'adresse (`P1`), `MediaPipe Pose Landmarker 3D` mesure l'azimut du plan épaules/hanches (`torso_azimuth_deg`) par rapport à l'axe optique :
+   - **$\le 25^\circ$ (face caméra)** $\implies$ verrouillage automatique en **`Face-On`** (*Lead Ankle Wall*, *Pelvic Shift*, *Shaft Lean* à P7).
+   - **$\ge 65^\circ$ (profil)** $\implies$ verrouillage automatique en **`DTL`** (*Shaft/Shoulder Plane*, *Tush Line*, *DTL Launch Window*).
+   - **Zone oblique $]25^\circ,\; 65^\circ[$** $\implies$ état **`oblique_invalid`** avec alerte visuelle ambre (`ERR_CAMERA_ANGLE_OBLIQUE_3_4`). Un basculement manuel 1-tap reste disponible à tout moment.
 
 ### 4.2 Synchronisation Milliseconde via Piste Audio Technique Muette (Sans TTS)
 Conformément à [ADR-0006](../docs/adr/0006-incremental-sensor-tiers-accuracy-modes-and-no-tts.md), la piste audio PCM $48\text{ kHz}$ de la vidéo est exploitée **uniquement comme signal technique muet** (jamais restituée en synthèse vocale) :
@@ -106,3 +116,6 @@ En mode `dtl`, le tracker `YOLOv11n` tente d'isoler la balle sur $[0\text{ ms}, 
 
 ### `REQ-SYNC-008` — Fenêtre de Départ DTL (`DTL Launch Window`) avec Provenance Explicite
 > **Where** la vue est `dtl` et `launch_visibility_confidence >= 0.50`, **the system shall** extraire $\theta_{\text{launch,video}}$ et $\phi_{\text{launch,video}}$ via `YOLOv11n` sur $[0, +60\text{ ms}]$ en les qualifiant explicitement en `TOLERANT_ESTIMATED`.
+
+### `REQ-SYNC-009` — Auto-Détection d'Angle Caméra (`DTL` / `Face-On`) & Garde-Fou Oblique 3/4
+> **While** le mode caméra est réglé sur `auto` et que le golfeur est détecté à l'adresse (`P1`), **the system shall** classifier automatiquement `primary_camera_role` en `face_on` ou `dtl` via l'orientation 3D épaules/hanches (`MediaPipe Pose 3D`), autoriser un forçage manuel 1-tap, et afficher une alerte visuelle `ERR_CAMERA_ANGLE_OBLIQUE_3_4` si l'angle mesuré tombe dans la zone oblique $]25^\circ,\; 65^\circ[$.

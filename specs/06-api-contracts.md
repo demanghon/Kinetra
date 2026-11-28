@@ -69,6 +69,7 @@ Stack unique : **React Native (New Architecture JSI) + Skia 120 Hz + Victory Nat
 | `ERR_BLE_BURST_CRC_MISMATCH` | `imu-engine` | Trame corrompue $\implies$ retransmission BLE automatique. |
 | `ERR_GYRO_SATURATION_DETECTED` | `imu-engine` | Dépassement $\pm 2000^\circ/\text{s}$ $\implies$ dégradation du score de confiance + avertissement technique. |
 | `ERR_CAMERA_TILT_OUT_OF_BOUNDS` | `video-sync` | Smartphone hors tolérance niveau à bulle. |
+| `ERR_CAMERA_ANGLE_OBLIQUE_3_4` | `video-sync` | Angle caméra détecté en zone oblique 3/4 ($25^\circ\text{–}65^\circ$) $\implies$ alerte visuelle de recalage en `DTL` ou `Face-On`. |
 | `ERR_GPS_ACCURACY_LOW` | `course-tracker` | Précision GNSS $> 10\text{ m}$ $\implies$ tag `TOLERANT_ESTIMATED` sur la distance du coup. |
 
 ---

@@ -11,6 +11,7 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.KINETRA_MOBILE_PORT || 4173);
+const HOST = process.env.KINETRA_MOBILE_HOST || "127.0.0.1";
 
 let simCounter = 1;
 
@@ -164,10 +165,10 @@ export function createMobileEmulatorServer() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const server = createMobileEmulatorServer();
-  server.listen(PORT, "127.0.0.1", () => {
+  server.listen(PORT, HOST, () => {
     console.log(`\n=============================================================`);
     console.log(`  KINETRA MOBILE EMULATOR & METRICS LAUNCH MONITOR ACTIF`);
-    console.log(`  Ouvrez sur votre PC : http://localhost:${PORT}`);
+    console.log(`  Écoute sur : http://${HOST}:${PORT}`);
     console.log(`=============================================================\n`);
   });
 }

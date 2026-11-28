@@ -51,6 +51,13 @@ Un golfeur amateur ne progresse pas en regardant 25 chiffres bruts après chaque
 4. **Comparaison Longitudinale Inter-Séances (`Progression Tracker`)** :
    - Compare chaque métrique clé et défaut actif aux **5 séances précédentes** (et sur 30 / 90 jours) avec tendance explicite (`IMPROVING`, `STABLE`, `REGRESSING`) + lien direct vers la comparaison vidéo côte à côte (`P7`) entre une ancienne séance et celle du jour.
 
+### 3.1 Historique des Séances, Carnet de Notes & Tagging Vérité Terrain (`Session Journal`)
+Pour faire le pont entre les sensations du joueur, la progression longitudinale et l'itération prototype/matériel (100 % local et sans TTS) :
+- **Historique persistant et filtrable** : chaque séance de practice est archivée localement (date, lieu, `Sensor Tier`, clubs joués, focus actif, tags, coups épinglés ★ et anomalies flaggées ⚑) avec ouverture directe de la comparaison `P7` entre deux séances.
+- **Notes à deux niveaux (ergonomie gantée + saisie libre)** :
+  1. **Note de séance (`session_journal`)** : tags rapides 1-tap (ex. `#Bon-Ressenti`, `#Vent`, `#Tapis-Dur`, `#Test-Embase`, `#Bug-Sync`), version matérielle/firmware optionnelle, et note texte libre éditable à tout moment.
+  2. **Annotation de coup (`shot_annotations`)** : tagging Vérité Terrain en 3 taps gantés (*Contact ressenti* `heel`/`center`/`toe`, *Vol observé* `hook`/`draw`/`straight`/`fade`/`slice`, *Carry laser* optionnel), statut `pinned_reference` ★, drapeau `proto_flag` ⚑ et note courte de coup — directement exportables dans un bundle `Simulation Fixture`.
+
 ---
 
 ## 4. Exigences Normatives (`REQ-COACH-*`)
@@ -72,3 +79,6 @@ Un golfeur amateur ne progresse pas en regardant 25 chiffres bruts après chaque
 
 ### `REQ-COACH-006` — Restitution 100 % Visuelle & Silencieuse (Zéro TTS)
 > **When** un diagnostic ou bilan de séance est présenté dans `client-app`, **the system shall** le restituer exclusivement sous forme visuelle (cartes structurées, courbes, arrêts sur image `P1–P10` annotés) sans aucune synthèse vocale TTS.
+
+### `REQ-COACH-007` — Historique Local des Séances, Notes Libres & Tagging Vérité Terrain
+> **When** une séance de practice est enregistrée ou consultée dans l'historique local, **the system shall** permettre d'y associer et d'éditer à tout moment des tags rapides 1-tap, une note texte libre de séance (`session_journal`), ainsi que des annotations de vérité terrain et notes par coup (`shot_annotations`, incluant `pinned_reference` et `proto_flag`), filtrables dans l'historique et exportables en bundle local `Simulation Fixture`.

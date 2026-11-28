@@ -35,10 +35,12 @@ describe("Kinetra Mobile Telemetry & Design System (apps/mobile)", () => {
     assert.equal(simulated.trajectory.length, 41);
   });
 
-  it("exposes high-contrast telemetry design tokens", () => {
-    assert.equal(colors.carbonBg, "#0A0F16");
-    assert.equal(getToneColors("optimal").fg, "#10B981");
-    assert.equal(getToneColors("caution").fg, "#F59E0B");
-    assert.equal(getToneColors("alert").fg, "#EF4444");
+  it("exposes high-contrast telemetry design tokens (Daylight Cobalt & Stealth Titanium)", () => {
+    assert.equal(colors.carbonBg, "#111318");
+    assert.equal(getToneColors("optimal", "light").fg, "#1D4ED8");
+    assert.equal(getToneColors("caution", "light").fg, "#C2410C");
+    assert.equal(getToneColors("alert", "light").fg, "#DC2626");
+    assert.equal(getToneColors("optimal", "dark").fg, "#2563EB");
+    assert.equal(getToneColors("alert", "dark").fg, "#EF4444");
   });
 });

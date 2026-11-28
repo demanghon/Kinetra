@@ -218,6 +218,55 @@
           "delta_summary_fr": { "type": "string" }
         }
       }
+    },
+    "session_journal": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["session_id", "updated_at_iso", "quick_tags", "freeform_note_fr"],
+      "properties": {
+        "session_id": { "type": "string" },
+        "session_title_fr": { "type": ["string", "null"] },
+        "location_label": { "type": ["string", "null"] },
+        "hardware_version_tag": { "type": ["string", "null"] },
+        "pinned_reference": { "type": "boolean" },
+        "updated_at_iso": { "type": "string" },
+        "quick_tags": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "freeform_note_fr": { "type": "string" },
+        "shot_annotations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["shot_id"],
+            "properties": {
+              "shot_id": { "type": "string" },
+              "ground_truth_strike": {
+                "type": ["string", "null"],
+                "enum": ["heel", "center", "toe", null]
+              },
+              "ground_truth_flight": {
+                "type": ["string", "null"],
+                "enum": ["hook", "draw", "straight", "fade", "slice", null]
+              },
+              "miss_type": {
+                "type": ["string", "null"],
+                "enum": ["fat", "thin", "shank", "clean", null]
+              },
+              "laser_carry_m": {
+                "type": ["number", "null"],
+                "minimum": 0.0,
+                "maximum": 380.0
+              },
+              "pinned_reference": { "type": "boolean" },
+              "proto_flag": { "type": "boolean" },
+              "shot_note_fr": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
     }
   }
 }

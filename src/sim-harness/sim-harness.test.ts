@@ -230,6 +230,91 @@ describe("Seam 1 — JSON Schema Draft 2020-12 Contract Validator (REQ-ARCH-003,
     assert.ok(result.errors.some((e: { path: string }) => e.path.includes("accel_g_xyz")));
     assert.ok(result.errors.some((e: { path: string }) => e.path.includes("charging_state")));
   });
+
+  it("validates auto camera angle detection (REQ-SYNC-009) and session journal notes & ground truth (REQ-COACH-007)", () => {
+    const registry = SchemaRegistry.fromDirectory(SCHEMAS_DIR);
+
+    const videoWithAutoAngle = {
+      session_id: "sess-auto-angle-01",
+      topology_version: "v1_single_smartphone",
+      primary_camera_role: "dtl",
+      camera_angle_detection: {
+        mode: "auto",
+        detected_role: "dtl",
+        torso_azimuth_deg: 82.0,
+        confidence: 0.94,
+        oblique_warning_triggered: false,
+      },
+      spatial_calibration_frame: {
+        virtual_spirit_level_roll_deg: 0.2,
+        virtual_spirit_level_pitch_deg: -0.8,
+        camera_to_ball_distance_m: 2.6,
+        camera_height_m: 1.0,
+        ground_target_line_locked: true,
+        calibration_valid: true,
+      },
+      camera_streams: [
+        { stream_id: "cam-01", role: "dtl", fps: 120, shutter_speed_inv_s: 2000, resolution: "1920x1080" },
+      ],
+      impact_sync_anchor: {
+        sync_method: "ACOUSTIC_SHOCK_AND_16G_CLIPPING",
+        imu_impact_timestamp_ms: 1500.0,
+        audio_peak_raw_timestamp_ms: 1531.5,
+        acoustic_tof_correction_ms: 7.5,
+        aligned_sync_offset_ms: 24.0,
+        sync_uncertainty_ms: 1.2,
+      },
+      pose_kinematics_summary: {
+        shoulder_turn_top_deg: 90.0,
+        hip_turn_top_deg: 42.0,
+        x_factor_top_deg: 48.0,
+        pelvis_lateral_sway_cm: 2.8,
+        swing_plane_angle_deg: 58.0,
+      },
+    };
+    const vRes = registry.validate(
+      "https://kinetra.golf/schemas/video-sync-session.schema.json",
+      videoWithAutoAngle
+    );
+    assert.equal(vRes.valid, true, JSON.stringify(vRes.errors));
+
+    const coachWithJournal = {
+      report_id: "coach-journal-01",
+      generated_at_iso: "2026-11-28T14:45:00Z",
+      report_type: "PRACTICE_SESSION_REPORT",
+      active_sensor_tier: "TIER_2_IMU_GRIP",
+      primary_focus: null,
+      secondary_focus: null,
+      progression_trends: [],
+      session_journal: {
+        session_id: "sess-2026-11-28-01",
+        session_title_fr: "Practice Extérieur — Test Embase v2",
+        location_label: "Practice Extérieur",
+        hardware_version_tag: "XIAO FW v0.3 · Embase PETG-CF v2",
+        pinned_reference: true,
+        updated_at_iso: "2026-11-28T14:45:00Z",
+        quick_tags: ["#Test-Embase-v2", "#Bon-Ressenti"],
+        freeform_note_fr: "L'embase n'a pas bougé sur le Driver.",
+        shot_annotations: [
+          {
+            shot_id: "shot-01",
+            ground_truth_strike: "center",
+            ground_truth_flight: "draw",
+            miss_type: "clean",
+            laser_carry_m: 148.0,
+            pinned_reference: true,
+            proto_flag: false,
+            shot_note_fr: "Meilleur contact du seau",
+          },
+        ],
+      },
+    };
+    const cRes = registry.validate(
+      "https://kinetra.golf/schemas/coach-analytics.schema.json",
+      coachWithJournal
+    );
+    assert.equal(cRes.valid, true, JSON.stringify(cRes.errors));
+  });
 });
 
 describe("Seam 2 — Numerical Tolerance Evaluator (REQ-SIM-003)", () => {
