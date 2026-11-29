@@ -124,11 +124,15 @@ export function generateLiveBleShot(slotId: number): ShotTelemetry {
 export function createMobileEmulatorServer() {
   const htmlPath = path.join(__dirname, "emulator-ui.html");
   const videosDir = path.resolve(__dirname, "../../fixtures/videos");
+  const pickVideo = (fastName: string, fallbackName: string) => {
+    const fastPath = path.join(videosDir, "analysis", fastName);
+    return fs.existsSync(fastPath) ? fastPath : path.join(videosDir, fallbackName);
+  };
   const mediaMap: Record<string, { file: string; mime: string }> = {
-    "/api/video/dtl": { file: path.join(videosDir, "i7 back view.mov"), mime: "video/mp4" },
+    "/api/video/dtl": { file: pickVideo("fast_dtl.mp4", "i7 back view.mov"), mime: "video/mp4" },
     "/api/video/dtl_ref": { file: path.join(videosDir, "fer 7 vue back.mov"), mime: "video/mp4" },
-    "/api/video/face_on": { file: path.join(videosDir, "i7 front view.mov"), mime: "video/mp4" },
-    "/api/video/face_on_ref": { file: path.join(videosDir, "6 iron.mov"), mime: "video/mp4" },
+    "/api/video/face_on": { file: pickVideo("fast_face_on.mp4", "i7 front view.mov"), mime: "video/mp4" },
+    "/api/video/face_on_ref": { file: pickVideo("fast_face_on_ref.mp4", "6 iron.mov"), mime: "video/mp4" },
     "/api/poster/dtl": { file: path.join(videosDir, "analysis/i7_back_impact.png"), mime: "image/png" },
     "/api/poster/face_on": { file: path.join(videosDir, "analysis/i7_front_impact.png"), mime: "image/png" },
     "/api/poster/face_on_ref": { file: path.join(videosDir, "analysis/6_iron_impact.png"), mime: "image/png" },
@@ -158,24 +162,56 @@ export function createMobileEmulatorServer() {
       const stat = fs.statSync(media.file);
       const range = req.headers.range;
       if (range && media.mime.startsWith("video/")) {
-        const parts = range.replace(/bytes=/, "").split("-");
-        const start = parseInt(parts[0], 10);
-        const end = parts[1] ? parseInt(parts[1], 10) : stat.size - 1;
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+        if (!match) {
+          res.writeHead(416, { "Content-Range": `bytes */${stat.size}` });
+          res.end();
+          return;
+        }
+        let start = match[1] ? parseInt(match[1], 10) : NaN;
+        let end = match[2] ? parseInt(match[2], 10) : NaN;
+        if (Number.isNaN(start) && !Number.isNaN(end)) {
+          // Suffix range: last `end` bytes
+          start = Math.max(0, stat.size - end);
+          end = stat.size - 1;
+        } else {
+          if (Number.isNaN(start)) start = 0;
+          if (Number.isNaN(end) || end >= stat.size) end = stat.size - 1;
+        }
+        if (start < 0 || start >= stat.size || start > end) {
+          res.writeHead(416, { "Content-Range": `bytes */${stat.size}` });
+          res.end();
+          return;
+        }
         res.writeHead(206, {
           "Content-Range": `bytes ${start}-${end}/${stat.size}`,
           "Accept-Ranges": "bytes",
           "Content-Length": end - start + 1,
           "Content-Type": media.mime,
+          "Cache-Control": "public, max-age=86400",
         });
-        fs.createReadStream(media.file, { start, end }).pipe(res);
+        const stream = fs.createReadStream(media.file, { start, end });
+        stream.on("error", () => {
+          if (!res.headersSent) res.writeHead(500);
+          res.end();
+        });
+        res.on("close", () => stream.destroy());
+        stream.pipe(res);
         return;
       }
       res.writeHead(200, {
         "Content-Length": stat.size,
         "Content-Type": media.mime,
         "Accept-Ranges": "bytes",
+        "Cache-Control": "public, max-age=86400",
       });
-      fs.createReadStream(media.file).pipe(res);
+      const stream = fs.createReadStream(media.file);
+      stream.on("error", () => {
+        if (!res.headersSent) res.writeHead(500);
+        res.end();
+      });
+      res.on("close", () => stream.destroy());
+      stream.pipe(res);
       return;
     }
 

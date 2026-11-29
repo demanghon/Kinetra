@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +13,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { VideoView, useVideoPlayer } from "expo-video";
+import { File, Paths } from "expo-file-system";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { BUILTIN_MARK_PRESETS, getMarkItemsForAngle } from "../../domain/marks-catalog.ts";
 import { useKinetra } from "../../state/kinetra-store.tsx";
@@ -83,6 +85,16 @@ export default function StudioFullscreenScreen() {
   const [speed, setSpeed] = useState<number>(0.5);
   const [playing, setPlaying] = useState<boolean>(false);
   const [videoError, setVideoError] = useState<string | null>(null);
+  const [cachingLocal, setCachingLocal] = useState<boolean>(false);
+  const [isLocalFile, setIsLocalFile] = useState<boolean>(Boolean(shot?.localVideoUri));
+  const [resolvedSource, setResolvedSource] = useState<string | null>(() => {
+    if (shot?.localVideoUri) return shot.localVideoUri;
+    if (Platform.OS === "web") {
+      const base = companionUrl.replace(/\/$/, "");
+      return `${base}/api/video/${isFace ? "face_on" : "dtl"}`;
+    }
+    return null;
+  });
   const [marksSheetOpen, setMarksSheetOpen] = useState<boolean>(false);
   const [newPresetName, setNewPresetName] = useState<string>("");
   const didInitialSeekRef = useRef<boolean>(false);
@@ -93,17 +105,67 @@ export default function StudioFullscreenScreen() {
     }
   }, [knownDisplayAspect]);
 
-  const videoSource = useMemo(() => {
-    if (shot?.localVideoUri) return shot.localVideoUri;
+  // Cache demo videos ONCE onto Pixel 9 Pro flash storage (file://) for instant 0ms local scrub & replay!
+  useEffect(() => {
+    let cancelled = false;
+    setVideoError(null);
+
+    if (shot?.localVideoUri) {
+      setResolvedSource(shot.localVideoUri);
+      setIsLocalFile(true);
+      setCachingLocal(false);
+      return;
+    }
+
     const base = companionUrl.replace(/\/$/, "");
-    return `${base}/api/video/${isFace ? "face_on" : "dtl"}`;
-  }, [shot, companionUrl, isFace]);
+    const remoteUrl = `${base}/api/video/${isFace ? "face_on" : "dtl"}`;
+
+    if (Platform.OS === "web") {
+      setResolvedSource(remoteUrl);
+      setIsLocalFile(false);
+      setCachingLocal(false);
+      return;
+    }
+
+    (async () => {
+      try {
+        const cacheName = `kinetra-fast-${isFace ? "face_on" : "dtl"}-v2.mp4`;
+        const cachedFile = new File(Paths.cache, cacheName);
+        if (cachedFile.exists && cachedFile.size > 50_000) {
+          if (!cancelled) {
+            setResolvedSource(cachedFile.uri);
+            setIsLocalFile(true);
+            setCachingLocal(false);
+          }
+          return;
+        }
+        if (!cancelled) setCachingLocal(true);
+        const downloaded = await File.downloadFileAsync(remoteUrl, cachedFile, { idempotent: true });
+        if (!cancelled) {
+          setResolvedSource(downloaded.uri);
+          setIsLocalFile(true);
+          setCachingLocal(false);
+        }
+      } catch {
+        // Fallback to direct stream if caching fails
+        if (!cancelled) {
+          setResolvedSource(remoteUrl);
+          setIsLocalFile(false);
+          setCachingLocal(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shot?.localVideoUri, companionUrl, isFace]);
 
   useEffect(() => {
     didInitialSeekRef.current = false;
-  }, [videoSource]);
+  }, [resolvedSource]);
 
-  const player = useVideoPlayer(videoSource, (p) => {
+  const player = useVideoPlayer(resolvedSource, (p) => {
     p.loop = true;
     p.muted = true;
     p.playbackRate = 0.5;
@@ -161,13 +223,23 @@ export default function StudioFullscreenScreen() {
     const subPlay = player.addListener("playingChange", ({ isPlaying }) => {
       setPlaying(isPlaying);
     });
+    const subEnd = player.addListener("playToEnd", () => {
+      try {
+        player.currentTime = Math.max(0, swingPhases[0].t - 0.15);
+        player.playbackRate = speed;
+        player.play();
+      } catch {
+        // ignore
+      }
+    });
     return () => {
       subStatus.remove();
       subLoad.remove();
       subTime.remove();
       subPlay.remove();
+      subEnd.remove();
     };
-  }, [player, swingPhases, knownDisplayAspect]);
+  }, [player, swingPhases, knownDisplayAspect, speed]);
 
   // If realMp resolves asynchronously while paused at start, align to real P7
   useEffect(() => {
@@ -200,13 +272,22 @@ export default function StudioFullscreenScreen() {
     return { width: Math.round(vpSize.w), height: Math.round(vpSize.w / safeAspect) };
   }, [vpSize, videoAspect]);
 
+  function clampTime(t: number): number {
+    const dur = player.duration;
+    if (Number.isFinite(dur) && dur > 0.2) {
+      return Math.max(0, Math.min(dur - 0.04, t));
+    }
+    return Math.max(0, t);
+  }
+
   function seekPhase(ph: (typeof swingPhases)[number]) {
+    const safeT = clampTime(ph.t);
     setPhase(ph.p);
-    setCurrentTime(ph.t);
+    setCurrentTime(safeT);
     try {
       player.pause();
       setPlaying(false);
-      player.currentTime = ph.t;
+      player.currentTime = safeT;
     } catch {
       // ignore
     }
@@ -218,6 +299,10 @@ export default function StudioFullscreenScreen() {
         player.pause();
         setPlaying(false);
       } else {
+        const dur = player.duration;
+        if (Number.isFinite(dur) && dur > 0.2 && player.currentTime >= dur - 0.12) {
+          player.currentTime = Math.max(0, swingPhases[0].t - 0.15);
+        }
         player.playbackRate = speed;
         player.play();
         setPlaying(true);
@@ -243,7 +328,7 @@ export default function StudioFullscreenScreen() {
       player.pause();
       setPlaying(false);
       const fps = realMp?.fps && realMp.fps > 10 ? realMp.fps : 30;
-      const nextT = Math.max(0, player.currentTime + delta * (1 / fps));
+      const nextT = clampTime(player.currentTime + delta * (1 / fps));
       player.currentTime = nextT;
       setCurrentTime(nextT);
     } catch {
@@ -306,6 +391,12 @@ export default function StudioFullscreenScreen() {
             />
           </View>
         ) : null}
+        {cachingLocal ? (
+          <View style={styles.cachePill}>
+            <ActivityIndicator size="small" color="#38BDF8" />
+            <Text style={styles.cacheText}>Mise en cache locale sur Pixel…</Text>
+          </View>
+        ) : null}
         {videoError ? (
           <View style={styles.errorPill}>
             <Text style={styles.errorText}>Vidéo : {videoError}</Text>
@@ -328,7 +419,7 @@ export default function StudioFullscreenScreen() {
               <Text style={styles.glassText}>
                 {shot.clubName.split(" ").slice(0, 2).join(" ")} · {isFace ? "Face-On" : "DTL"}
               </Text>
-              {realMp ? <Text style={styles.mpBadge}>● MediaPipe</Text> : null}
+              {isLocalFile ? <Text style={styles.mpBadge}>● Local</Text> : realMp ? <Text style={styles.mpBadge}>● MediaPipe</Text> : null}
             </View>
           </View>
 
@@ -529,6 +620,19 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   errorText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
+  cachePill: {
+    position: "absolute",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "rgba(15,23,42,0.88)",
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.45)",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  cacheText: { color: "#E0F2FE", fontSize: 12.5, fontWeight: "700" },
   topSafe: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 14, gap: 10 },
   topBar: {
     flexDirection: "row",
