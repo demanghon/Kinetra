@@ -82,6 +82,7 @@ export default function StudioFullscreenScreen() {
   const [currentTime, setCurrentTime] = useState<number>(swingPhases[3].t);
   const [speed, setSpeed] = useState<number>(0.5);
   const [playing, setPlaying] = useState<boolean>(false);
+  const [videoError, setVideoError] = useState<string | null>(null);
   const [marksSheetOpen, setMarksSheetOpen] = useState<boolean>(false);
   const [newPresetName, setNewPresetName] = useState<string>("");
   const didInitialSeekRef = useRef<boolean>(false);
@@ -125,8 +126,11 @@ export default function StudioFullscreenScreen() {
       }
     };
 
-    const subStatus = player.addListener("statusChange", ({ status }) => {
-      if (status === "readyToPlay") {
+    const subStatus = player.addListener("statusChange", ({ status, error }) => {
+      if (status === "error") {
+        setVideoError(error?.message || "Impossible de lire cette vidéo");
+      } else if (status === "readyToPlay") {
+        setVideoError(null);
         tryInitialSeek();
       }
     });
@@ -279,27 +283,34 @@ export default function StudioFullscreenScreen() {
 
   return (
     <View style={styles.root}>
-      {/* Centered Viewport — Video & 2D SVG Marks share the EXACT fitted box (width/height 100%, ZERO crop/distortion) */}
+      {/* Centered Viewport — Video & 2D SVG Marks share the EXACT fitted box once viewport layout is measured */}
       <View style={styles.viewport} onLayout={onViewportLayout}>
-        <View style={[styles.fittedMediaBox, fittedBox]}>
-          <VideoView
-            player={player}
-            style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]}
-            contentFit="contain"
-            surfaceType="textureView"
-            nativeControls={false}
-          />
-          <OnFormMarksSvg
-            angle={shot.cameraAngle}
-            marks={marks}
-            visible={marksVisible}
-            phase={phase}
-            currentTime={currentTime}
-            aspectRatio={videoAspect}
-            realMp={realMp}
-            shaftLeanDeg={shot.shaftLeanDeg}
-          />
-        </View>
+        {vpSize.w > 0 && vpSize.h > 0 ? (
+          <View style={[styles.fittedMediaBox, fittedBox]}>
+            <VideoView
+              player={player}
+              style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]}
+              contentFit="contain"
+              useExoShutter
+              nativeControls={false}
+            />
+            <OnFormMarksSvg
+              angle={shot.cameraAngle}
+              marks={marks}
+              visible={marksVisible}
+              phase={phase}
+              currentTime={currentTime}
+              aspectRatio={videoAspect}
+              realMp={realMp}
+              shaftLeanDeg={shot.shaftLeanDeg}
+            />
+          </View>
+        ) : null}
+        {videoError ? (
+          <View style={styles.errorPill}>
+            <Text style={styles.errorText}>Vidéo : {videoError}</Text>
+          </View>
+        ) : null}
       </View>
 
       {/* Floating Top Glass Controls */}
@@ -509,6 +520,15 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "#05070C",
   },
+  errorPill: {
+    position: "absolute",
+    bottom: 14,
+    backgroundColor: "rgba(220,38,38,0.9)",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  errorText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
   topSafe: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 14, gap: 10 },
   topBar: {
     flexDirection: "row",
