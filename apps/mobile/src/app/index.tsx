@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -18,7 +18,17 @@ export default function HomeScreen() {
     shots,
     drySwings,
     coachEngineMode,
+    importingVideo,
+    importStatusText,
+    importVideoFromGallery,
   } = useKinetra();
+
+  async function handleImportVideo() {
+    const created = await importVideoFromGallery();
+    if (created) {
+      router.push({ pathname: "/shot/[id]", params: { id: created.id } });
+    }
+  }
   const { palette, spacing, radius, isDark } = resolvedTheme;
   const activeClub =
     KINETRA_BAG_14_CLUBS.find((c) => c.slotId === activeClubSlot) ?? KINETRA_BAG_14_CLUBS[6];
@@ -122,6 +132,22 @@ export default function HomeScreen() {
             variant="secondary"
             onPress={() => router.push("/session")}
           />
+
+          <ActionButton
+            title={importingVideo ? importStatusText || "Analyse en cours…" : "Importer une vidéo (Galerie)"}
+            icon="video-plus-outline"
+            variant="primary"
+            disabled={importingVideo}
+            onPress={handleImportVideo}
+          />
+          {importingVideo ? (
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+              <ActivityIndicator size="small" color={palette.cobaltPrimary} />
+              <Text style={[styles.cardSub, { color: palette.cobaltPrimary }]}>
+                {importStatusText || "Extraction MediaPipe Pose Full…"}
+              </Text>
+            </View>
+          ) : null}
         </KinetraCard>
 
         {/* Quick Access Grid */}

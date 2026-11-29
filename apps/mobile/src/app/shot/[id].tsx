@@ -114,7 +114,14 @@ export default function ShotDetailScreen() {
             }
             style={[styles.videoPreviewBox, { borderRadius: radius.md }]}
           >
-            <OnFormMarksSvg angle={shot.cameraAngle} marks={marks} visible phase={7} />
+            <OnFormMarksSvg
+              angle={shot.cameraAngle}
+              marks={marks}
+              visible
+              phase={7}
+              aspectRatio={1.65}
+              realMp={shot.realMediaPipe ?? null}
+            />
             <View style={styles.videoPreviewOverlay}>
               <View style={styles.rowBetween}>
                 <View style={styles.darkGlassChip}>

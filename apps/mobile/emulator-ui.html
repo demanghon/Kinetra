@@ -3129,6 +3129,9 @@
       }
       state.arCalibOpen = true;
       render();
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && !state.cameraLive) {
+        startLiveCalibrationCamera();
+      }
     }
 
     function openBagConfig() {

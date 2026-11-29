@@ -4,12 +4,61 @@ export type CameraAngle = "dtl" | "face_on";
 export type CameraPlacement = "rear" | "front" | "none";
 export type MetricGroupId = "ball" | "club" | "shaft" | "bio";
 
+export interface RealMediaPipeFrame {
+  t: number;
+  head: [number, number];
+  sh_mid: [number, number];
+  hip_mid: [number, number];
+  hands: [number, number];
+  l_sh: [number, number];
+  r_sh: [number, number];
+  l_elb: [number, number];
+  l_wri: [number, number];
+  l_hip: [number, number];
+  r_hip: [number, number];
+}
+
+export interface RealMediaPipeVideoData {
+  camera_angle: CameraAngle;
+  width?: number;
+  height?: number;
+  duration_s?: number;
+  phases_s: Record<string, number>;
+  anchors: {
+    head_p1: [number, number];
+    hands_p1: [number, number];
+    tush_line_x: number;
+    lead_wall_x: number;
+    trail_hip_x: number;
+    feet_p1: [[number, number], [number, number]];
+    shoulders_p1: [[number, number], [number, number]];
+  };
+  hand_path_back: [number, number][];
+  hand_path_down: [number, number][];
+  frames: RealMediaPipeFrame[];
+  metrics?: {
+    early_extension_cm?: number;
+    spine_p1_deg?: number;
+    spine_p7_deg?: number;
+    head_stability_cm?: number;
+    pelvic_shift_cm?: number;
+    hip_to_lead_wall_cm?: number;
+    lead_arm_ext_p8_deg?: number;
+    tempo_ratio?: number;
+    backswing_ms?: number;
+    downswing_ms?: number;
+  };
+}
+
 export interface MobileShot extends ShotTelemetry {
   cameraAngle: CameraAngle;
   cameraPlacement: CameraPlacement;
   favorite: boolean;
   isDrySwing: boolean;
   localVideoUri?: string;
+  videoWidth?: number;
+  videoHeight?: number;
+  realMediaPipe?: RealMediaPipeVideoData | null;
   // Video 2D biomechanics (MediaPipe Pose Full)
   earlyExtensionCm: number;
   pelvicShiftCm: number;

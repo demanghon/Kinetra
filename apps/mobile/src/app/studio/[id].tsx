@@ -1,5 +1,14 @@
-import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { VideoView, useVideoPlayer } from "expo-video";
@@ -7,14 +16,6 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { BUILTIN_MARK_PRESETS, getMarkItemsForAngle } from "../../domain/marks-catalog.ts";
 import { useKinetra } from "../../state/kinetra-store.tsx";
 import { OnFormMarksSvg } from "../../components/onform-marks-svg.tsx";
-
-const SWING_PHASES = [
-  { p: 1, label: "P1", t: 2.2 },
-  { p: 4, label: "P4", t: 3.6 },
-  { p: 6, label: "P6", t: 4.13 },
-  { p: 7, label: "P7", t: 4.23, isImpact: true },
-  { p: 10, label: "P10", t: 4.65 },
-];
 
 export default function StudioFullscreenScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,18 +31,66 @@ export default function StudioFullscreenScreen() {
     saveCustomMarkPreset,
     deleteCustomMarkPreset,
     companionUrl,
+    realAiVideos,
+    importingVideo,
+    importVideoFromGallery,
   } = useKinetra();
 
   const shot = useMemo(() => shots.find((s) => s.id === id) ?? shots[0], [shots, id]);
   const isFace = shot?.cameraAngle === "face_on";
 
+  // Resolve real MediaPipe data (attached to imported shot OR fetched for built-in swing)
+  const realMp = useMemo(() => {
+    if (shot?.realMediaPipe) return shot.realMediaPipe;
+    if (shot?.localVideoUri) return null;
+    return realAiVideos[isFace ? "face_on" : "dtl"] ?? null;
+  }, [shot, realAiVideos, isFace]);
+
+  const swingPhases = useMemo(() => {
+    const p = realMp?.phases_s;
+    if (p && typeof p.P7 === "number") {
+      return [
+        { p: 1, label: "P1", t: p.P1 ?? 0.2 },
+        { p: 4, label: "P4", t: p.P4 ?? Math.max(0.2, p.P7 - 0.6) },
+        { p: 6, label: "P6", t: p.P6 ?? Math.max(0.2, p.P7 - 0.1) },
+        { p: 7, label: "P7", t: p.P7, isImpact: true },
+        { p: 10, label: "P10", t: p.P10 ?? p.P7 + 0.45 },
+      ];
+    }
+    return [
+      { p: 1, label: "P1", t: 2.2 },
+      { p: 4, label: "P4", t: 3.6 },
+      { p: 6, label: "P6", t: 4.13 },
+      { p: 7, label: "P7", t: 4.23, isImpact: true },
+      { p: 10, label: "P10", t: 4.65 },
+    ];
+  }, [realMp]);
+
+  const initialAspect = useMemo(() => {
+    if (shot?.videoWidth && shot?.videoHeight) {
+      return shot.videoWidth / shot.videoHeight;
+    }
+    if (realMp?.width && realMp?.height) {
+      return realMp.width / realMp.height;
+    }
+    // Built-in simulator clips are square (1:1)
+    return 1;
+  }, [shot, realMp]);
+
+  const [videoAspect, setVideoAspect] = useState<number>(initialAspect);
+  const [vpSize, setVpSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [phase, setPhase] = useState<number>(7);
+  const [currentTime, setCurrentTime] = useState<number>(swingPhases[3].t);
   const [speed, setSpeed] = useState<number>(0.5);
   const [playing, setPlaying] = useState<boolean>(false);
   const [marksSheetOpen, setMarksSheetOpen] = useState<boolean>(false);
   const [newPresetName, setNewPresetName] = useState<string>("");
 
-  // Stream either local recorded URI on Pixel 9 Pro or real swing video from Tailscale companion server
+  useEffect(() => {
+    setVideoAspect(initialAspect);
+  }, [initialAspect]);
+
+  // Stream either local imported video URI on Pixel 9 Pro or real swing video from Tailscale companion server
   const videoSource = useMemo(() => {
     if (shot?.localVideoUri) return shot.localVideoUri;
     const base = companionUrl.replace(/\/$/, "");
@@ -52,11 +101,58 @@ export default function StudioFullscreenScreen() {
     p.loop = true;
     p.muted = true;
     p.playbackRate = 0.5;
-    p.currentTime = 4.23;
+    p.timeUpdateEventInterval = 0.05;
+    p.currentTime = swingPhases[3].t;
   });
 
-  function seekPhase(ph: (typeof SWING_PHASES)[number]) {
+  // Read exact video natural dimensions from ExoPlayer & sync real-time playhead for MediaPipe marks
+  useEffect(() => {
+    const subLoad = player.addListener("sourceLoad", ({ availableVideoTracks }) => {
+      const track = availableVideoTracks?.[0];
+      if (track?.size?.width && track?.size?.height) {
+        setVideoAspect(track.size.width / track.size.height);
+      }
+    });
+    const subTrack = player.addListener("videoTrackChange", ({ videoTrack }) => {
+      if (videoTrack?.size?.width && videoTrack?.size?.height) {
+        setVideoAspect(videoTrack.size.width / videoTrack.size.height);
+      }
+    });
+    const subTime = player.addListener("timeUpdate", ({ currentTime: ct }) => {
+      setCurrentTime(ct);
+    });
+    const subPlay = player.addListener("playingChange", ({ isPlaying }) => {
+      setPlaying(isPlaying);
+    });
+    return () => {
+      subLoad.remove();
+      subTrack.remove();
+      subTime.remove();
+      subPlay.remove();
+    };
+  }, [player]);
+
+  function onViewportLayout(e: LayoutChangeEvent) {
+    const { width, height } = e.nativeEvent.layout;
+    if (width > 0 && height > 0) {
+      setVpSize({ w: width, h: height });
+    }
+  }
+
+  // Exact fitted video rectangle inside the viewport (0% letterbox overlap!)
+  const fittedBox = useMemo(() => {
+    if (vpSize.w <= 0 || vpSize.h <= 0) return { width: "100%" as const, height: "100%" as const };
+    const safeAspect = Number.isFinite(videoAspect) && videoAspect > 0.25 && videoAspect < 4 ? videoAspect : 1;
+    const vpAspect = vpSize.w / vpSize.h;
+    if (vpAspect > safeAspect) {
+      return { width: Math.round(vpSize.h * safeAspect), height: Math.round(vpSize.h) };
+    }
+    return { width: Math.round(vpSize.w), height: Math.round(vpSize.w / safeAspect) };
+  }, [vpSize, videoAspect]);
+
+  function seekPhase(ph: (typeof swingPhases)[number]) {
     setPhase(ph.p);
+    setCurrentTime(ph.t);
     try {
       player.pause();
       setPlaying(false);
@@ -96,9 +192,18 @@ export default function StudioFullscreenScreen() {
     try {
       player.pause();
       setPlaying(false);
-      player.currentTime = Math.max(0, player.currentTime + delta * (1 / 30));
+      const nextT = Math.max(0, player.currentTime + delta * (1 / 30));
+      player.currentTime = nextT;
+      setCurrentTime(nextT);
     } catch {
       // Ignore
+    }
+  }
+
+  async function handleImportInsideStudio() {
+    const imported = await importVideoFromGallery();
+    if (imported) {
+      router.replace({ pathname: "/studio/[id]", params: { id: imported.id } });
     }
   }
 
@@ -108,15 +213,26 @@ export default function StudioFullscreenScreen() {
 
   return (
     <View style={styles.root}>
-      {/* Fullscreen Video + Non-Destructive 2D OnForm SVG Marks */}
-      <View style={styles.viewport}>
-        <VideoView
-          player={player}
-          style={StyleSheet.absoluteFill}
-          contentFit="contain"
-          nativeControls={false}
-        />
-        <OnFormMarksSvg angle={shot.cameraAngle} marks={marks} visible={marksVisible} phase={phase} />
+      {/* Centered Viewport — Video & 2D SVG Marks share the EXACT fitted video box (ZERO distortion!) */}
+      <View style={styles.viewport} onLayout={onViewportLayout}>
+        <View style={[styles.fittedMediaBox, fittedBox]}>
+          <VideoView
+            player={player}
+            style={StyleSheet.absoluteFill}
+            contentFit="contain"
+            surfaceType="textureView"
+            nativeControls={false}
+          />
+          <OnFormMarksSvg
+            angle={shot.cameraAngle}
+            marks={marks}
+            visible={marksVisible}
+            phase={phase}
+            currentTime={currentTime}
+            aspectRatio={videoAspect}
+            realMp={realMp}
+          />
+        </View>
       </View>
 
       {/* Floating Top Glass Controls */}
@@ -134,10 +250,24 @@ export default function StudioFullscreenScreen() {
               <Text style={styles.glassText}>
                 {shot.clubName.split(" ").slice(0, 2).join(" ")} · {isFace ? "Face-On" : "DTL"}
               </Text>
+              {realMp ? <Text style={styles.mpBadge}>● MediaPipe</Text> : null}
             </View>
           </View>
 
           <View style={styles.rowGap}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Importer une vidéo de la galerie"
+              onPress={handleImportInsideStudio}
+              disabled={importingVideo}
+              style={styles.glassIcon}
+            >
+              {importingVideo ? (
+                <ActivityIndicator size="small" color="#38BDF8" />
+              ) : (
+                <MaterialCommunityIcons name="video-plus-outline" size={19} color="#F8FAFC" />
+              )}
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               onPress={() => setMarksSheetOpen((v) => !v)}
@@ -242,7 +372,7 @@ export default function StudioFullscreenScreen() {
       {/* Bottom Floating Phase & Frame Deck */}
       <SafeAreaView edges={["bottom"]} style={styles.bottomDeck}>
         <View style={styles.phaseRow}>
-          {SWING_PHASES.map((ph) => {
+          {swingPhases.map((ph) => {
             const active = phase === ph.p;
             return (
               <Pressable
@@ -276,8 +406,8 @@ export default function StudioFullscreenScreen() {
           <View style={styles.infoStrip}>
             <Text style={styles.infoText}>
               {isFace
-                ? `Mur ${shot.hipToLeadWallCm} cm · Lean +${shot.shaftLeanDeg}°`
-                : `Bassin +${shot.earlyExtensionCm} cm · Plan +${shot.clubPathDeg}°`}
+                ? `Mur ${shot.hipToLeadWallCm} cm · Lean ${shot.shaftLeanDeg >= 0 ? "+" : ""}${shot.shaftLeanDeg}°`
+                : `Bassin +${shot.earlyExtensionCm} cm · Plan ${shot.clubPathDeg >= 0 ? "+" : ""}${shot.clubPathDeg}°`}
             </Text>
           </View>
         </View>
@@ -288,7 +418,17 @@ export default function StudioFullscreenScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#05070C" },
-  viewport: { flex: 1, position: "relative" },
+  viewport: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  fittedMediaBox: {
+    position: "relative",
+    overflow: "hidden",
+    backgroundColor: "#05070C",
+  },
   topSafe: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 14, gap: 10 },
   topBar: {
     flexDirection: "row",
@@ -312,8 +452,10 @@ const styles = StyleSheet.create({
     height: 38,
     paddingHorizontal: 12,
     borderRadius: 999,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 6,
     backgroundColor: "rgba(15,23,42,0.8)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.22)",
@@ -321,6 +463,7 @@ const styles = StyleSheet.create({
   glassActive: { backgroundColor: "#2563EB", borderColor: "#60A5FA" },
   glassSignal: { backgroundColor: "#FF5A1F", borderColor: "#FF7A45" },
   glassText: { color: "#F8FAFC", fontSize: 12, fontWeight: "700" },
+  mpBadge: { color: "#38BDF8", fontSize: 10.5, fontWeight: "800" },
   popover: {
     backgroundColor: "rgba(11,15,25,0.94)",
     borderRadius: 18,

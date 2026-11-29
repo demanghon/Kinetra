@@ -1,6 +1,8 @@
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   INITIAL_SHOT_TELEMETRY,
@@ -186,6 +188,63 @@ export function createMobileEmulatorServer() {
           coachV2: readOpt("real_coach_v2_llm_output.json"),
         })
       );
+      return;
+    }
+
+    // Real on-demand MediaPipe Pose Full analysis for videos imported from Pixel 9 Pro gallery
+    if (req.method === "POST" && url.pathname === "/api/analyze-video") {
+      const chunks: Buffer[] = [];
+      let totalBytes = 0;
+      const MAX_BYTES = 85 * 1024 * 1024; // 85 MB cap
+      let aborted = false;
+
+      req.on("data", (chunk: Buffer) => {
+        if (aborted) return;
+        totalBytes += chunk.length;
+        if (totalBytes > MAX_BYTES) {
+          aborted = true;
+          res.writeHead(413, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: false, error: "Vidéo trop lourde (> 85 Mo)" }));
+          return;
+        }
+        chunks.push(chunk);
+      });
+
+      req.on("end", () => {
+        if (aborted) return;
+        const repoRoot = path.resolve(__dirname, "../..");
+        const pythonBin = path.join(repoRoot, ".venv-ai", "bin", "python");
+        const scriptPath = path.join(repoRoot, "src/video-sync/benchmark/analyze_single_video.py");
+        if (!fs.existsSync(pythonBin) || !fs.existsSync(scriptPath)) {
+          res.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: false, error: "Environnement MediaPipe local indisponible" }));
+          return;
+        }
+
+        const tmpFile = path.join(os.tmpdir(), `kinetra-import-${Date.now()}.mp4`);
+        fs.writeFileSync(tmpFile, Buffer.concat(chunks));
+
+        execFile(pythonBin, [scriptPath, tmpFile], { maxBuffer: 20 * 1024 * 1024, timeout: 60000 }, (err, stdout, stderr) => {
+          try {
+            fs.unlinkSync(tmpFile);
+          } catch {
+            // ignore cleanup
+          }
+          if (err) {
+            res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+            res.end(JSON.stringify({ ok: false, error: stderr || err.message }));
+            return;
+          }
+          try {
+            const analysis = JSON.parse(stdout.trim());
+            res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+            res.end(JSON.stringify({ ok: true, analysis }));
+          } catch (parseErr) {
+            res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+            res.end(JSON.stringify({ ok: false, error: String(parseErr) }));
+          }
+        });
+      });
       return;
     }
 

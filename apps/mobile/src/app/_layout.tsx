@@ -1,8 +1,24 @@
 import React from "react";
-import { Stack } from "expo-router";
+import { Pressable } from "react-native";
+import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { KinetraProvider, useKinetra } from "../state/kinetra-store.tsx";
+
+function HomeHeaderButton({ tint }: { tint: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Retour à l'accueil"
+      hitSlop={10}
+      onPress={() => router.replace("/")}
+      style={({ pressed }) => ({ paddingHorizontal: 8, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}
+    >
+      <MaterialCommunityIcons name="home-outline" size={22} color={tint} />
+    </Pressable>
+  );
+}
 
 function RootNavigator() {
   const { resolvedTheme } = useKinetra();
@@ -18,9 +34,10 @@ function RootNavigator() {
           headerTitleStyle: { fontWeight: "700" },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: palette.appBg },
+          headerRight: () => <HomeHeaderButton tint={palette.textPrimary} />,
         }}
       >
-        <Stack.Screen name="index" options={{ title: "Kinetra", headerShown: false }} />
+        <Stack.Screen name="index" options={{ title: "Accueil", headerShown: false }} />
         <Stack.Screen
           name="calibrate"
           options={{ title: "Calibrage Caméra AR", headerShown: false }}

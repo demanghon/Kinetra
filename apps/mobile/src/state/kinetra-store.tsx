@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { INITIAL_SHOT_TELEMETRY, KINETRA_BAG_14_CLUBS, buildTrajectoryCurve } from "../data/telemetryPresets.ts";
 import {
   ALL_DETAIL_METRIC_IDS,
@@ -8,6 +9,7 @@ import {
   type CameraAngle,
   type CameraPlacement,
   type MobileShot,
+  type RealMediaPipeVideoData,
 } from "../domain/metric-catalog.ts";
 import {
   BUILTIN_MARK_PRESETS,
@@ -147,6 +149,10 @@ interface KinetraContextValue {
 
   companionUrl: string;
   setCompanionUrl: (u: string) => void;
+  realAiVideos: Record<string, RealMediaPipeVideoData>;
+  importingVideo: boolean;
+  importStatusText: string;
+  importVideoFromGallery: () => Promise<MobileShot | null>;
 }
 
 const KinetraContext = createContext<KinetraContextValue | null>(null);
@@ -179,8 +185,29 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
   const [companionUrl, setCompanionUrl] = useState<string>(
     "https://demanghon-20qd003mmz.tail33bc2e.ts.net:8443"
   );
+  const [realAiVideos, setRealAiVideos] = useState<Record<string, RealMediaPipeVideoData>>({});
+  const [importingVideo, setImportingVideo] = useState<boolean>(false);
+  const [importStatusText, setImportStatusText] = useState<string>("");
 
   const resolvedTheme = useSystemResolvedTheme(themeMode);
+
+  // Fetch real MediaPipe Pose Full coordinates for built-in swing videos from Tailscale companion server
+  useEffect(() => {
+    let cancelled = false;
+    const base = companionUrl.replace(/\/$/, "");
+    if (!base) return;
+    fetch(`${base}/api/real-ai-analysis`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.mediapipe?.videos) {
+          setRealAiVideos(data.mediapipe.videos);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [companionUrl]);
 
   // Hydrate persisted preferences from Pixel 9 Pro local storage
   useEffect(() => {
@@ -466,6 +493,100 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
     if (activeMarkPreset === presetId) setActiveMarkPreset("custom");
   }
 
+  async function importVideoFromGallery(): Promise<MobileShot | null> {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        return null;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["videos"],
+        quality: 1,
+      });
+      if (result.canceled || !result.assets || result.assets.length === 0) {
+        return null;
+      }
+
+      const asset = result.assets[0];
+      setImportingVideo(true);
+      setImportStatusText("Analyse MediaPipe Pose en cours…");
+
+      let mpData: RealMediaPipeVideoData | null = null;
+      const base = companionUrl.replace(/\/$/, "");
+      if (base) {
+        try {
+          const localResp = await fetch(asset.uri);
+          const blob = await localResp.blob();
+          const upResp = await fetch(`${base}/api/analyze-video`, {
+            method: "POST",
+            headers: { "Content-Type": asset.mimeType || "video/mp4" },
+            body: blob,
+          });
+          if (upResp.ok) {
+            const payload = await upResp.json();
+            if (payload?.ok && payload.analysis) {
+              mpData = payload.analysis as RealMediaPipeVideoData;
+            }
+          }
+        } catch {
+          // Offline fallback: keep local video playable with exact native aspect ratio
+        }
+      }
+
+      const club =
+        KINETRA_BAG_14_CLUBS.find((c) => c.slotId === activeClubSlot) ?? KINETRA_BAG_14_CLUBS[6];
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const angle: CameraAngle = mpData?.camera_angle === "face_on" ? "face_on" : mpData?.camera_angle === "dtl" ? "dtl" : detectedAngle;
+      const m = mpData?.metrics;
+      const tempo = m?.tempo_ratio ?? 3.0;
+      const videoW = mpData?.width || asset.width || 1080;
+      const videoH = mpData?.height || asset.height || 1920;
+
+      const importedShot: MobileShot = {
+        ...INITIAL_SHOT_TELEMETRY[0],
+        id: `import-${Date.now()}`,
+        label: `Vidéo importée · ${club.name}`,
+        badge: mpData ? "MEDIAPIPE RÉEL" : "IMPORT GALERIE",
+        timestamp: hhmm,
+        clubSlotId: club.slotId,
+        clubName: club.name,
+        ballType,
+        cameraAngle: angle,
+        cameraPlacement: angle === "face_on" ? "front" : "rear",
+        favorite: false,
+        isDrySwing: false,
+        localVideoUri: asset.uri,
+        videoWidth: videoW,
+        videoHeight: videoH,
+        realMediaPipe: mpData,
+        tempoRatio: tempo,
+        backswingMs: m?.backswing_ms ?? 840,
+        downswingMs: m?.downswing_ms ?? 280,
+        earlyExtensionCm: m?.early_extension_cm ?? 2.1,
+        pelvicShiftCm: m?.pelvic_shift_cm ?? 5.4,
+        hipToLeadWallCm: m?.hip_to_lead_wall_cm ?? -1.2,
+        spineP1Deg: m?.spine_p1_deg ?? 38,
+        spineP7Deg: m?.spine_p7_deg ?? 36,
+        headStabilityCm: m?.head_stability_cm ?? 1.4,
+        shaftLeanDeg: angle === "face_on" ? 1 : -3,
+        lagAngleDeg: 94,
+        leadArmExtP8Deg: m?.lead_arm_ext_p8_deg ?? 162,
+        feelNote: mpData
+          ? `Vidéo importée et analysée par MediaPipe Pose Full (${angle === "face_on" ? "Face-On" : "DTL"}).`
+          : "Vidéo importée depuis la galerie (mode hors-ligne).",
+      };
+
+      setShots((prev) => [importedShot, ...prev]);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      return importedShot;
+    } finally {
+      setImportingVideo(false);
+      setImportStatusText("");
+    }
+  }
+
   const value: KinetraContextValue = {
     themeMode,
     setThemeMode: (m) => {
@@ -551,6 +672,10 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
     deleteCustomMarkPreset,
     companionUrl,
     setCompanionUrl,
+    realAiVideos,
+    importingVideo,
+    importStatusText,
+    importVideoFromGallery,
   };
 
   return <KinetraContext.Provider value={value}>{children}</KinetraContext.Provider>;

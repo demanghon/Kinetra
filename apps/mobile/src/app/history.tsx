@@ -14,8 +14,18 @@ export default function HistoryScreen() {
     toggleFavoriteShot,
     promoteDryToReal,
     clearDrySwings,
+    importingVideo,
+    importStatusText,
+    importVideoFromGallery,
   } = useKinetra();
   const { palette, spacing, radius } = resolvedTheme;
+
+  async function handleImportVideo() {
+    const created = await importVideoFromGallery();
+    if (created) {
+      router.push({ pathname: "/shot/[id]", params: { id: created.id } });
+    }
+  }
 
   const [tab, setTab] = useState<"real" | "dry">("real");
   const [angleFilter, setAngleFilter] = useState<"all" | "dtl" | "face_on">("all");
@@ -40,6 +50,14 @@ export default function HistoryScreen() {
         icon="chart-timeline-variant-shimmer"
         variant="signal"
         onPress={() => router.push("/analysis")}
+      />
+
+      <ActionButton
+        title={importingVideo ? importStatusText || "Analyse MediaPipe…" : "Importer une vidéo de la galerie"}
+        icon="video-plus-outline"
+        variant="primary"
+        disabled={importingVideo}
+        onPress={handleImportVideo}
       />
 
       <SegmentedBar

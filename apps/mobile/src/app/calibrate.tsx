@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Accelerometer } from "expo-sensors";
@@ -24,21 +24,51 @@ export default function CalibrateScreen() {
   } = useKinetra();
 
   const [permission, requestPermission] = useCameraPermissions();
+  const [isFocused, setIsFocused] = useState<boolean>(true);
+  const [cameraReady, setCameraReady] = useState<boolean>(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
   const [rollDeg, setRollDeg] = useState<number>(0);
   const [pitchDeg, setPitchDeg] = useState<number>(0);
   const [torchFlash, setTorchFlash] = useState<boolean>(false);
   const wasLevelRef = useRef<boolean>(false);
+  const askedOnceRef = useRef<boolean>(false);
 
   const activeClub =
     KINETRA_BAG_14_CLUBS.find((c) => c.slotId === activeClubSlot) ?? KINETRA_BAG_14_CLUBS[6];
   const isRear = cameraPlacement !== "front";
+  const facing = isRear ? "back" : "front";
   const isDtl = detectedAngle === "dtl";
+
+  // Release/rebind CameraX cleanly on Android when navigating away/back
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      setCameraError(null);
+      return () => {
+        setIsFocused(false);
+        setCameraReady(false);
+      };
+    }, [])
+  );
+
+  // Auto-request camera permission immediately on screen entry
+  useEffect(() => {
+    if (permission && !permission.granted && permission.canAskAgain && !askedOnceRef.current) {
+      askedOnceRef.current = true;
+      requestPermission().catch(() => {});
+    }
+  }, [permission, requestPermission]);
+
+  // Reset cameraReady whenever switching lens facing so CameraX rebinds cleanly
+  useEffect(() => {
+    setCameraReady(false);
+    setCameraError(null);
+  }, [facing]);
 
   // Real Pixel 9 Pro hardware accelerometer for tripod spirit level
   useEffect(() => {
     Accelerometer.setUpdateInterval(100);
     const sub = Accelerometer.addListener(({ x, y, z }) => {
-      // Portrait orientation on tripod: x = lateral roll, z = forward/back tilt
       const roll = Math.atan2(x, Math.sqrt(y * y + z * z)) * (180 / Math.PI);
       const pitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * (180 / Math.PI);
       const rRounded = Number(roll.toFixed(1));
@@ -63,7 +93,7 @@ export default function CalibrateScreen() {
   function triggerLedFlashTest() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setTorchFlash(true);
-    setTimeout(() => setTorchFlash(false), 280);
+    setTimeout(() => setTorchFlash(false), 320);
   }
 
   function handleStartSession() {
@@ -74,110 +104,123 @@ export default function CalibrateScreen() {
 
   return (
     <View style={styles.root}>
-      {/* Real Pixel 9 Pro Hardware Camera Feed */}
-      {permission?.granted ? (
-        <CameraView
-          style={StyleSheet.absoluteFill}
-          facing={isRear ? "back" : "front"}
-          zoom={cameraLens === "0.5x" ? 0 : 0.14}
-          enableTorch={isRear && torchFlash}
-        />
-      ) : (
-        <View style={[StyleSheet.absoluteFill, styles.permBox]}>
-          <MaterialCommunityIcons name="camera-off-outline" size={44} color="#38BDF8" />
-          <Text style={styles.permTitle}>Accès caméra requis</Text>
-          <Text style={styles.permSub}>
-            Kinetra utilise la caméra de ton Pixel 9 Pro 100 % en local pour cadrer le golfeur et
-            analyser le swing hors-ligne.
-          </Text>
-          <ActionButton
-            title="Autoriser la caméra"
-            icon="camera"
-            variant="signal"
-            onPress={() => requestPermission()}
+      {/* Layer 1: Real Pixel 9 Pro CameraX Preview Surface */}
+      <View style={styles.cameraLayer}>
+        {permission?.granted && isFocused ? (
+          <CameraView
+            key={facing}
+            style={styles.cameraFill}
+            facing={facing}
+            mode="picture"
+            zoom={cameraReady && cameraLens === "1x" ? 0.12 : 0}
+            enableTorch={cameraReady && isRear && torchFlash}
+            onCameraReady={() => {
+              setCameraReady(true);
+              setCameraError(null);
+            }}
+            onMountError={(e) => {
+              setCameraReady(false);
+              setCameraError(e?.message || "Erreur d'initialisation CameraX");
+            }}
           />
-        </View>
-      )}
+        ) : (
+          <View style={styles.permBox}>
+            <MaterialCommunityIcons name="camera-outline" size={44} color="#38BDF8" />
+            <Text style={styles.permTitle}>
+              {permission ? "Accès caméra requis" : "Chargement caméra…"}
+            </Text>
+            <Text style={styles.permSub}>
+              Kinetra utilise la caméra de ton Pixel 9 Pro 100 % en local pour cadrer le golfeur et
+              filmer le swing hors-ligne.
+            </Text>
+            {permission && !permission.granted ? (
+              <ActionButton
+                title="Autoriser la caméra"
+                icon="camera"
+                variant="signal"
+                onPress={() => requestPermission()}
+              />
+            ) : null}
+          </View>
+        )}
+      </View>
 
-      {/* AR Framing Silhouette & Horizon SVG */}
-      <Svg
-        viewBox="0 0 390 844"
-        preserveAspectRatio="xMidYMid slice"
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      >
-        <Line
-          x1={16}
-          y1={422}
-          x2={374}
-          y2={422}
-          stroke={levelOk ? "#38BDF8" : "#FF5A1F"}
-          strokeWidth={1.5}
-          strokeDasharray="7 6"
-          opacity={0.75}
-          rotation={-rollDeg}
-          origin="195, 422"
-        />
-        <Line
-          x1={isDtl ? 176 : 195}
-          y1={155}
-          x2={isDtl ? 176 : 195}
-          y2={635}
-          stroke="#93C5FD"
-          strokeWidth={1.3}
-          strokeDasharray="5 5"
-          opacity={0.6}
-        />
-        <Path
-          d="M42 182V152H72M318 152H348V182M348 612V642H318M72 642H42V612"
-          stroke={colMain}
-          strokeWidth={2.8}
-          strokeLinecap="round"
-          fill="none"
-        />
-        <Circle
-          cx={isDtl ? 174 : 195}
-          cy={340}
-          r={18}
-          stroke={colMain}
-          strokeWidth={2.5}
-          fill="rgba(56,189,248,0.12)"
-        />
-        <Path
-          d={
-            isDtl
-              ? "M174 358V458M156 392L174 378L204 416M158 566L174 458L192 566"
-              : "M195 358V458M156 394L195 378L234 394M166 566L195 458L224 566"
-          }
-          fill="none"
-          stroke={colMain}
-          strokeWidth={3}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <Polygon
-          points="78,586 312,586 278,530 112,530"
-          fill="rgba(56,189,248,0.12)"
-          stroke={colMain}
-          strokeWidth={2}
-          strokeDasharray="6 4"
-        />
-        <Circle cx={isDtl ? 256 : 206} cy={562} r={6} fill="#F8FAFC" stroke="#FF5A1F" strokeWidth={2} />
-        <SvgText x={195} y={606} textAnchor="middle" fill="#E2E8F0" fontSize={12} fontWeight="700">
-          Zone tapis &amp; balle ({isDtl ? "DTL" : "Face-On"})
-        </SvgText>
-      </Svg>
+      {/* Layer 2: Transparent AR Framing Silhouette & Horizon SVG */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
+          <Line
+            x1={16}
+            y1={422}
+            x2={374}
+            y2={422}
+            stroke={levelOk ? "#38BDF8" : "#FF5A1F"}
+            strokeWidth={1.5}
+            strokeDasharray="7 6"
+            opacity={0.75}
+            rotation={-rollDeg}
+            origin="195, 422"
+          />
+          <Line
+            x1={isDtl ? 176 : 195}
+            y1={155}
+            x2={isDtl ? 176 : 195}
+            y2={635}
+            stroke="#93C5FD"
+            strokeWidth={1.3}
+            strokeDasharray="5 5"
+            opacity={0.6}
+          />
+          <Path
+            d="M42 182V152H72M318 152H348V182M348 612V642H318M72 642H42V612"
+            stroke={colMain}
+            strokeWidth={2.8}
+            strokeLinecap="round"
+            fill="none"
+          />
+          <Circle
+            cx={isDtl ? 174 : 195}
+            cy={340}
+            r={18}
+            stroke={colMain}
+            strokeWidth={2.5}
+            fill="rgba(56,189,248,0.12)"
+          />
+          <Path
+            d={
+              isDtl
+                ? "M174 358V458M156 392L174 378L204 416M158 566L174 458L192 566"
+                : "M195 358V458M156 394L195 378L234 394M166 566L195 458L224 566"
+            }
+            fill="none"
+            stroke={colMain}
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <Polygon
+            points="78,586 312,586 278,530 112,530"
+            fill="rgba(56,189,248,0.12)"
+            stroke={colMain}
+            strokeWidth={2}
+            strokeDasharray="6 4"
+          />
+          <Circle cx={isDtl ? 256 : 206} cy={562} r={6} fill="#F8FAFC" stroke="#FF5A1F" strokeWidth={2} />
+          <SvgText x={195} y={606} textAnchor="middle" fill="#E2E8F0" fontSize={12} fontWeight="700">
+            Zone tapis &amp; balle ({isDtl ? "DTL" : "Face-On"})
+          </SvgText>
+        </Svg>
+      </View>
 
-      {/* Top Glass HUD */}
+      {/* Layer 3: Floating Glass HUD */}
       <SafeAreaView style={styles.overlaySafe} pointerEvents="box-none">
         <View style={styles.topHud}>
           <View style={styles.rowBetween}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.back()}
+              onPress={() => router.replace("/")}
               style={styles.glassPill}
             >
-              <MaterialCommunityIcons name="arrow-left" size={16} color="#F8FAFC" />
+              <MaterialCommunityIcons name="home-outline" size={16} color="#F8FAFC" />
               <Text style={styles.glassText}>Accueil</Text>
             </Pressable>
             <Pressable
@@ -185,7 +228,9 @@ export default function CalibrateScreen() {
               onPress={() => router.push("/bag")}
               style={[styles.glassPill, { borderColor: "#38BDF8" }]}
             >
-              <Text style={styles.glassText}>{activeClub.code} · {activeClub.name.split(" ")[0]}</Text>
+              <Text style={styles.glassText}>
+                {activeClub.code} · {activeClub.name.split(" ")[0]}
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -220,27 +265,40 @@ export default function CalibrateScreen() {
                 <Pressable
                   key={lens}
                   onPress={() => setCameraLens(lens)}
-                  style={[
-                    styles.lensBtn,
-                    cameraLens === lens && { backgroundColor: "#2563EB" },
-                  ]}
+                  style={[styles.lensBtn, cameraLens === lens && { backgroundColor: "#2563EB" }]}
                 >
                   <Text style={styles.glassText}>{lens}</Text>
                 </Pressable>
               ))}
             </View>
           </View>
+
+          {/* Live Camera Diagnostic Pill */}
+          {cameraError ? (
+            <View style={[styles.camDiagBanner, { borderColor: "#EF4444" }]}>
+              <Text style={styles.camDiagText}>Caméra : {cameraError}</Text>
+            </View>
+          ) : permission?.granted ? (
+            <View style={styles.camDiagBanner}>
+              <View
+                style={[
+                  styles.liveDot,
+                  { backgroundColor: cameraReady ? "#38BDF8" : "#FF5A1F" },
+                ]}
+              />
+              <Text style={styles.camDiagText}>
+                {cameraReady
+                  ? `Caméra ${isRear ? "arrière" : "frontale"} active`
+                  : "Initialisation du capteur caméra…"}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         {/* Bottom Real Spirit Level + Start Card */}
         <View style={styles.bottomHud}>
           <View style={styles.levelRow}>
-            <View
-              style={[
-                styles.bubbleArena,
-                { borderColor: levelOk ? "#38BDF8" : "#FF5A1F" },
-              ]}
-            >
+            <View style={[styles.bubbleArena, { borderColor: levelOk ? "#38BDF8" : "#FF5A1F" }]}>
               <View style={styles.bubbleCenterRing} />
               <View
                 style={[
@@ -264,12 +322,7 @@ export default function CalibrateScreen() {
             </View>
           </View>
 
-          <View
-            style={[
-              styles.readyCard,
-              { borderColor: levelOk ? "#38BDF8" : "#FF5A1F" },
-            ]}
-          >
+          <View style={[styles.readyCard, { borderColor: levelOk ? "#38BDF8" : "#FF5A1F" }]}>
             <Text style={styles.readySub}>
               {isRear
                 ? "Caméra arrière : l'écran passera en noir OLED pendant la capture (économie batterie)."
@@ -290,7 +343,10 @@ export default function CalibrateScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#070A10" },
+  cameraLayer: { flex: 1 },
+  cameraFill: { flex: 1, width: "100%", height: "100%" },
   permBox: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     padding: 28,
@@ -299,7 +355,15 @@ const styles = StyleSheet.create({
   },
   permTitle: { color: "#F8FAFC", fontSize: 18, fontWeight: "800" },
   permSub: { color: "#94A3B8", fontSize: 13.5, textAlign: "center", lineHeight: 20 },
-  overlaySafe: { flex: 1, justifyContent: "space-between", padding: 14 },
+  overlaySafe: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: "space-between",
+    padding: 14,
+  },
   topHud: { gap: 10 },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   glassPill: {
@@ -323,6 +387,20 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   lensBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  camDiagBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "center",
+    gap: 7,
+    backgroundColor: "rgba(15,23,42,0.8)",
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.4)",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  liveDot: { width: 8, height: 8, borderRadius: 4 },
+  camDiagText: { color: "#E2E8F0", fontSize: 11.5, fontWeight: "700" },
   bottomHud: { gap: 10 },
   levelRow: {
     flexDirection: "row",
