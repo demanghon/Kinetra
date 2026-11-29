@@ -59,9 +59,9 @@ export default function CalibrateScreen() {
     }
   }, [permission, requestPermission]);
 
-  // Reset cameraReady whenever switching lens facing so CameraX rebinds cleanly
+  // Switching facing on the SAME CameraView instance is handled natively by CameraX
+  // (never remount with key={facing}, otherwise old view unbindAll() kills the new preview!)
   useEffect(() => {
-    setCameraReady(false);
     setCameraError(null);
   }, [facing]);
 
@@ -104,16 +104,15 @@ export default function CalibrateScreen() {
 
   return (
     <View style={styles.root}>
-      {/* Layer 1: Real Pixel 9 Pro CameraX Preview Surface */}
+      {/* Layer 1: Real Pixel 9 Pro CameraX Preview Surface (single stable instance — no key={facing}!) */}
       <View style={styles.cameraLayer}>
         {permission?.granted && isFocused ? (
           <CameraView
-            key={facing}
             style={styles.cameraFill}
             facing={facing}
             mode="picture"
-            zoom={cameraReady && cameraLens === "1x" ? 0.12 : 0}
-            enableTorch={cameraReady && isRear && torchFlash}
+            zoom={cameraLens === "1x" ? 0.04 : 0}
+            enableTorch={isRear && torchFlash}
             onCameraReady={() => {
               setCameraReady(true);
               setCameraError(null);
@@ -217,7 +216,10 @@ export default function CalibrateScreen() {
           <View style={styles.rowBetween}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.replace("/")}
+              onPress={() => {
+                if (router.canDismiss()) router.dismissAll();
+                router.replace("/");
+              }}
               style={styles.glassPill}
             >
               <MaterialCommunityIcons name="home-outline" size={16} color="#F8FAFC" />

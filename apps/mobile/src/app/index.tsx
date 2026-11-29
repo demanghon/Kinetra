@@ -61,7 +61,7 @@ export default function HomeScreen() {
             ]}
           >
             <Text style={[styles.deviceBadgeText, { color: palette.cobaltPrimary }]}>
-              Android Native
+              Accueil
             </Text>
           </View>
         </View>

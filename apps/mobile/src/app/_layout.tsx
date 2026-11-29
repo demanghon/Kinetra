@@ -6,13 +6,22 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { KinetraProvider, useKinetra } from "../state/kinetra-store.tsx";
 
+export const unstable_settings = {
+  initialRouteName: "index",
+};
+
 function HomeHeaderButton({ tint }: { tint: string }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Retour à l'accueil"
       hitSlop={10}
-      onPress={() => router.replace("/")}
+      onPress={() => {
+        if (router.canDismiss()) {
+          router.dismissAll();
+        }
+        router.replace("/");
+      }}
       style={({ pressed }) => ({ paddingHorizontal: 8, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}
     >
       <MaterialCommunityIcons name="home-outline" size={22} color={tint} />
