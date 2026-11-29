@@ -84,6 +84,9 @@ export default function StudioFullscreenScreen() {
   const [currentTime, setCurrentTime] = useState<number>(swingPhases[3].t);
   const [speed, setSpeed] = useState<number>(0.5);
   const [playing, setPlaying] = useState<boolean>(false);
+  const [loopSwing, setLoopSwing] = useState<boolean>(true);
+  const [durationS, setDurationS] = useState<number>(5.0);
+  const [scrubWidth, setScrubWidth] = useState<number>(0);
   const [videoError, setVideoError] = useState<string | null>(null);
   const [cachingLocal, setCachingLocal] = useState<boolean>(false);
   const [isLocalFile, setIsLocalFile] = useState<boolean>(Boolean(shot?.localVideoUri));
@@ -196,7 +199,10 @@ export default function StudioFullscreenScreen() {
         tryInitialSeek();
       }
     });
-    const subLoad = player.addListener("sourceLoad", ({ availableVideoTracks }) => {
+    const subLoad = player.addListener("sourceLoad", ({ availableVideoTracks, duration }) => {
+      if (Number.isFinite(duration) && duration > 0.2) {
+        setDurationS(duration);
+      }
       tryInitialSeek();
       // Only use track.size when we don't already have reliable post-rotation display dimensions
       if (!knownDisplayAspect) {
@@ -207,6 +213,18 @@ export default function StudioFullscreenScreen() {
       }
     });
     const subTime = player.addListener("timeUpdate", ({ currentTime: ct }) => {
+      const p1Start = Math.max(0, swingPhases[0].t);
+      const p10End = swingPhases[4].t + 0.25;
+      if (loopSwing && player.playing && ct >= p10End) {
+        try {
+          player.currentTime = p1Start;
+          setCurrentTime(p1Start);
+          setPhase(1);
+          return;
+        } catch {
+          // ignore
+        }
+      }
       setCurrentTime(ct);
       // Dynamically highlight nearest phase pill instead of freezing on P7
       let bestP = swingPhases[0].p;
@@ -225,7 +243,8 @@ export default function StudioFullscreenScreen() {
     });
     const subEnd = player.addListener("playToEnd", () => {
       try {
-        player.currentTime = Math.max(0, swingPhases[0].t - 0.15);
+        const restartT = loopSwing ? Math.max(0, swingPhases[0].t) : 0;
+        player.currentTime = restartT;
         player.playbackRate = speed;
         player.play();
       } catch {
@@ -239,7 +258,7 @@ export default function StudioFullscreenScreen() {
       subPlay.remove();
       subEnd.remove();
     };
-  }, [player, swingPhases, knownDisplayAspect, speed]);
+  }, [player, swingPhases, knownDisplayAspect, speed, loopSwing]);
 
   // If realMp resolves asynchronously while paused at start, align to real P7
   useEffect(() => {
@@ -280,14 +299,20 @@ export default function StudioFullscreenScreen() {
     return Math.max(0, t);
   }
 
-  function seekPhase(ph: (typeof swingPhases)[number]) {
+  function seekPhase(ph: (typeof swingPhases)[number], autoPlay = false) {
     const safeT = clampTime(ph.t);
     setPhase(ph.p);
     setCurrentTime(safeT);
     try {
-      player.pause();
-      setPlaying(false);
       player.currentTime = safeT;
+      if (autoPlay) {
+        player.playbackRate = speed;
+        player.play();
+        setPlaying(true);
+      } else {
+        player.pause();
+        setPlaying(false);
+      }
     } catch {
       // ignore
     }
@@ -299,9 +324,14 @@ export default function StudioFullscreenScreen() {
         player.pause();
         setPlaying(false);
       } else {
-        const dur = player.duration;
-        if (Number.isFinite(dur) && dur > 0.2 && player.currentTime >= dur - 0.12) {
-          player.currentTime = Math.max(0, swingPhases[0].t - 0.15);
+        const dur = player.duration > 0.2 ? player.duration : durationS;
+        const p1Start = Math.max(0, swingPhases[0].t);
+        const p10End = swingPhases[4].t + 0.15;
+        // If at/past end of swing (or end of clip), restart cleanly from P1
+        if ((loopSwing && currentTime >= p10End) || currentTime >= dur - 0.12) {
+          player.currentTime = p1Start;
+          setCurrentTime(p1Start);
+          setPhase(1);
         }
         player.playbackRate = speed;
         player.play();
@@ -309,6 +339,21 @@ export default function StudioFullscreenScreen() {
       }
     } catch {
       setPlaying(false);
+    }
+  }
+
+  function handleTimelinePress(locationX: number) {
+    if (scrubWidth <= 0) return;
+    const dur = player.duration > 0.2 ? player.duration : durationS;
+    const ratio = Math.max(0, Math.min(1, locationX / scrubWidth));
+    const targetT = clampTime(ratio * dur);
+    setCurrentTime(targetT);
+    try {
+      player.pause();
+      setPlaying(false);
+      player.currentTime = targetT;
+    } catch {
+      // ignore
     }
   }
 
@@ -537,7 +582,7 @@ export default function StudioFullscreenScreen() {
         ) : null}
       </SafeAreaView>
 
-      {/* Bottom Floating Deck (Phases + Playback + 3-Tile Telemetry Strip matching Prototype) */}
+      {/* Bottom Floating Deck (Phases + Interactive Scrubber + Playback + 3-Tile Telemetry Strip) */}
       <SafeAreaView edges={["bottom"]} style={styles.bottomDeck}>
         <View style={styles.phaseRow}>
           {swingPhases.map((ph) => {
@@ -545,7 +590,8 @@ export default function StudioFullscreenScreen() {
             return (
               <Pressable
                 key={ph.p}
-                onPress={() => seekPhase(ph)}
+                onPress={() => seekPhase(ph, false)}
+                onLongPress={() => seekPhase(ph, true)}
                 style={[
                   styles.phasePill,
                   ph.isImpact && styles.impactPill,
@@ -557,6 +603,35 @@ export default function StudioFullscreenScreen() {
             );
           })}
         </View>
+
+        {/* Interactive Touch Timeline Bar (Tap anywhere to seek, orange marker = P7 Impact) */}
+        <Pressable
+          onLayout={(e) => setScrubWidth(e.nativeEvent.layout.width)}
+          onPress={(e) => handleTimelinePress(e.nativeEvent.locationX)}
+          style={styles.timelineTouch}
+        >
+          <View style={styles.timelineTrack}>
+            {(() => {
+              const dur = Math.max(0.5, durationS);
+              const p1Pct = Math.min(100, Math.max(0, (swingPhases[0].t / dur) * 100));
+              const p10Pct = Math.min(100, Math.max(p1Pct + 2, ((swingPhases[4].t + 0.25) / dur) * 100));
+              const p7Pct = Math.min(100, Math.max(0, (swingPhases[3].t / dur) * 100));
+              const curPct = Math.min(100, Math.max(0, (currentTime / dur) * 100));
+              return (
+                <>
+                  <View
+                    style={[
+                      styles.timelineSwingRange,
+                      { left: `${p1Pct}%`, width: `${p10Pct - p1Pct}%` },
+                    ]}
+                  />
+                  <View style={[styles.timelineImpactTick, { left: `${p7Pct}%` }]} />
+                  <View style={[styles.timelineThumb, { left: `${curPct}%` }]} />
+                </>
+              );
+            })()}
+          </View>
+        </Pressable>
 
         <View style={styles.scrubRow}>
           <Pressable onPress={cycleSpeed} style={styles.glassPill}>
@@ -571,13 +646,19 @@ export default function StudioFullscreenScreen() {
           <Pressable onPress={() => stepFrame(1)} style={styles.glassIcon}>
             <MaterialCommunityIcons name="step-forward" size={18} color="#F8FAFC" />
           </Pressable>
-          <View style={styles.timePill}>
-            <Text style={styles.timeText}>
-              {Math.abs(currentTime - swingPhases[3].t) < 0.04
-                ? "IMPACT"
-                : `${currentTime - swingPhases[3].t >= 0 ? "+" : ""}${(currentTime - swingPhases[3].t).toFixed(2)}s`}
-            </Text>
-          </View>
+          <Pressable
+            onPress={() => seekPhase(swingPhases[0], true)}
+            style={[styles.glassPill, { borderColor: "#38BDF8", paddingHorizontal: 10 }]}
+          >
+            <MaterialCommunityIcons name="play-circle-outline" size={14} color="#38BDF8" />
+            <Text style={[styles.glassText, { fontSize: 11.5 }]}>Depuis P1</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setLoopSwing((v) => !v)}
+            style={[styles.loopBtn, loopSwing && styles.loopBtnActive]}
+          >
+            <MaterialCommunityIcons name="repeat" size={14} color={loopSwing ? "#FFFFFF" : "#94A3B8"} />
+          </Pressable>
         </View>
 
         <View style={styles.trioRow}>
@@ -734,7 +815,59 @@ const styles = StyleSheet.create({
   impactPill: { borderColor: "#FF5A1F" },
   phaseActive: { backgroundColor: "#FF5A1F", borderColor: "#FF7A45" },
   phaseText: { color: "#F8FAFC", fontSize: 12, fontWeight: "800" },
-  scrubRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  timelineTouch: {
+    height: 22,
+    justifyContent: "center",
+  },
+  timelineTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "rgba(148,163,184,0.22)",
+    position: "relative",
+    overflow: "visible",
+  },
+  timelineSwingRange: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    borderRadius: 3,
+    backgroundColor: "rgba(56,189,248,0.45)",
+  },
+  timelineImpactTick: {
+    position: "absolute",
+    top: -3,
+    width: 3,
+    height: 12,
+    borderRadius: 2,
+    backgroundColor: "#FF5A1F",
+    marginLeft: -1.5,
+  },
+  timelineThumb: {
+    position: "absolute",
+    top: -5,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 2.5,
+    borderColor: "#2563EB",
+    marginLeft: -8,
+  },
+  scrubRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 },
+  loopBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(30,41,59,0.75)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.16)",
+  },
+  loopBtnActive: {
+    backgroundColor: "#2563EB",
+    borderColor: "#60A5FA",
+  },
   timePill: {
     flex: 1,
     height: 38,
