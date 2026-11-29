@@ -1,27 +1,34 @@
-import React from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useMemo } from "react";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { KINETRA_BAG_14_CLUBS } from "../data/telemetryPresets.ts";
+import { runRealSessionCoachV1 } from "../domain/coach-adapter.ts";
 import { useKinetra } from "../state/kinetra-store.tsx";
-import { ActionButton, KinetraCard } from "../components/kinetra-ui.tsx";
 
 export default function HomeScreen() {
   const {
     resolvedTheme,
-    themeMode,
     setThemeMode,
-    activeClubSlot,
     cameraPlacement,
     devices,
     shots,
     drySwings,
-    coachEngineMode,
     importingVideo,
     importStatusText,
     importVideoFromGallery,
   } = useKinetra();
+
+  const { palette, spacing, isDark } = resolvedTheme;
+
+  const sessionReport = useMemo(
+    () => runRealSessionCoachV1("active-session", shots, drySwings, devices),
+    [shots, drySwings, devices]
+  );
+
+  const currentPriorityLabel = sessionReport.primary_focus
+    ? `${sessionReport.primary_focus.title_fr}`
+    : "Maintien bassin P6–P7 · Drill de la chaise";
 
   async function handleImportVideo() {
     const created = await importVideoFromGallery();
@@ -29,262 +36,253 @@ export default function HomeScreen() {
       router.push({ pathname: "/shot/[id]", params: { id: created.id } });
     }
   }
-  const { palette, spacing, radius, isDark } = resolvedTheme;
-  const activeClub =
-    KINETRA_BAG_14_CLUBS.find((c) => c.slotId === activeClubSlot) ?? KINETRA_BAG_14_CLUBS[6];
-
-  const tierLabel = devices.radar
-    ? "Caméra + Capteur Club + Radar"
-    : devices.imu
-      ? "Caméra + Capteur Club (IMU)"
-      : "Smartphone seul (100 % hors-ligne)";
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.appBg }]}>
+      {/* Minimal Top Bar matching Prototype */}
       <View
         style={[
           styles.topBar,
           {
-            backgroundColor: palette.panelSurface,
-            borderBottomColor: palette.hairline,
+            backgroundColor: palette.appBg,
             paddingHorizontal: spacing.lg,
           },
         ]}
       >
-        <View style={styles.brandRow}>
-          <View style={[styles.logoDot, { backgroundColor: palette.cobaltPrimary }]} />
-          <Text style={[styles.brand, { color: palette.textPrimary }]}>Kinetra</Text>
-          <View
-            style={[
-              styles.deviceBadge,
-              { backgroundColor: palette.cobaltSurface, borderRadius: radius.full },
-            ]}
-          >
-            <Text style={[styles.deviceBadgeText, { color: palette.cobaltPrimary }]}>
-              Accueil
-            </Text>
-          </View>
-        </View>
+        <Text style={[styles.brand, { color: palette.textPrimary }]}>Kinetra</Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Basculer le thème clair ou sombre"
+          accessibilityLabel="Changer de thème"
           onPress={() => setThemeMode(isDark ? "light" : "dark")}
           style={({ pressed }) => [
-            styles.iconBtn,
+            styles.themeBtn,
             {
-              backgroundColor: palette.panelElevated,
+              backgroundColor: palette.panelSurface,
               borderColor: palette.hairline,
-              borderRadius: radius.full,
               opacity: pressed ? 0.72 : 1,
             },
           ]}
         >
           <MaterialCommunityIcons
             name={isDark ? "white-balance-sunny" : "weather-night"}
-            size={19}
+            size={18}
             color={palette.textPrimary}
           />
         </Pressable>
       </View>
 
       <ScrollView
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: 36 }}
+        contentContainerStyle={{
+          paddingHorizontal: spacing.lg,
+          paddingTop: 6,
+          paddingBottom: 32,
+          gap: 14,
+        }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Primary Action Hero */}
-        <KinetraCard accent="cobalt">
-          <View style={styles.rowBetween}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={[styles.eyebrow, { color: palette.cobaltPrimary }]}>
-                SÉANCE PRACTICE · 100 % ON-DEVICE
-              </Text>
-              <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
-                Prêt à frapper
-              </Text>
-              <Text style={[styles.subText, { color: palette.textSecondary }]}>
-                {activeClub.name} ·{" "}
-                {cameraPlacement === "rear"
-                  ? "Caméra Arrière 120 FPS"
-                  : cameraPlacement === "front"
-                    ? "Miroir 60 FPS"
-                    : "IMU seul"}
-              </Text>
-            </View>
-            <MaterialCommunityIcons name="golf" size={34} color={palette.cobaltPrimary} />
-          </View>
+        {/* Exact Prototype Editorial Heading */}
+        <Text style={[styles.homeHeading, { color: palette.textPrimary }]}>
+          {"Que voulez-vous\nfaire aujourd'hui ?"}
+        </Text>
 
-          <ActionButton
-            title={
-              cameraPlacement === "none"
-                ? "Lancer la séance (IMU)"
-                : "Calibrer la caméra & démarrer"
-            }
-            icon="camera-iris"
-            variant="signal"
+        {/* Exact 2x2 Hub Tiles Grid */}
+        <View style={styles.tilesGrid}>
+          {/* Tuile 1 : Practice -> Calibrage AR Direct */}
+          <Pressable
+            accessibilityRole="button"
             onPress={() =>
               router.push(cameraPlacement === "none" ? "/session" : "/calibrate")
             }
-          />
-
-          <ActionButton
-            title={`Reprendre la séance (${shots.length} coups)`}
-            icon="play-circle-outline"
-            variant="secondary"
-            onPress={() => router.push("/session")}
-          />
-
-          <ActionButton
-            title={importingVideo ? importStatusText || "Analyse en cours…" : "Importer une vidéo (Galerie)"}
-            icon="video-plus-outline"
-            variant="primary"
-            disabled={importingVideo}
-            onPress={handleImportVideo}
-          />
-          {importingVideo ? (
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
-              <ActivityIndicator size="small" color={palette.cobaltPrimary} />
-              <Text style={[styles.cardSub, { color: palette.cobaltPrimary }]}>
-                {importStatusText || "Extraction MediaPipe Pose Full…"}
+            style={({ pressed }) => [
+              styles.hubTile,
+              {
+                backgroundColor: palette.cobaltPrimary,
+                borderColor: palette.cobaltPrimary,
+                transform: [{ scale: pressed ? 0.98 : 1 }],
+              },
+            ]}
+          >
+            <View style={styles.tileTop}>
+              <View style={styles.heroPlayBox}>
+                <MaterialCommunityIcons name="play" size={18} color="#FFFFFF" />
+              </View>
+              <View style={styles.heroTag}>
+                <Text style={styles.heroTagText}>AR DIRECT</Text>
+              </View>
+            </View>
+            <View>
+              <Text style={[styles.tileTitle, { color: "#FFFFFF" }]}>Practice</Text>
+              <Text style={[styles.tileSub, { color: "rgba(255,255,255,0.86)" }]}>
+                Calibrage &amp; frappes
               </Text>
             </View>
-          ) : null}
-        </KinetraCard>
+          </Pressable>
 
-        {/* Quick Access Grid */}
-        <View style={styles.gridRow}>
+          {/* Tuile 2 : Mon sac */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/bag")}
+            style={({ pressed }) => [
+              styles.hubTile,
+              {
+                backgroundColor: palette.panelSurface,
+                borderColor: palette.hairline,
+                transform: [{ scale: pressed ? 0.98 : 1 }],
+              },
+            ]}
+          >
+            <View style={styles.tileTop}>
+              <View style={[styles.tileIconBox, { backgroundColor: palette.panelElevated }]}>
+                <MaterialCommunityIcons
+                  name="golf"
+                  size={20}
+                  color={isDark ? palette.iceVector : palette.cobaltPrimary}
+                />
+              </View>
+            </View>
+            <View>
+              <Text style={[styles.tileTitle, { color: palette.textPrimary }]}>Mon sac</Text>
+              <Text style={[styles.tileSub, { color: palette.textSecondary }]}>
+                Clubs &amp; capteurs
+              </Text>
+            </View>
+          </Pressable>
+
+          {/* Tuile 3 : Parcours GPS */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              Alert.alert(
+                "Parcours GPS · Bientôt",
+                "Le suivi parcours 18 trous et Strokes Gained hors-ligne arrive dans la prochaine étape."
+              )
+            }
+            style={({ pressed }) => [
+              styles.hubTile,
+              {
+                backgroundColor: palette.panelSurface,
+                borderColor: palette.hairline,
+                transform: [{ scale: pressed ? 0.98 : 1 }],
+              },
+            ]}
+          >
+            <View style={styles.tileTop}>
+              <View style={[styles.tileIconBox, { backgroundColor: palette.panelElevated }]}>
+                <MaterialCommunityIcons
+                  name="flag-outline"
+                  size={20}
+                  color={isDark ? palette.iceVector : palette.cobaltPrimary}
+                />
+              </View>
+              <View style={[styles.tileTag, { backgroundColor: palette.panelElevated }]}>
+                <Text style={[styles.tileTagText, { color: palette.textSecondary }]}>Bientôt</Text>
+              </View>
+            </View>
+            <View>
+              <Text style={[styles.tileTitle, { color: palette.textPrimary }]}>Parcours GPS</Text>
+              <Text style={[styles.tileSub, { color: palette.textSecondary }]}>
+                Strokes Gained
+              </Text>
+            </View>
+          </Pressable>
+
+          {/* Tuile 4 : Carnet / Historique */}
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/history")}
             style={({ pressed }) => [
-              styles.quickCard,
+              styles.hubTile,
               {
                 backgroundColor: palette.panelSurface,
                 borderColor: palette.hairline,
-                borderRadius: radius.lg,
-                padding: spacing.lg,
-                opacity: pressed ? 0.78 : 1,
+                transform: [{ scale: pressed ? 0.98 : 1 }],
               },
             ]}
           >
-            <MaterialCommunityIcons
-              name="format-list-bulleted-square"
-              size={24}
-              color={palette.cobaltPrimary}
-            />
-            <Text style={[styles.cardTitle, { color: palette.textPrimary }]}>Historique</Text>
-            <Text style={[styles.cardSub, { color: palette.textSecondary }]}>
-              {shots.length} coups · {drySwings.length} essais
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/analysis")}
-            style={({ pressed }) => [
-              styles.quickCard,
-              {
-                backgroundColor: palette.panelSurface,
-                borderColor: palette.hairline,
-                borderRadius: radius.lg,
-                padding: spacing.lg,
-                opacity: pressed ? 0.78 : 1,
-              },
-            ]}
-          >
-            <MaterialCommunityIcons
-              name="chart-timeline-variant-shimmer"
-              size={24}
-              color={palette.signalAccent}
-            />
-            <Text style={[styles.cardTitle, { color: palette.textPrimary }]}>Bilan Coach</Text>
-            <Text style={[styles.cardSub, { color: palette.textSecondary }]}>
-              Moteur {coachEngineMode === "v2" ? "V1 + V2 Local" : "V1 Causal"}
-            </Text>
+            <View style={styles.tileTop}>
+              <View style={[styles.tileIconBox, { backgroundColor: palette.panelElevated }]}>
+                <MaterialCommunityIcons
+                  name="book-open-page-variant-outline"
+                  size={20}
+                  color={isDark ? palette.iceVector : palette.cobaltPrimary}
+                />
+              </View>
+              <View style={[styles.tileTag, { backgroundColor: palette.signalSurface }]}>
+                <Text style={[styles.tileTagText, { color: palette.signalText }]}>
+                  {shots.length} coups
+                </Text>
+              </View>
+            </View>
+            <View>
+              <Text style={[styles.tileTitle, { color: palette.textPrimary }]}>Carnet</Text>
+              <Text style={[styles.tileSub, { color: palette.textSecondary }]}>
+                Notes &amp; historique
+              </Text>
+            </View>
           </Pressable>
         </View>
 
-        {/* Bag & Sensors Row */}
+        {/* Priorité actuelle (exact prototype banner -> Bilan Coach) */}
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push("/bag")}
+          onPress={() => router.push("/analysis")}
           style={({ pressed }) => [
-            styles.listRow,
+            styles.focusBanner,
             {
               backgroundColor: palette.panelSurface,
               borderColor: palette.hairline,
-              borderRadius: radius.lg,
-              padding: spacing.lg,
               opacity: pressed ? 0.78 : 1,
             },
           ]}
         >
-          <View
-            style={[
-              styles.rowIconBox,
-              { backgroundColor: palette.cobaltSurface, borderRadius: radius.md },
-            ]}
-          >
-            <MaterialCommunityIcons name="bag-personal-outline" size={22} color={palette.cobaltPrimary} />
-          </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.cardTitle, { color: palette.textPrimary }]}>
-              Sac 14 clubs &amp; Capteurs
+            <Text style={[styles.focusEyebrow, { color: palette.signalText }]}>
+              PRIORITÉ ACTUELLE
             </Text>
-            <Text style={[styles.cardSub, { color: palette.textSecondary }]}>
-              {activeClub.code} actif · {tierLabel}
+            <Text style={[styles.focusTitle, { color: palette.textPrimary }]} numberOfLines={2}>
+              {currentPriorityLabel}
             </Text>
           </View>
           <MaterialCommunityIcons name="chevron-right" size={22} color={palette.textMuted} />
         </Pressable>
 
-        {/* Latest Shot Shortcut */}
-        {shots[0] ? (
-          <KinetraCard>
-            <View style={styles.rowBetween}>
-              <Text style={[styles.eyebrow, { color: palette.textSecondary }]}>
-                DERNIER COUP ANALYSÉ
-              </Text>
-              <Text style={[styles.cardSub, { color: palette.cobaltPrimary }]}>
-                {shots[0].cameraAngle === "face_on" ? "Face-On" : "DTL"}
-              </Text>
-            </View>
-            <View style={styles.rowBetween}>
-              <View>
-                <Text style={[styles.latestTitle, { color: palette.textPrimary }]}>
-                  {shots[0].clubName}
-                </Text>
-                <Text style={[styles.cardSub, { color: palette.textSecondary }]}>
-                  Portée {Math.round(shots[0].tourNormalizedCarryM)} m · Tempo{" "}
-                  {shots[0].tempoRatio.toFixed(1)}:1 · Smash {shots[0].smashFactor.toFixed(2)}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.gridRow}>
-              <ActionButton
-                title="Fiche Coup"
-                icon="clipboard-pulse-outline"
-                variant="primary"
-                style={{ flex: 1 }}
-                onPress={() =>
-                  router.push({ pathname: "/shot/[id]", params: { id: shots[0].id } })
-                }
+        {/* Compact Import Real Video Banner (same clean visual rhythm) */}
+        <Pressable
+          accessibilityRole="button"
+          disabled={importingVideo}
+          onPress={handleImportVideo}
+          style={({ pressed }) => [
+            styles.focusBanner,
+            {
+              backgroundColor: palette.panelSurface,
+              borderColor: palette.cobaltPrimary,
+              opacity: importingVideo ? 0.7 : pressed ? 0.78 : 1,
+            },
+          ]}
+        >
+          <View style={[styles.tileIconBox, { backgroundColor: palette.cobaltSurface }]}>
+            {importingVideo ? (
+              <ActivityIndicator size="small" color={palette.cobaltPrimary} />
+            ) : (
+              <MaterialCommunityIcons
+                name="video-plus-outline"
+                size={20}
+                color={palette.cobaltPrimary}
               />
-              <ActionButton
-                title="Studio 2D"
-                icon="video-outline"
-                variant="secondary"
-                style={{ flex: 1 }}
-                onPress={() =>
-                  router.push({ pathname: "/studio/[id]", params: { id: shots[0].id } })
-                }
-              />
-            </View>
-          </KinetraCard>
-        ) : null}
-
-        <Text style={[styles.footerNote, { color: palette.textMuted }]}>
-          Zéro TTS (visuel &amp; haptique uniquement) · Thème {themeMode === "dark" ? "Titane" : "Plein soleil"}
-        </Text>
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.focusEyebrow, { color: palette.cobaltPrimary }]}>
+              TEST EN CONDITIONS RÉELLES
+            </Text>
+            <Text style={[styles.focusTitle, { color: palette.textPrimary }]}>
+              {importingVideo
+                ? importStatusText || "Analyse MediaPipe Pose en cours…"
+                : "Importer une vidéo de ma galerie"}
+            </Text>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={22} color={palette.cobaltPrimary} />
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -293,34 +291,118 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   topBar: {
-    height: 58,
+    height: 54,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderBottomWidth: 1,
   },
-  brandRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  logoDot: { width: 10, height: 10, borderRadius: 5 },
-  brand: { fontSize: 20, fontWeight: "800", letterSpacing: -0.3 },
-  deviceBadge: { paddingHorizontal: 8, paddingVertical: 3 },
-  deviceBadgeText: { fontSize: 10.5, fontWeight: "700" },
-  iconBtn: {
+  brand: {
+    fontSize: 21,
+    fontWeight: "800",
+    letterSpacing: -0.5,
+  },
+  themeBtn: {
     width: 38,
     height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
   },
-  rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 0.6 },
-  heroTitle: { fontSize: 24, fontWeight: "800", letterSpacing: -0.4 },
-  subText: { fontSize: 13, fontWeight: "500" },
-  gridRow: { flexDirection: "row", gap: 12 },
-  quickCard: { flex: 1, borderWidth: 1, gap: 6 },
-  cardTitle: { fontSize: 15, fontWeight: "700" },
-  cardSub: { fontSize: 12, fontWeight: "500" },
-  listRow: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1 },
-  rowIconBox: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  latestTitle: { fontSize: 16, fontWeight: "800" },
-  footerNote: { fontSize: 11.5, textAlign: "center", marginTop: 4 },
+  homeHeading: {
+    fontSize: 28,
+    fontWeight: "800",
+    letterSpacing: -0.7,
+    lineHeight: 33,
+    paddingTop: 2,
+  },
+  tilesGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 12,
+    marginTop: 4,
+  },
+  hubTile: {
+    width: "48.2%",
+    minHeight: 160,
+    borderRadius: 22,
+    borderWidth: 1,
+    paddingVertical: 17,
+    paddingHorizontal: 16,
+    justifyContent: "space-between",
+  },
+  tileTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  heroPlayBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroTag: {
+    backgroundColor: "rgba(255,255,255,0.2)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  heroTagText: {
+    color: "#FFFFFF",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.2,
+  },
+  tileIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tileTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  tileTagText: {
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  tileTitle: {
+    fontSize: 17,
+    fontWeight: "800",
+    letterSpacing: -0.3,
+  },
+  tileSub: {
+    fontSize: 12,
+    marginTop: 3,
+    lineHeight: 16,
+    fontWeight: "500",
+  },
+  focusBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
+  focusEyebrow: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    letterSpacing: 0.4,
+  },
+  focusTitle: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    marginTop: 3,
+  },
 });
