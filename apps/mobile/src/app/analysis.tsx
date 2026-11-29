@@ -9,6 +9,7 @@ import {
   ProvenanceBadge,
   SegmentedBar,
 } from "../components/kinetra-ui.tsx";
+import { KinetraScreenBackdrop } from "../components/screen-backdrop.tsx";
 
 export default function AnalysisScreen() {
   const {
@@ -34,6 +35,7 @@ export default function AnalysisScreen() {
   if (!summary || summary.total_ball_strikes === 0) {
     return (
       <View style={[styles.emptyBox, { backgroundColor: palette.appBg }]}>
+        <KinetraScreenBackdrop variant="inner" />
         <Text style={{ color: palette.textSecondary }}>
           Enregistrez au moins un coup pour afficher le bilan de séance.
         </Text>
@@ -60,10 +62,12 @@ export default function AnalysisScreen() {
   const dryCnt = summary.ignored_dry_swings;
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: palette.appBg }}
-      contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 40 }}
-    >
+    <View style={{ flex: 1, backgroundColor: palette.appBg }}>
+      <KinetraScreenBackdrop variant="inner" />
+      <ScrollView
+        style={{ flex: 1, backgroundColor: "transparent" }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 40 }}
+      >
       <View style={styles.rowBetween}>
         <View>
           <Text style={[styles.title, { color: palette.textPrimary }]}>Bilan de la séance</Text>
@@ -284,7 +288,8 @@ export default function AnalysisScreen() {
           {summary.fatigue_drift.summary_fr}
         </Text>
       </KinetraCard>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 

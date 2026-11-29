@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useKinetra } from "../state/kinetra-store.tsx";
 import { ActionButton, KinetraCard, SegmentedBar } from "../components/kinetra-ui.tsx";
+import { KinetraScreenBackdrop } from "../components/screen-backdrop.tsx";
 
 export default function HistoryScreen() {
   const {
@@ -41,10 +42,12 @@ export default function HistoryScreen() {
   }, [tab, shots, drySwings, angleFilter, favOnly]);
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: palette.appBg }}
-      contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 36 }}
-    >
+    <View style={{ flex: 1, backgroundColor: palette.appBg }}>
+      <KinetraScreenBackdrop variant="inner" />
+      <ScrollView
+        style={{ flex: 1, backgroundColor: "transparent" }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 36 }}
+      >
       <ActionButton
         title={`Voir le bilan Coach de la séance (${shots.length} coups)`}
         icon="chart-timeline-variant-shimmer"
@@ -259,7 +262,8 @@ export default function HistoryScreen() {
           );
         })
       )}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 

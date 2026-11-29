@@ -4,11 +4,13 @@
  * - Dark (Stealth Titanium & Cobalt): optimized for indoor bays, simulators, and low-light sessions.
  */
 export const lightColors = {
-  appBg: "#F4F6F9",
-  panelSurface: "#FFFFFF",
-  panelElevated: "#EEF2F7",
+  appBg: "#E9EFEA",
+  homeBg: "#EDF1F4",
+  headerBg: "#F4F8F5",
+  panelSurface: "rgba(255, 255, 255, 0.88)",
+  panelElevated: "rgba(241, 245, 249, 0.88)",
   panelInteractive: "#E2E8F0",
-  hairline: "#E2E8F0",
+  hairline: "rgba(15, 23, 42, 0.09)",
   hairlineStrong: "#CBD5E1",
   crossGridLine: "#DCE3ED",
 
@@ -31,11 +33,13 @@ export const lightColors = {
 } as const;
 
 export const darkColors = {
-  appBg: "#111318",
-  panelSurface: "#181C24",
-  panelElevated: "#1F2430",
+  appBg: "#0A1310",
+  homeBg: "#0B1117",
+  headerBg: "#0C1512",
+  panelSurface: "rgba(15, 22, 26, 0.84)",
+  panelElevated: "rgba(26, 35, 42, 0.86)",
   panelInteractive: "#262C3A",
-  hairline: "#272D3B",
+  hairline: "rgba(255, 255, 255, 0.11)",
   hairlineStrong: "#364054",
   crossGridLine: "#2A3142",
 
@@ -59,7 +63,7 @@ export const darkColors = {
 
 // Backwards-compatible alias for existing mobile theme consumers
 export const colors = {
-  carbonBg: darkColors.appBg,
+  carbonBg: "#111318",
   panelSurface: darkColors.panelSurface,
   panelElevated: darkColors.panelElevated,
   panelInteractive: darkColors.panelInteractive,

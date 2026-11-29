@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { KINETRA_BAG_14_CLUBS } from "../data/telemetryPresets.ts";
 import { useKinetra } from "../state/kinetra-store.tsx";
 import { ActionButton, KinetraCard, SegmentedBar } from "../components/kinetra-ui.tsx";
+import { KinetraScreenBackdrop } from "../components/screen-backdrop.tsx";
 
 export default function BagAndSensorsScreen() {
   const {
@@ -25,10 +26,12 @@ export default function BagAndSensorsScreen() {
   const { palette, spacing, radius } = resolvedTheme;
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: palette.appBg }}
-      contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: 40 }}
-    >
+    <View style={{ flex: 1, backgroundColor: palette.appBg }}>
+      <KinetraScreenBackdrop variant="inner" />
+      <ScrollView
+        style={{ flex: 1, backgroundColor: "transparent" }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: 40 }}
+      >
       {/* 1. Active Club Grid (14 Auto-ID Slots) */}
       <KinetraCard>
         <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
@@ -202,7 +205,8 @@ export default function BagAndSensorsScreen() {
           ]}
         />
       </KinetraCard>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 

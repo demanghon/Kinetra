@@ -19,6 +19,7 @@ import {
   SegmentedBar,
 } from "../../components/kinetra-ui.tsx";
 import { OnFormMarksSvg } from "../../components/onform-marks-svg.tsx";
+import { KinetraScreenBackdrop } from "../../components/screen-backdrop.tsx";
 
 export default function ShotDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -89,9 +90,10 @@ export default function ShotDetailScreen() {
   }
 
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: palette.appBg }}>
+      <KinetraScreenBackdrop variant="inner" />
       <ScrollView
-        style={{ flex: 1, backgroundColor: palette.appBg }}
+        style={{ flex: 1, backgroundColor: "transparent" }}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: 42 }}
       >
         {/* 1. Compact Video Impact Preview -> Fullscreen OnForm 2D Studio */}
@@ -616,7 +618,7 @@ export default function ShotDetailScreen() {
           </ScrollView>
         </View>
       </Modal>
-    </>
+    </View>
   );
 }
 

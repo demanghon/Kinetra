@@ -13,6 +13,7 @@ import {
   ProvenanceBadge,
   SegmentedBar,
 } from "../components/kinetra-ui.tsx";
+import { KinetraScreenBackdrop } from "../components/screen-backdrop.tsx";
 
 export default function SessionScreen() {
   const {
@@ -139,10 +140,12 @@ export default function SessionScreen() {
     : 0;
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: palette.appBg }}
-      contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 36 }}
-    >
+    <View style={{ flex: 1, backgroundColor: palette.appBg }}>
+      <KinetraScreenBackdrop variant="inner" />
+      <ScrollView
+        style={{ flex: 1, backgroundColor: "transparent" }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 36 }}
+      >
       {/* Pause Banner (Manual vs Tripod Moved) */}
       {sessionPaused ? (
         <KinetraCard accent={pauseReason === "tripod_moved" ? "signal" : "cobalt"}>
@@ -357,7 +360,8 @@ export default function SessionScreen() {
         {drySwings.length} coup{drySwings.length > 1 ? "s" : ""} d'essai isolé
         {drySwings.length > 1 ? "s" : ""} (non compté dans les stats).
       </Text>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 

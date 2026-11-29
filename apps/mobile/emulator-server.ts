@@ -309,6 +309,33 @@ export function createMobileEmulatorServer() {
       return;
     }
 
+    // Serve optimized golf tile & screen backdrop visuals
+    if (req.method === "GET" && url.pathname.startsWith("/assets/visuals/")) {
+      const fname = path.basename(url.pathname);
+      const allowed = new Set([
+        "tile-practice.jpg",
+        "tile-bag.jpg",
+        "tile-course.jpg",
+        "tile-journal.jpg",
+        "bg-horizon-dawn.jpg",
+        "bg-fairway-aerial.jpg",
+      ]);
+      const fullPath = path.join(__dirname, "assets", "visuals", fname);
+      if (!allowed.has(fname) || !fs.existsSync(fullPath)) {
+        res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("Visual asset not found");
+        return;
+      }
+      const stat = fs.statSync(fullPath);
+      res.writeHead(200, {
+        "Content-Type": "image/jpeg",
+        "Content-Length": stat.size,
+        "Cache-Control": "public, max-age=86400",
+      });
+      fs.createReadStream(fullPath).pipe(res);
+      return;
+    }
+
     if (req.method === "GET" && url.pathname === "/api/telemetry") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(
