@@ -155,6 +155,7 @@ export default function HistoryScreen() {
         </KinetraCard>
       ) : (
         filteredShots.map((shot, idx) => {
+          const isVideoOnly = shot.telemetryMode === "video_only";
           const carry = Math.round(
             ballType === "range_ball" ? shot.tourNormalizedCarryM : shot.carryDistanceM
           );
@@ -227,8 +228,12 @@ export default function HistoryScreen() {
               ) : (
                 <View style={styles.rowMetrics}>
                   <View style={styles.metricCol}>
-                    <Text style={[styles.metricVal, { color: palette.textPrimary }]}>{carry} m</Text>
-                    <Text style={[styles.metricLbl, { color: palette.textMuted }]}>Portée</Text>
+                    <Text style={[styles.metricVal, { color: isVideoOnly ? palette.textMuted : palette.textPrimary }]}>
+                      {isVideoOnly ? "—" : `${carry} m`}
+                    </Text>
+                    <Text style={[styles.metricLbl, { color: palette.textMuted }]}>
+                      {isVideoOnly ? "Vidéo" : "Portée"}
+                    </Text>
                   </View>
                   <View style={styles.metricCol}>
                     <Text style={[styles.metricVal, { color: palette.textPrimary }]}>

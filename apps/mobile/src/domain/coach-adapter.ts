@@ -16,6 +16,7 @@ export function resolveSensorTier(devices: { imu: boolean; radar: boolean }): Se
 
 export function toCoachShotInput(shot: MobileShot): CoachShotInput {
   const club = KINETRA_BAG_14_CLUBS.find((c) => c.slotId === shot.clubSlotId);
+  const isVideoOnly = shot.telemetryMode === "video_only";
   return {
     shot_id: shot.id,
     club_id: `slot-${shot.clubSlotId}`,
@@ -33,12 +34,16 @@ export function toCoachShotInput(shot: MobileShot): CoachShotInput {
     hip_to_lead_wall_cm: shot.hipToLeadWallCm,
     shaft_lean_deg: shot.shaftLeanDeg,
     lead_arm_ext_p8_deg: shot.leadArmExtP8Deg,
-    club_path_deg: shot.clubPathDeg,
-    smash_factor: shot.smashFactor,
-    backspin_rpm: shot.backspinRpm,
-    carry_m: shot.tourNormalizedCarryM,
-    lateral_m: shot.lateralDispersionM,
-    strike_location: shot.strikeLocation,
+    ...(isVideoOnly
+      ? {}
+      : {
+          club_path_deg: shot.clubPathDeg,
+          smash_factor: shot.smashFactor,
+          backspin_rpm: shot.backspinRpm,
+          carry_m: shot.tourNormalizedCarryM,
+          lateral_m: shot.lateralDispersionM,
+          strike_location: shot.strikeLocation,
+        }),
   };
 }
 

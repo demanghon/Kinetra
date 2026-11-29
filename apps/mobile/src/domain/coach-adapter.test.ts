@@ -19,6 +19,7 @@ function makeTestShot(overrides: Partial<MobileShot> = {}): MobileShot {
     cameraPlacement: "front",
     favorite: false,
     isDrySwing: false,
+    telemetryMode: "imu_live",
     earlyExtensionCm: 1.8,
     pelvicShiftCm: 4.5,
     hipToLeadWallCm: -2.2,
@@ -58,6 +59,21 @@ describe("Kinetra Mobile Domain Adapters (Option B)", () => {
       ballType: "range_ball",
     });
     assert.equal(bioCell.mode, "precise");
+
+    // Smartphone-only imported video MUST hide ball/club/IMU metrics even if IMU toggle is on
+    const videoOnlyShot = makeTestShot({ telemetryMode: "video_only" });
+    const voSpeed = formatDetailMetric(videoOnlyShot, "ballSpeed", {
+      hasImu: true,
+      hasRadar: true,
+      ballType: "tour_ball",
+    });
+    assert.equal(voSpeed.mode, "unavailable");
+    const voBio = formatDetailMetric(videoOnlyShot, "biomechPrimary", {
+      hasImu: false,
+      hasRadar: false,
+      ballType: "tour_ball",
+    });
+    assert.equal(voBio.mode, "precise");
   });
 
   it("runs real src/coach-engine V1 diagnosis and short-circuits V2 when no fault exists", () => {

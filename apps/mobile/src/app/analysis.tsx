@@ -41,16 +41,22 @@ export default function AnalysisScreen() {
     );
   }
 
-  const totalCenterPct = Math.round(
-    (shots.filter((s) => s.strikeLocation === "center").length / Math.max(1, shots.length)) * 100
-  );
+  const shotsWithBall = shots.filter((s) => s.telemetryMode !== "video_only" && s.carryDistanceM > 0);
+  const totalCenterPct = shotsWithBall.length
+    ? Math.round(
+        (shotsWithBall.filter((s) => s.strikeLocation === "center").length / shotsWithBall.length) * 100
+      )
+    : null;
   const avgTempo =
     shots.reduce((acc, s) => acc + s.tempoRatio, 0) / Math.max(1, shots.length);
-  const avgCarry = Math.round(
-    shots.reduce((acc, s) => acc + s.tourNormalizedCarryM, 0) / Math.max(1, shots.length)
-  );
-  const avgDispersion =
-    shots.reduce((acc, s) => acc + Math.abs(s.lateralDispersionM), 0) / Math.max(1, shots.length);
+  const avgCarry = shotsWithBall.length
+    ? Math.round(
+        shotsWithBall.reduce((acc, s) => acc + s.carryDistanceM, 0) / shotsWithBall.length
+      )
+    : null;
+  const avgDispersion = shotsWithBall.length
+    ? shotsWithBall.reduce((acc, s) => acc + Math.abs(s.lateralDispersionM), 0) / shotsWithBall.length
+    : null;
   const dryCnt = summary.ignored_dry_swings;
 
   return (
@@ -103,10 +109,10 @@ export default function AnalysisScreen() {
       <View style={styles.gridWrap}>
         <MetricTile
           label="Frappes centrées"
-          value={`${totalCenterPct}`}
-          unit="%"
+          value={totalCenterPct !== null ? `${totalCenterPct}` : "—"}
+          unit={totalCenterPct !== null ? "%" : ""}
           sub="Cible > 65 %"
-          mode="estimated"
+          mode={totalCenterPct !== null ? "estimated" : "unavailable"}
         />
         <MetricTile
           label="Tempo moyen"
@@ -116,17 +122,17 @@ export default function AnalysisScreen() {
         />
         <MetricTile
           label="Portée moy."
-          value={`${avgCarry}`}
-          unit="m"
-          sub="Tous clubs"
-          mode={devices.radar ? "precise" : "estimated"}
+          value={avgCarry !== null ? `${avgCarry}` : "—"}
+          unit={avgCarry !== null ? "m" : ""}
+          sub="Coups mesurés"
+          mode={avgCarry !== null ? "precise" : "unavailable"}
         />
         <MetricTile
           label="Dispersion moy."
-          value={`±${avgDispersion.toFixed(1)}`}
-          unit="m"
+          value={avgDispersion !== null ? `±${avgDispersion.toFixed(1)}` : "—"}
+          unit={avgDispersion !== null ? "m" : ""}
           sub="Écart latéral"
-          mode={devices.radar ? "precise" : "estimated"}
+          mode={avgDispersion !== null ? "precise" : "unavailable"}
         />
       </View>
 

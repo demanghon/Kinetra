@@ -67,11 +67,15 @@ export default function ShotDetailScreen() {
   }
 
   const isFace = shot.cameraAngle === "face_on";
+  const isVideoOnly = shot.telemetryMode === "video_only";
+  const isSimVerified = shot.telemetryMode === "simulator_verified";
+  const hasBallTelemetry = !isVideoOnly && (isSimVerified || devices.imu || devices.radar);
+  const demoVideoKey = shot.videoKey ?? (isFace ? "face_on" : "dtl");
   const shotIndex = shots.findIndex((s) => s.id === shot.id);
   const displayNum = shotIndex >= 0 ? shots.length - shotIndex : 1;
-  const realMp = shot.realMediaPipe ?? (shot.localVideoUri ? null : realAiVideos[isFace ? "face_on" : "dtl"] ?? null);
+  const realMp = shot.realMediaPipe ?? (shot.localVideoUri ? null : realAiVideos[demoVideoKey] ?? null);
   const posterUrl = !shot.localVideoUri && companionUrl
-    ? `${companionUrl.replace(/\/$/, "")}/api/poster/${isFace ? "face_on" : "dtl"}`
+    ? `${companionUrl.replace(/\/$/, "")}/api/poster/${demoVideoKey}`
     : null;
   const displayCarry = Math.round(
     ballType === "range_ball" ? shot.tourNormalizedCarryM : shot.carryDistanceM
@@ -317,6 +321,23 @@ export default function ShotDetailScreen() {
         </KinetraCard>
 
         {/* 3. Customizable 24 Metrics Across All 4 Groups (Persisted in AsyncStorage) */}
+        {isVideoOnly ? (
+          <View
+            style={{
+              backgroundColor: palette.cobaltSurface,
+              borderColor: palette.cobaltPrimary,
+              borderWidth: 1,
+              borderRadius: radius.md,
+              padding: 12,
+            }}
+          >
+            <Text style={{ color: palette.cobaltPrimary, fontSize: 12, fontWeight: "700", lineHeight: 17 }}>
+              Mode Vidéo seule (Smartphone) : seules les mesures biomécaniques MediaPipe et le tempo
+              sont réels. La portée, la vitesse de balle et le spin nécessitent le capteur club ou un radar.
+            </Text>
+          </View>
+        ) : null}
+
         <View style={styles.rowBetween}>
           <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
             Métriques ({detailMetrics.length}/{ALL_DETAIL_METRIC_IDS.length})
@@ -360,36 +381,52 @@ export default function ShotDetailScreen() {
                   <View style={styles.rowBetween}>
                     <View>
                       <Text style={[styles.groupTitle, { color: palette.textSecondary }]}>
-                        {ballType === "range_ball" ? "PORTÉE ÉQUIV. PARCOURS" : "PORTÉE MESURÉE"}
+                        {isSimVerified
+                          ? "PORTÉE SIMULATEUR (RÉELLE)"
+                          : ballType === "range_ball"
+                            ? "PORTÉE ÉQUIV. PARCOURS"
+                            : "PORTÉE MESURÉE"}
                       </Text>
                       <View style={styles.rowBaseline}>
-                        <Text style={[styles.heroCarry, { color: palette.textPrimary }]}>
-                          {devices.imu || devices.radar ? displayCarry : "—"}
+                        <Text style={[styles.heroCarry, { color: hasBallTelemetry ? palette.textPrimary : palette.textMuted }]}>
+                          {hasBallTelemetry ? displayCarry : "—"}
                         </Text>
-                        <Text style={[styles.heroUnit, { color: palette.textSecondary }]}>m</Text>
+                        {hasBallTelemetry ? (
+                          <Text style={[styles.heroUnit, { color: palette.textSecondary }]}>m</Text>
+                        ) : null}
                       </View>
                       <View style={[styles.rowStart, { marginTop: 4 }]}>
                         <ProvenanceBadge
-                          mode={devices.radar ? "precise" : devices.imu ? "estimated" : "unavailable"}
+                          mode={
+                            isVideoOnly
+                              ? "unavailable"
+                              : isSimVerified || devices.radar
+                                ? "precise"
+                                : devices.imu
+                                  ? "estimated"
+                                  : "unavailable"
+                          }
                         />
                         <Text style={[styles.chainText, { color: palette.textSecondary, flex: 0 }]}>
-                          {shot.shotShape}
+                          {hasBallTelemetry ? shot.shotShape : "Vidéo seule · Capteur requis"}
                         </Text>
                       </View>
                     </View>
-                    <Svg width={108} height={74} viewBox="0 0 116 82">
-                      <Line x1={6} y1={70} x2={110} y2={70} stroke={palette.hairlineStrong} strokeWidth={1.5} />
-                      <Path
-                        d="M10 70 Q 58 8 102 70"
-                        stroke={palette.cobaltPrimary}
-                        strokeWidth={3}
-                        fill={palette.cobaltSurface}
-                      />
-                      <Circle cx={102} cy={70} r={4.5} fill="#FF5A1F" stroke="#FFFFFF" strokeWidth={1.5} />
-                      <SvgText x={58} y={18} textAnchor="middle" fill={palette.textSecondary} fontSize={10} fontWeight="700">
-                        {`Apex ${Math.round(shot.apexHeightM)}m`}
-                      </SvgText>
-                    </Svg>
+                    {hasBallTelemetry ? (
+                      <Svg width={108} height={74} viewBox="0 0 116 82">
+                        <Line x1={6} y1={70} x2={110} y2={70} stroke={palette.hairlineStrong} strokeWidth={1.5} />
+                        <Path
+                          d="M10 70 Q 58 8 102 70"
+                          stroke={palette.cobaltPrimary}
+                          strokeWidth={3}
+                          fill={palette.cobaltSurface}
+                        />
+                        <Circle cx={102} cy={70} r={4.5} fill="#FF5A1F" stroke="#FFFFFF" strokeWidth={1.5} />
+                        <SvgText x={58} y={18} textAnchor="middle" fill={palette.textSecondary} fontSize={10} fontWeight="700">
+                          {`Apex ${Math.round(shot.apexHeightM)}m`}
+                        </SvgText>
+                      </Svg>
+                    ) : null}
                   </View>
                 </KinetraCard>
               ) : null}
@@ -400,13 +437,13 @@ export default function ShotDetailScreen() {
                     <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
                       Zone d'impact face de club
                     </Text>
-                    <Text style={[styles.customizeText, { color: palette.cobaltPrimary }]}>
-                      {devices.imu
+                    <Text style={[styles.customizeText, { color: !isVideoOnly && devices.imu ? palette.cobaltPrimary : palette.textMuted }]}>
+                      {!isVideoOnly && devices.imu
                         ? `${shot.strikeLocation === "center" ? "Centre" : shot.strikeLocation === "toe" ? "Pointe" : "Talon"} (${shot.strikeOffsetMm >= 0 ? "+" : ""}${shot.strikeOffsetMm} mm)`
-                        : "Capteur requis"}
+                        : "Vidéo seule · Capteur requis"}
                     </Text>
                   </View>
-                  <Svg viewBox="0 0 320 64" width="100%" height={64} opacity={devices.imu ? 1 : 0.4}>
+                  <Svg viewBox="0 0 320 64" width="100%" height={64} opacity={!isVideoOnly && devices.imu ? 1 : 0.35}>
                     <Rect
                       x={64}
                       y={6}
@@ -429,7 +466,7 @@ export default function ShotDetailScreen() {
                       strokeWidth={1.5}
                       strokeDasharray="3 3"
                     />
-                    {devices.imu ? (
+                    {!isVideoOnly && devices.imu ? (
                       <Circle
                         cx={Math.max(82, Math.min(238, 160 + shot.strikeOffsetMm * 4.2))}
                         cy={Math.max(14, Math.min(50, 32 - shot.strikeVerticalMm * 2.2))}

@@ -51,11 +51,16 @@ export interface RealMediaPipeVideoData {
   };
 }
 
+export type TelemetryMode = "video_only" | "simulator_verified" | "imu_live" | "radar_live";
+export type DemoVideoKey = "dtl" | "face_on" | "face_on_ref";
+
 export interface MobileShot extends ShotTelemetry {
   cameraAngle: CameraAngle;
   cameraPlacement: CameraPlacement;
   favorite: boolean;
   isDrySwing: boolean;
+  telemetryMode: TelemetryMode;
+  videoKey?: DemoVideoKey;
   localVideoUri?: string;
   videoWidth?: number;
   videoHeight?: number;
@@ -155,13 +160,17 @@ export function formatDetailMetric(
   id: string,
   opts: { hasImu: boolean; hasRadar: boolean; ballType: "range_ball" | "tour_ball" }
 ): FormattedMetricCell {
-  const { hasImu, hasRadar, ballType } = opts;
+  const { ballType } = opts;
+  const isVideoOnly = shot.telemetryMode === "video_only";
+  const isSimVerified = shot.telemetryMode === "simulator_verified";
+  const hasImu = !isVideoOnly && (isSimVerified || opts.hasImu);
+  const hasRadar = !isVideoOnly && (isSimVerified || opts.hasRadar);
   const displayCarry = ballType === "range_ball" ? shot.tourNormalizedCarryM : shot.carryDistanceM;
   const balMode = hasRadar ? "precise" : hasImu ? "estimated" : "unavailable";
   const imuOrRadar = hasRadar ? "precise" : hasImu ? "estimated" : "unavailable";
   const imuPrecise = hasImu || hasRadar ? "precise" : "unavailable";
-  const imuOnlyEst = hasImu ? "estimated" : "unavailable";
-  const imuOnlyPrec = hasImu ? "precise" : "unavailable";
+  const imuOnlyEst = !isVideoOnly && opts.hasImu ? "estimated" : "unavailable";
+  const imuOnlyPrec = !isVideoOnly && opts.hasImu ? "precise" : "unavailable";
   const isFace = shot.cameraAngle === "face_on";
 
   switch (id) {
@@ -199,7 +208,7 @@ export function formatDetailMetric(
         value: `${shot.launchAngleDeg.toFixed(1)}°`,
         unit: "",
         sub: "Fenêtre DTL / Radar",
-        mode: hasRadar ? "precise" : "estimated",
+        mode: balMode,
       };
     case "backspin":
       return {

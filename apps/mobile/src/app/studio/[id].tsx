@@ -40,12 +40,13 @@ export default function StudioFullscreenScreen() {
 
   const shot = useMemo(() => shots.find((s) => s.id === id) ?? shots[0], [shots, id]);
   const isFace = shot?.cameraAngle === "face_on";
+  const demoVideoKey = shot?.videoKey ?? (isFace ? "face_on" : "dtl");
 
   const realMp = useMemo(() => {
     if (shot?.realMediaPipe) return shot.realMediaPipe;
     if (shot?.localVideoUri) return null;
-    return realAiVideos[isFace ? "face_on" : "dtl"] ?? null;
-  }, [shot, realAiVideos, isFace]);
+    return realAiVideos[demoVideoKey] ?? realAiVideos[isFace ? "face_on" : "dtl"] ?? null;
+  }, [shot, realAiVideos, demoVideoKey, isFace]);
 
   const swingPhases = useMemo(() => {
     const p = realMp?.phases_s;
@@ -94,7 +95,7 @@ export default function StudioFullscreenScreen() {
     if (shot?.localVideoUri) return shot.localVideoUri;
     if (Platform.OS === "web") {
       const base = companionUrl.replace(/\/$/, "");
-      return `${base}/api/video/${isFace ? "face_on" : "dtl"}`;
+      return `${base}/api/video/${demoVideoKey}`;
     }
     return null;
   });
@@ -121,7 +122,7 @@ export default function StudioFullscreenScreen() {
     }
 
     const base = companionUrl.replace(/\/$/, "");
-    const remoteUrl = `${base}/api/video/${isFace ? "face_on" : "dtl"}`;
+    const remoteUrl = `${base}/api/video/${demoVideoKey}`;
 
     if (Platform.OS === "web") {
       setResolvedSource(remoteUrl);
@@ -132,7 +133,7 @@ export default function StudioFullscreenScreen() {
 
     (async () => {
       try {
-        const cacheName = `kinetra-fast-${isFace ? "face_on" : "dtl"}-v2.mp4`;
+        const cacheName = `kinetra-fast-${demoVideoKey}-v2.mp4`;
         const cachedFile = new File(Paths.cache, cacheName);
         if (cachedFile.exists && cachedFile.size > 50_000) {
           if (!cancelled) {
@@ -162,7 +163,7 @@ export default function StudioFullscreenScreen() {
     return () => {
       cancelled = true;
     };
-  }, [shot?.localVideoUri, companionUrl, isFace]);
+  }, [shot?.localVideoUri, companionUrl, demoVideoKey]);
 
   useEffect(() => {
     didInitialSeekRef.current = false;
