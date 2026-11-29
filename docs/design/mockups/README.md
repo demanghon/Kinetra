@@ -10,9 +10,17 @@ Ce dossier conserve l'historique visuel de la direction artistique mobile Kinetr
 - **Thème sombre (Intérieur / Soirée)** : *Stealth Titanium & Cobalt* (`#111318`, `#181C24`, `#2563EB` / `#38BDF8`, `#FF5A1F`)
 - **Navigation** : Hub Accueil 2×2 ultra-épuré (sans barre inférieure ni infos capteurs/club superflues) + bouton `← Retour` sur chaque vue.
 
-| Accueil (Clair) | Séance Live (Clair) | Séance Live (Sombre) | Calibrage AR Plein Écran |
+| Accueil (Clair) | Calibrage AR Plein Écran | Enregistrement OLED (Arrière / DTL) | Enregistrement HUD (Frontale / Face-On) |
 | :---: | :---: | :---: | :---: |
-| ![Accueil Clair](./03-live-home-light.png) | ![Séance Clair](./03-live-session-light.png) | ![Séance Sombre](./03-live-session-dark.png) | ![Calibrage AR](./03-live-ar-calibration.png) |
+| ![Accueil Clair](./03-live-home-light.png) | ![Calibrage AR](./03-live-ar-calibration.png) | ![Enregistrement OLED](./04-live-blackout-dtl.png) | ![Enregistrement HUD](./04-live-hud-faceon.png) |
+
+| HUD Coup d'essai (Non compté) | Pause Intelligente & Toggle Écran | Historique Simple (2 Métriques) | Historique — Onglet Essais |
+| :---: | :---: | :---: | :---: |
+| ![HUD Essai](./04-live-hud-dry-swing.png) | ![Pause Intelligente](./04-live-pause-smart.png) | ![Historique Coups](./04-history-shots.png) | ![Historique Essais](./04-history-dry-tab.png) |
+
+| Fiche Coup (Scroll Métriques) | Lecteur Vidéo Plein Écran | Séance Live (Sombre) |
+| :---: | :---: | :---: |
+| ![Fiche Coup](./04-shot-detail-scroll.png) | ![Vidéo Plein Écran](./04-shot-fullscreen-video.png) | ![Séance Sombre](./03-live-session-dark.png) |
 
 ---
 

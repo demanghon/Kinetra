@@ -644,13 +644,15 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       padding: 10px 14px;
       border-radius: 14px;
       background: var(--accent-soft);
       border: 1px solid var(--accent-border);
       color: var(--accent);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
+      flex-shrink: 0;
     }
     .app-shell.dark .live-status-pill { color: var(--ice); }
     .live-status-pill.dry { background: var(--ice-soft); border-color: var(--ice); color: var(--ice); }
@@ -723,6 +725,9 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
+    }
+    .cross-cell:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
     }
     .app-shell.dark .cross-cell { background: #161A22; }
     .cross-head {
@@ -1079,6 +1084,381 @@
       align-items: center;
       justify-content: center;
     }
+
+    /* =====================================================================
+       POST-CALIBRATION SCREENS: OLED BLACKOUT, HUD LIVE, HISTORY, FULLSCREEN
+       ===================================================================== */
+    .oled-blackout {
+      position: absolute;
+      inset: 0;
+      z-index: 48;
+      background: #000000;
+      color: #E2E8F0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(22px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom));
+      user-select: none;
+    }
+    .oled-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      opacity: 0.52;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .oled-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #38BDF8;
+      margin-right: 6px;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+    }
+    .oled-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+    .oled-counter {
+      font-family: var(--mono);
+      font-size: 74px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -3px;
+      color: rgba(248, 250, 252, 0.24);
+    }
+    .oled-counter-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(148, 163, 184, 0.55);
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .oled-event-line {
+      min-height: 22px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: rgba(56, 189, 248, 0.72);
+      margin-top: 6px;
+    }
+    .oled-event-line.signal { color: rgba(255, 122, 69, 0.85); }
+    .oled-cues {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 4px;
+      opacity: 0.48;
+    }
+    .oled-cue-tag {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #94A3B8;
+    }
+    .oled-wake-btn {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(248, 250, 252, 0.78);
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .oled-wake-btn:active { background: rgba(255, 255, 255, 0.12); }
+
+    .seg-control {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-btn {
+      min-height: 36px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-2);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      color: var(--on-accent);
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.22);
+    }
+
+    .pause-banner {
+      background: var(--bg-card);
+      border: 1.5px solid var(--accent-border);
+      border-radius: 20px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: var(--shadow-card);
+      flex-shrink: 0;
+    }
+    .hud-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px 0;
+      flex-shrink: 0;
+    }
+    .hud-toolbar::-webkit-scrollbar { display: none; }
+    .hud-chip-btn {
+      flex: 0 0 auto;
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      box-shadow: var(--shadow-card);
+    }
+    .hud-chip-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .app-shell.dark .hud-chip-btn.active { color: var(--ice); border-color: var(--ice); }
+    .hud-chip-btn.ice-active {
+      background: var(--ice-soft);
+      border-color: var(--ice);
+      color: var(--ice);
+    }
+
+    .dry-hud-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--ice);
+      border-radius: 20px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Simple Shot History List (No dense table!) */
+    .tabs-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 3px;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .tab-2-btn {
+      min-height: 40px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--text-2);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-2-btn.active {
+      background: var(--bg-card);
+      color: var(--text);
+      box-shadow: var(--shadow-card);
+    }
+    .shot-row-card {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      font-family: var(--font);
+      box-shadow: var(--shadow-card);
+      transition: transform 110ms ease, border-color 140ms ease;
+    }
+    .shot-row-card:active { transform: scale(0.99); }
+    .shot-row-card.dry-row { border-left: 3.5px solid var(--ice); cursor: default; }
+    .angle-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .app-shell.dark .angle-badge { color: var(--ice); }
+    .angle-badge.fo {
+      background: var(--signal-soft);
+      color: var(--signal-text);
+    }
+    .shot-row-metrics {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .shot-metric-col {
+      text-align: right;
+      min-width: 54px;
+    }
+    .shot-metric-val {
+      font-family: var(--mono);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .shot-metric-lbl {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+    .star-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-3);
+      font-size: 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .star-btn.fav {
+      background: var(--signal-soft);
+      border-color: var(--signal);
+      color: var(--signal);
+    }
+
+    /* Shot Detail Scrollable Thumbnail + Fullscreen Video Overlay */
+    .impact-thumb-box {
+      position: relative;
+      width: 100%;
+      height: 154px;
+      border-radius: 15px;
+      background: linear-gradient(180deg, #101624 0%, #172033 100%);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .impact-thumb-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: linear-gradient(180deg, rgba(8,12,20,0.35) 0%, rgba(8,12,20,0.12) 50%, rgba(8,12,20,0.72) 100%);
+    }
+    .fullscreen-video-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 55;
+      background: #090C12;
+      color: #F8FAFC;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+    }
+    .fs-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 12px 0;
+      border-radius: 20px;
+      background: radial-gradient(circle at 50% 35%, #19243A 0%, #0D121D 78%);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      position: relative;
+      overflow: hidden;
+    }
+    .fs-impact-tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #E0F2FE;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .fs-impact-tag.at-impact {
+      background: rgba(255, 90, 31, 0.24);
+      border-color: #FF5A1F;
+      color: #FFEDD5;
+    }
+    .fs-controls {
+      background: rgba(24, 28, 36, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 18px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .metric-pick-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 13px;
+      border-radius: 13px;
+      background: var(--bg-soft);
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      color: var(--text);
+      font-family: var(--font);
+      width: 100%;
+      text-align: left;
+    }
+    .metric-pick-row.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
   </style>
 </head>
 <body>
@@ -1089,6 +1469,8 @@
       <strong style="color:#F8FAFC;">Simulateur PC</strong>
       <button class="sim-pill primary" onclick="triggerShot('ball_strike')">⚡ Simuler frappe</button>
       <button class="sim-pill" onclick="triggerShot('dry_swing')">💨 Coup d'essai</button>
+      <button class="sim-pill" onclick="simulateReturnToMat()">🏌 Retour sur tapis</button>
+      <button class="sim-pill" id="sim-tripod" onclick="toggleTripodMoved()">📱 Prendre en main</button>
     </div>
     <div class="sim-bar-group">
       <span>Vue :</span>
@@ -1248,89 +1630,69 @@
       </section>
 
       <!-- ============================================================== -->
-      <!-- 2. SÉANCE LIVE — DISTANCE (1) + IMPACT (2) + CROIX (4)          -->
+      <!-- 2. ENREGISTREMENT LIVE — HUD FRONTALE / PAUSE INTELLIGENTE     -->
       <!-- ============================================================== -->
       <section class="screen hidden" id="screen-live">
+        <!-- Pause intelligente (affichée au réveil OLED ou au retour Historique/Fiche) -->
+        <div class="pause-banner hidden" id="live-pause-banner"></div>
+
+        <!-- Barre d'état Live -->
         <div class="live-status-pill" id="live-status">
-          <span id="live-status-text">● Prêt · Flash LED actif</span>
-          <span id="live-angle-tag">120 FPS · DTL</span>
+          <span id="live-status-text">● Prêt à frapper</span>
+          <span id="live-angle-tag">Miroir 60 · Face-On</span>
         </div>
 
-        <!-- Distance Hero Card (Style 1) -->
-        <div class="distance-hero-card">
-          <div>
-            <div class="distance-eyebrow" id="hero-eyebrow">Portée équiv. parcours</div>
-            <div class="distance-val">
-              <span id="hero-carry">148</span><span class="distance-unit">m</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-              <span class="trust-pill trust-estimated" id="hero-trust">Estimé ±8%</span>
-              <span style="font-size:11.5px;color:var(--text-2);font-weight:600;" id="hero-shape">Draw léger</span>
-            </div>
-          </div>
-          <div id="hero-trajectory-svg"></div>
+        <!-- Contrôles rapides 1-tap (Écran Auto/Allumé/Éteint · Essais · Métriques) -->
+        <div class="hud-toolbar" id="live-hud-toolbar"></div>
+
+        <!-- Contenu principal : Dernier coup réel OU Coup d'essai (si option activée) -->
+        <div id="live-hud-main" style="display:flex;flex-direction:column;gap:12px;"></div>
+
+        <!-- Actions bas de séance (gros boutons gantés) -->
+        <div id="live-bottom-actions" style="display:flex;flex-direction:column;gap:8px;margin-top:auto;"></div>
+      </section>
+
+      <!-- ============================================================== -->
+      <!-- 2B. HISTORIQUE DES COUPS (Liste simple · 2 métriques · Essais) -->
+      <!-- ============================================================== -->
+      <section class="screen hidden" id="screen-history">
+        <div id="history-auto-resume-bar"></div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">
+          <button class="cta-btn" style="min-height:42px;font-size:13px;padding:0 14px;" onclick="resumeFromHistory()">
+            ▶ Reprendre la séance
+          </button>
+          <button class="icon-pill" style="height:42px;padding:0 13px;font-size:12px;" onclick="openMetricPicker('history')">
+            ⚙ Affichage (2)
+          </button>
         </div>
 
-        <!-- Zone d'impact Face de Club (Style 2) -->
-        <div class="impact-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <span style="font-size:12px;font-weight:800;color:var(--text);">Zone d'impact face de club</span>
-            <span style="font-size:11.5px;font-weight:700;color:var(--accent);" id="impact-label">Centre (+2 mm)</span>
-          </div>
-          <div id="impact-radar-svg"></div>
-        </div>
+        <div class="tabs-2" id="history-tabs"></div>
 
-        <!-- Grille de Métriques 2×2 en Croix Fine (Style 4) -->
-        <div class="cross-grid" id="live-cross-grid"></div>
+        <div class="hud-toolbar" id="history-filters"></div>
 
-        <!-- Bande des coups + Simuler sur mobile -->
-        <div>
-          <div class="section-label" style="margin-bottom:7px;">
-            <span>Coups de la séance (<span id="live-count-label">3</span>)</span>
-            <button class="icon-pill" style="height:28px;font-size:11px;padding:0 10px;" onclick="triggerShot('ball_strike')">⚡ Simuler frappe</button>
-          </div>
-          <div class="shot-dots" id="live-shot-dots"></div>
-        </div>
+        <div id="history-dry-actions" class="hidden"></div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;">
-          <button class="soft-btn" id="btn-live-swing" onclick="goScreen('studio', 'live')">Voir le swing</button>
-          <button class="cta-btn signal" style="min-height:48px;font-size:14px;" onclick="openShotFeelSheet()">Noter ce coup</button>
+        <div id="history-shots-list" style="display:flex;flex-direction:column;gap:9px;"></div>
+
+        <div style="font-size:11.5px;color:var(--text-3);text-align:center;padding:6px 8px 4px;line-height:1.4;">
+          Les statistiques agrégées sur un ensemble de coups disposeront d'un écran dédié.
         </div>
       </section>
 
       <!-- ============================================================== -->
-      <!-- 3. SWING (Studio vidéo P1–P10)                                 -->
+      <!-- 3. FICHE COUP (Scroll métriques + vignette -> Plein écran)     -->
       <!-- ============================================================== -->
       <section class="screen hidden" id="screen-studio">
-        <div class="card" style="padding:12px;">
-          <div class="section-label" style="margin-bottom:8px;">
-            <span id="studio-phase-label">Impact · Fer 7 · DTL</span>
-            <button class="icon-pill" id="btn-ghost" style="height:30px;font-size:11.5px;" onclick="toggleGhost()">Comparer</button>
-          </div>
+        <!-- En-tête contexte + Vignette impact scrollable -->
+        <div class="card" style="padding:13px;" id="studio-video-card"></div>
 
-          <div class="video-stage" id="studio-svg"></div>
-
-          <div style="display:flex;align-items:center;gap:10px;margin-top:10px;">
-            <button class="soft-btn" id="btn-play" style="min-height:38px;min-width:78px;font-size:12.5px;" onclick="togglePlay()">▶ Lire</button>
-            <input type="range" min="1" max="10" step="1" value="7" class="range-slider" id="studio-slider" oninput="setPhase(Number(this.value))" />
-          </div>
-
-          <div class="phase-bar" id="studio-phase-bar"></div>
-        </div>
-
-        <div class="card">
-          <div class="section-label" style="margin-bottom:6px;">
-            <span>Repère clé du swing</span>
-            <span class="trust-pill trust-precise">Précis</span>
-          </div>
-          <div id="studio-cue-text" style="font-size:14px;line-height:1.45;font-weight:600;"></div>
-          <div id="studio-feel-summary" style="margin-top:10px;font-size:12.5px;color:var(--text-2);"></div>
-          <button class="cta-btn signal" style="width:100%;min-height:46px;margin-top:12px;font-size:13.5px;" onclick="openShotFeelSheet()">Noter mon ressenti sur ce coup</button>
-        </div>
+        <!-- Toutes les métriques en scroll libre -->
+        <div id="studio-metrics-scroll" style="display:flex;flex-direction:column;gap:12px;"></div>
       </section>
 
       <!-- ============================================================== -->
-      <!-- 4. CARNET (Priorité Coach + Historique + Notes)                -->
+      <!-- 4. CARNET (Priorité Coach + Historique séances + Notes)        -->
       <!-- ============================================================== -->
       <section class="screen hidden" id="screen-journal">
         <div class="card" style="border-left:4px solid var(--signal);">
@@ -1347,7 +1709,7 @@
         <div class="card">
           <div class="section-label">
             <span>Note de la séance du jour</span>
-            <span id="journal-today-count">3 balles</span>
+            <span id="journal-today-count">4 balles</span>
           </div>
           <textarea class="field" id="today-note" placeholder="Sensations du jour, réglages, ce qui a bien marché..."></textarea>
           <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px;">
@@ -1365,6 +1727,30 @@
 
       <!-- FULL-SCREEN AUGMENTED REALITY CALIBRATION OVERLAY -->
       <div class="ar-fullscreen hidden" id="ar-fullscreen-overlay"></div>
+
+      <!-- FULL-SCREEN OLED BLACKOUT RECORDING OVERLAY (Caméra Arrière / Écran forcé éteint) -->
+      <div class="oled-blackout hidden" id="oled-blackout-overlay" ondblclick="wakeFromBlackout()"></div>
+
+      <!-- FULL-SCREEN SWING VIDEO PLAYER OVERLAY (Depuis Fiche Coup) -->
+      <div class="fullscreen-video-overlay hidden" id="fullscreen-video-overlay"></div>
+
+      <!-- SHEET 5: CHOIX DES MÉTRIQUES (HUD LIVE OU HISTORIQUE) -->
+      <div class="sheet-overlay hidden" id="sheet-metric-picker" onclick="if(event.target===this) closeSheets()">
+        <div class="sheet">
+          <div class="section-label" style="margin-bottom:0;">
+            <span style="font-size:15px;color:var(--text);font-weight:800;" id="metric-picker-title">Métriques affichées</span>
+            <button class="icon-pill" onclick="closeSheets()">Fermer</button>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-2);" id="metric-picker-sub"></div>
+          <div id="metric-picker-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <button class="cta-btn" style="min-height:46px;" onclick="closeSheets()">Valider</button>
+        </div>
+      </div>
+
+      <!-- SHEET 6: AFFICHAGE ÉCRAN & SIGNAUX POST-CLIP -->
+      <div class="sheet-overlay hidden" id="sheet-display-mode" onclick="if(event.target===this) closeSheets()">
+        <div class="sheet" id="display-mode-sheet-body"></div>
+      </div>
 
       <!-- SHEET 0: SÉLECTEUR DE CLUB (TrackMan Style) -->
       <div class="sheet-overlay hidden" id="sheet-club-picker" onclick="if(event.target===this) closeSheets()">
@@ -1468,9 +1854,19 @@
       home: "Accueil",
       setup: "Mon sac",
       live: "Séance",
-      studio: "Swing",
+      history: "Historique",
+      studio: "Fiche coup",
       journal: "Carnet",
     };
+
+    const METRIC_CATALOG = [
+      { id: "carry", label: "Portée", shortLabel: "Portée", drySupported: false },
+      { id: "tempo", label: "Tempo", shortLabel: "Tempo", drySupported: true },
+      { id: "speed", label: "Vitesse club", shortLabel: "Vitesse", drySupported: true },
+      { id: "path", label: "Chemin club", shortLabel: "Chemin", drySupported: true },
+      { id: "impact", label: "Impact face", shortLabel: "Impact", drySupported: false },
+      { id: "dispersion", label: "Dispersion", shortLabel: "Disp.", drySupported: false },
+    ];
 
     const FB_CATEGORIES = [
       "Style / Lisibilité",
@@ -1568,9 +1964,38 @@
       fullBodyInFrame: true,
 
       shots: [],
+      drySwings: [],
       selectedShotId: "",
       lastDrySwing: false,
-      dryCount: 2,
+      lastHudEvent: { type: "ball_strike", shotId: "" },
+      lastBlackoutMessage: "En attente d'une frappe avec contact balle…",
+      lastBlackoutIsSignal: false,
+
+      // Post-calibration screen & session state
+      screenDisplayMode: "auto", // auto (rear=blackout, front=HUD) | on | off
+      cueFlashEnabled: true,
+      cueBeepEnabled: true,
+      showDrySwingsInHud: false,
+      sessionPaused: false,
+      pauseReason: "none", // none | manual | browsing | tripod_moved
+      tripodMoved: false,
+      autoReturnOnMat: true,
+      recalibratingMidSession: false,
+
+      // User-selectable metrics
+      hudMetrics: ["carry", "tempo", "speed", "path"],
+      historyMetrics: ["carry", "tempo"], // Max 2 per row for mobile clarity
+      metricPickerTarget: "hud", // hud | history
+
+      // Shot history screen filters
+      historyTab: "real", // real | dry
+      historyClubFilter: "all",
+      historyAngleFilter: "all", // all | dtl | face_on
+      historyFavOnly: false,
+
+      // Fullscreen swing video player
+      fullscreenVideoOpen: false,
+      playbackSpeed: 0.5, // 1 | 0.5 | 0.25
 
       phase: 7,
       playing: false,
@@ -1644,9 +2069,17 @@
       const offsetMap = { heel: -8, center: 2, toe: 9 };
       const pathMap = { heel: -1.4, center: 1.8, toe: 0.6 };
       const dispMap = { heel: 3.4, center: -2.1, toe: 1.9 };
+      const angle = raw.cameraAngle || (idx % 2 === 1 ? "face_on" : "dtl");
+      const placement = raw.cameraPlacement || (angle === "face_on" ? "front" : "rear");
+      const mins = String(Math.max(10, 48 - idx * 2)).padStart(2, "0");
       return {
         id: raw.id || `shot-${Date.now()}-${idx}`,
         clubSlotId: raw.clubSlotId || state.activeClubSlot || 7,
+        timestamp: raw.timestamp || `09:${mins}`,
+        cameraAngle: angle,
+        cameraPlacement: placement,
+        favorite: Boolean(raw.favorite),
+        isDrySwing: Boolean(raw.isDrySwing),
         carryM: raw.tourNormalizedCarryM ?? raw.carryDistanceM ?? 148,
         rangeCarryM: raw.carryDistanceM ?? 137,
         apexM: Math.round(24 + (idx % 3) * 2),
@@ -1673,26 +2106,62 @@
         if (savedPrefs.cameraPlacement) state.cameraPlacement = savedPrefs.cameraPlacement;
         if (savedPrefs.cameraLens) state.cameraLens = savedPrefs.cameraLens;
         if (typeof savedPrefs.darkMode === "boolean") state.darkMode = savedPrefs.darkMode;
+        if (savedPrefs.screenDisplayMode) state.screenDisplayMode = savedPrefs.screenDisplayMode;
+        if (typeof savedPrefs.cueFlashEnabled === "boolean") state.cueFlashEnabled = savedPrefs.cueFlashEnabled;
+        if (typeof savedPrefs.cueBeepEnabled === "boolean") state.cueBeepEnabled = savedPrefs.cueBeepEnabled;
+        if (typeof savedPrefs.showDrySwingsInHud === "boolean") state.showDrySwingsInHud = savedPrefs.showDrySwingsInHud;
+        if (Array.isArray(savedPrefs.hudMetrics) && savedPrefs.hudMetrics.length >= 2) state.hudMetrics = savedPrefs.hudMetrics;
+        if (Array.isArray(savedPrefs.historyMetrics) && savedPrefs.historyMetrics.length >= 1) state.historyMetrics = savedPrefs.historyMetrics.slice(0, 2);
       }
 
       try {
         const res = await fetch("/api/telemetry");
         if (!res.ok) throw new Error();
         const data = await res.json();
-        state.shots = data.shots.map((s, i) => makeShot(s, i));
+        state.shots = data.shots.map((s, i) => makeShot({
+          ...s,
+          cameraAngle: i % 2 === 1 ? "face_on" : "dtl",
+          cameraPlacement: i % 2 === 1 ? "front" : "rear",
+          favorite: i === 0,
+        }, i));
       } catch {
         state.shots = [
-          makeShot({ id: "s1", clubSlotId: 7, carryDistanceM: 137, tourNormalizedCarryM: 148, clubSpeedMph: 84.0, tempoRatio: 3.0, strikeLocation: "center", shotShape: "Draw léger" }, 0),
-          makeShot({ id: "s2", clubSlotId: 7, carryDistanceM: 132, tourNormalizedCarryM: 142, clubSpeedMph: 82.8, tempoRatio: 2.9, strikeLocation: "toe", shotShape: "Fade léger" }, 1),
-          makeShot({ id: "s3", clubSlotId: 7, carryDistanceM: 140, tourNormalizedCarryM: 151, clubSpeedMph: 85.1, tempoRatio: 3.1, strikeLocation: "heel", shotShape: "Droit" }, 2),
+          makeShot({ id: "s1", clubSlotId: 7, carryDistanceM: 137, tourNormalizedCarryM: 148, clubSpeedMph: 84.0, tempoRatio: 3.0, strikeLocation: "center", shotShape: "Draw léger", cameraAngle: "dtl", cameraPlacement: "rear", favorite: true }, 0),
+          makeShot({ id: "s2", clubSlotId: 7, carryDistanceM: 132, tourNormalizedCarryM: 142, clubSpeedMph: 82.8, tempoRatio: 2.9, strikeLocation: "toe", shotShape: "Fade léger", cameraAngle: "face_on", cameraPlacement: "front" }, 1),
+          makeShot({ id: "s3", clubSlotId: 1, carryDistanceM: 214, tourNormalizedCarryM: 229, clubSpeedMph: 101.4, tempoRatio: 3.1, strikeLocation: "center", shotShape: "Droit", cameraAngle: "dtl", cameraPlacement: "rear" }, 2),
+          makeShot({ id: "s4", clubSlotId: 7, carryDistanceM: 140, tourNormalizedCarryM: 151, clubSpeedMph: 85.1, tempoRatio: 3.1, strikeLocation: "heel", shotShape: "Draw léger", cameraAngle: "face_on", cameraPlacement: "front" }, 3),
         ];
       }
+      state.drySwings = [
+        makeShot({ id: "dry-1", clubSlotId: 7, clubSpeedMph: 80.5, tempoRatio: 3.2, clubPathDeg: 1.1, cameraAngle: "face_on", cameraPlacement: "front", timestamp: "09:47", isDrySwing: true }, 10),
+        makeShot({ id: "dry-2", clubSlotId: 7, clubSpeedMph: 78.9, tempoRatio: 2.8, clubPathDeg: -0.6, cameraAngle: "dtl", cameraPlacement: "rear", timestamp: "09:43", isDrySwing: true }, 11),
+      ];
       state.selectedShotId = state.shots[0].id;
+      state.lastHudEvent = { type: "ball_strike", shotId: state.shots[0].id };
 
       const params = new URLSearchParams(window.location.search);
       if (params.get("emptyClub") === "1") state.activeClubSlot = null;
       if (["rear", "front", "none"].includes(params.get("cam"))) state.cameraPlacement = params.get("cam");
+      if (["dtl", "face_on", "oblique_invalid"].includes(params.get("angle"))) state.detectedAngle = params.get("angle");
       if (["0.5x", "1x"].includes(params.get("lens"))) state.cameraLens = params.get("lens");
+      if (["auto", "on", "off"].includes(params.get("display"))) state.screenDisplayMode = params.get("display");
+      if (params.get("dry") === "1") state.showDrySwingsInHud = true;
+      if (params.get("dryEvent") === "1") {
+        state.showDrySwingsInHud = true;
+        state.lastDrySwing = true;
+        state.lastHudEvent = { type: "dry_swing", shotId: state.drySwings[0].id };
+      }
+      if (params.get("paused") === "1") {
+        state.sessionPaused = true;
+        state.pauseReason = "manual";
+      }
+      if (params.get("tripodMoved") === "1") {
+        state.tripodMoved = true;
+        state.sessionPaused = true;
+        state.pauseReason = "tripod_moved";
+      }
+      if (params.get("histTab") === "dry") state.historyTab = "dry";
+      if (params.get("fullscreen") === "1") state.fullscreenVideoOpen = true;
       if (params.get("dist")) state.estimatedDistanceM = Number(params.get("dist")) || 2.8;
       if (params.get("dark") === "1") state.darkMode = true;
       if (params.get("light") === "1") state.darkMode = false;
@@ -1704,7 +2173,7 @@
         state.arCalibOpen = true;
       }
       if (startTab && SCREEN_NAMES[startTab]) {
-        goScreen(startTab, "home", params.get("ar") === "1");
+        goScreen(startTab, startTab === "studio" ? "history" : "home", params.get("ar") === "1");
       } else {
         goScreen("home", "home", params.get("ar") === "1");
       }
@@ -1734,6 +2203,12 @@
         cameraPlacement: state.cameraPlacement,
         cameraLens: state.cameraLens,
         darkMode: state.darkMode,
+        screenDisplayMode: state.screenDisplayMode,
+        cueFlashEnabled: state.cueFlashEnabled,
+        cueBeepEnabled: state.cueBeepEnabled,
+        showDrySwingsInHud: state.showDrySwingsInHud,
+        hudMetrics: state.hudMetrics,
+        historyMetrics: state.historyMetrics,
       });
     }
 
@@ -1758,36 +2233,263 @@
       }
     }
 
-    /* ============ Navigation (Zero Bottom Bar — Back Button Flow) ============ */
+    /* ============ Screen Display Policy (Rear = OLED Off, Front = HUD On, Overridable) ============ */
+    function isDefaultBlackout() {
+      return state.cameraPlacement === "rear";
+    }
+
+    function isRecordingBlackout() {
+      if (state.screenDisplayMode === "off") return true;
+      if (state.screenDisplayMode === "on") return false;
+      return isDefaultBlackout();
+    }
+
+    function getDisplayModeShortLabel() {
+      if (state.screenDisplayMode === "on") return "Forcé allumé";
+      if (state.screenDisplayMode === "off") return "Forcé éteint";
+      return isDefaultBlackout() ? "Auto (Éteint)" : "Auto (Affiché)";
+    }
+
+    function setScreenDisplayMode(mode) {
+      state.screenDisplayMode = mode;
+      persistSetupPrefs();
+      render();
+      if (document.getElementById("sheet-display-mode") && !document.getElementById("sheet-display-mode").classList.contains("hidden")) {
+        renderDisplayModeSheet();
+      }
+      const labels = {
+        auto: isDefaultBlackout() ? "Mode Auto → Écran noir (Arrière)" : "Mode Auto → HUD affiché (Frontale)",
+        on: "Écran forcé allumé pendant la capture",
+        off: "Écran forcé noir OLED pendant la capture",
+      };
+      showToast(labels[mode]);
+    }
+
+    function toggleCue(kind) {
+      if (kind === "flash") state.cueFlashEnabled = !state.cueFlashEnabled;
+      if (kind === "beep") state.cueBeepEnabled = !state.cueBeepEnabled;
+      persistSetupPrefs();
+      render();
+      if (!document.getElementById("sheet-display-mode").classList.contains("hidden")) {
+        renderDisplayModeSheet();
+      }
+    }
+
+    function toggleShowDryInHud() {
+      state.showDrySwingsInHud = !state.showDrySwingsInHud;
+      persistSetupPrefs();
+      if (!state.showDrySwingsInHud && state.lastHudEvent.type === "dry_swing") {
+        state.lastHudEvent = { type: "ball_strike", shotId: state.shots[0] ? state.shots[0].id : "" };
+      }
+      render();
+      showToast(state.showDrySwingsInHud
+        ? "Coups d'essai affichés sur le HUD (non comptés)"
+        : "Coups d'essai masqués sur le HUD");
+    }
+
+    function wakeFromBlackout() {
+      state.sessionPaused = true;
+      state.pauseReason = "manual";
+      render();
+      showToast("Capture en pause manuelle");
+    }
+
+    function pauseRecording() {
+      state.sessionPaused = true;
+      state.pauseReason = "manual";
+      render();
+      showToast("Pause manuelle activée (ne reprendra pas seule)");
+    }
+
+    function resumeRecording() {
+      state.sessionPaused = false;
+      state.pauseReason = "none";
+      state.tripodMoved = false;
+      const simBtn = document.getElementById("sim-tripod");
+      if (simBtn) {
+        simBtn.classList.remove("warn");
+        simBtn.textContent = "📱 Prendre en main";
+      }
+      render();
+      showToast(isRecordingBlackout()
+        ? "Capture reprise · Écran noir OLED actif"
+        : "Capture reprise · HUD Live actif");
+    }
+
+    function resumeFromHistory() {
+      if (state.tripodMoved) {
+        state.sessionPaused = true;
+        state.pauseReason = "tripod_moved";
+        goScreen("live", "home");
+        showToast("Trépied déplacé : vérifiez le cadrage avant de reprendre");
+        return;
+      }
+      state.sessionPaused = false;
+      state.pauseReason = "none";
+      goScreen("live", "home");
+      showToast(isRecordingBlackout()
+        ? "Capture reprise · Écran noir OLED actif"
+        : "Capture reprise · HUD Live actif");
+    }
+
+    function toggleTripodMoved() {
+      state.tripodMoved = !state.tripodMoved;
+      const simBtn = document.getElementById("sim-tripod");
+      if (simBtn) {
+        simBtn.classList.toggle("warn", state.tripodMoved);
+        simBtn.textContent = state.tripodMoved ? "📍 Reposer sur trépied" : "📱 Prendre en main";
+      }
+      if (state.tripodMoved && (state.screen === "live" || state.screen === "history" || state.screen === "studio")) {
+        state.sessionPaused = true;
+        state.pauseReason = "tripod_moved";
+        showToast("📱 Téléphone pris en main · Pause intelligente (zéro faux swing)");
+      } else {
+        if (state.pauseReason === "tripod_moved" && state.screen === "live") {
+          showToast("📍 Téléphone reposé sur trépied · Prêt à reprendre");
+        } else {
+          showToast("📍 Téléphone fixe sur trépied");
+        }
+      }
+      render();
+    }
+
+    function toggleAutoReturnOnMat() {
+      state.autoReturnOnMat = !state.autoReturnOnMat;
+      render();
+      showToast(state.autoReturnOnMat
+        ? "Retour auto en Séance activé si trépied fixe"
+        : "Retour auto désactivé (manuel uniquement)");
+    }
+
+    function canAutoReturnToSession() {
+      return (
+        state.autoReturnOnMat &&
+        !state.tripodMoved &&
+        state.pauseReason !== "manual" &&
+        !state.fullscreenVideoOpen &&
+        (state.screen === "history" || state.screen === "studio")
+      );
+    }
+
+    function simulateReturnToMat() {
+      if (state.arCalibOpen) {
+        simulateGolferOnMat();
+        return;
+      }
+      if (state.screen === "history" || state.screen === "studio") {
+        if (state.fullscreenVideoOpen) {
+          showToast("Lecture vidéo en cours — auto-retour bloqué");
+          return;
+        }
+        if (state.tripodMoved) {
+          showToast("📱 Téléphone en main — reposez-le sur le trépied pour reprendre");
+          return;
+        }
+        if (state.pauseReason === "manual") {
+          showToast("⏸ Pause manuelle active — cliquez Reprendre pour réarmer");
+          return;
+        }
+        if (!state.autoReturnOnMat) {
+          showToast("Auto-retour désactivé — revenez sur Séance pour reprendre");
+          return;
+        }
+        state.sessionPaused = false;
+        state.pauseReason = "none";
+        goScreen("live", "home");
+        triggerPostClipCue(true, 880);
+        showToast("🏌 Retour sur tapis détecté — Séance réarmée automatiquement !");
+        return;
+      }
+      if (state.screen === "live" && state.sessionPaused) {
+        if (state.pauseReason === "manual") {
+          showToast("⏸ Pause manuelle respectée — cliquez ▶ Reprendre");
+        } else if (state.tripodMoved) {
+          showToast("📱 Reposez le téléphone sur le trépied ou recalibrez");
+        } else {
+          resumeRecording();
+        }
+        return;
+      }
+      showToast("● Déjà en détection automatique sur le tapis");
+    }
+
+    function openMidSessionAngleSwitch() {
+      state.sessionPaused = true;
+      state.pauseReason = "browsing";
+      state.recalibratingMidSession = true;
+      const nextAngle = state.detectedAngle === "face_on" ? "dtl" : "face_on";
+      state.detectedAngle = nextAngle;
+      state.cameraPlacement = nextAngle === "face_on" ? "front" : "rear";
+      persistSetupPrefs();
+      state.arCalibOpen = true;
+      render();
+      showToast(nextAngle === "face_on"
+        ? "Re-calibrage rapide : Face-On (Miroir 60)"
+        : "Re-calibrage rapide : DTL (Arrière 120)");
+    }
+
+    /* ============ Navigation (Zero Bottom Bar — Back Button Flow + Smart Pause & Auto-Resume) ============ */
     function goScreen(target, backTo, keepAr) {
       if (!keepAr) {
         cancelHandsFreeArming();
         stopCameraStream();
         state.arCalibOpen = false;
       }
+      const prevScreen = state.screen;
+      // 1. Leaving live to inspect History / Shot Detail -> temporary browsing pause (unless already manually paused)
+      if (prevScreen === "live" && (target === "history" || target === "studio")) {
+        if (!state.sessionPaused) {
+          state.sessionPaused = true;
+          state.pauseReason = "browsing";
+        }
+      }
+      // 2. Returning to live from History / Shot Detail -> AUTO-RESUME if tripod never moved & not manual pause!
+      let autoResumedNow = false;
+      if ((prevScreen === "history" || prevScreen === "studio") && target === "live") {
+        if (state.tripodMoved) {
+          state.sessionPaused = true;
+          state.pauseReason = "tripod_moved";
+        } else if (state.pauseReason === "browsing") {
+          state.sessionPaused = false;
+          state.pauseReason = "none";
+          autoResumedNow = true;
+        }
+      }
+
       state.screen = target;
       if (backTo) {
         state.backTarget = backTo;
       } else if (target === "home") {
         state.backTarget = "home";
       }
-      ["home", "setup", "live", "studio", "journal"].forEach((t) => {
+      ["home", "setup", "live", "history", "studio", "journal"].forEach((t) => {
         const sc = document.getElementById("screen-" + t);
         if (sc) sc.classList.toggle("hidden", t !== target);
       });
       if (target !== "studio" && state.playing) togglePlay();
+      if (target !== "studio") state.fullscreenVideoOpen = false;
       render();
+
+      if (autoResumedNow) {
+        showToast(isRecordingBlackout()
+          ? "● Reprise auto (trépied immobile) · Écran noir OLED"
+          : "● Reprise auto (trépied immobile) · Prêt à frapper");
+      }
     }
 
     function goBack() {
       if (state.screen === "studio") {
-        goScreen(state.backTarget || "live", "home");
+        goScreen(state.backTarget || "history", "live");
+      } else if (state.screen === "history") {
+        goScreen("live", "home");
       } else {
         goScreen("home", "home");
       }
     }
 
     function startPracticeFlow() {
+      state.recalibratingMidSession = false;
+      state.sessionPaused = false;
       if (state.cameraPlacement === "none") {
         goScreen("live", "home");
         return;
@@ -1805,6 +2507,11 @@
       cancelHandsFreeArming();
       stopCameraStream();
       state.arCalibOpen = false;
+      if (state.recalibratingMidSession) {
+        state.recalibratingMidSession = false;
+        if (!silent) goScreen("live", "home");
+        return;
+      }
       if (!silent) render();
     }
 
@@ -1882,8 +2589,12 @@
         state.autoLockProgress += 1;
         if (state.autoLockProgress > 3) {
           cancelHandsFreeArming();
-          triggerLedSignalDemo(true, 880);
-          showToast("⚡ 1 flash LED + 1 bip — Golfeur cadré, séance lancée !");
+          state.sessionPaused = false;
+          state.recalibratingMidSession = false;
+          triggerPostClipCue(true, 880);
+          showToast(isRecordingBlackout()
+            ? "⚡ Cadré — Enregistrement lancé (Écran noir OLED)"
+            : "⚡ Cadré — Enregistrement lancé (HUD Live)");
           goScreen("live", "home");
         } else {
           renderArCalibration();
@@ -1970,11 +2681,44 @@
         showToast("Reculez légèrement le trépied pour voir le joueur complet");
         return;
       }
-      if (state.cameraPlacement === "rear" && state.ledBeepCue) {
-        triggerLedSignalDemo(true);
+      state.sessionPaused = false;
+      state.recalibratingMidSession = false;
+      if (state.cameraPlacement === "rear") {
+        triggerPostClipCue(true, 880);
       }
       closeArCalibration(true);
       goScreen("live", "home");
+    }
+
+    function triggerPostClipCue(silentToast, freqHz = 880) {
+      if (state.cueFlashEnabled) {
+        const overlay = document.getElementById("led-flash");
+        overlay.classList.add("on");
+        setTimeout(() => overlay.classList.remove("on"), 170);
+      }
+      if (state.cueBeepEnabled) {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freqHz;
+            gain.gain.value = 0.08;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.14);
+          }
+        } catch { /* ignore */ }
+      }
+      if (!silentToast) {
+        const parts = [];
+        if (state.cueFlashEnabled) parts.push("Flash LED");
+        if (state.cueBeepEnabled) parts.push("Bip");
+        showToast(parts.length ? `Signal post-clip testé : ${parts.join(" + ")}` : "Aucun signal actif (silencieux)");
+      }
     }
 
     function triggerLedSignalDemo(silentToast, freqHz = 880) {
@@ -2029,12 +2773,10 @@
     function selectClub(slotId) {
       state.activeClubSlot = slotId;
       persistSetupPrefs();
-      const shot = getActiveShot();
-      if (shot) shot.clubSlotId = slotId;
       closeSheets();
       render();
       const c = getClub(slotId);
-      if (c) showToast(`${c.name} sélectionné`);
+      if (c) showToast(`${c.name} sélectionné pour les prochains coups`);
     }
 
     function clearSelectedClub() {
@@ -2195,17 +2937,130 @@
       }
     }
 
-    /* ============ Shots & Studio ============ */
+    /* ============ Shots, Dry Swings, History & Fullscreen Video ============ */
+    function formatShotMetric(shot, metricId) {
+      const carryPrecise = state.devices.radar;
+      const speedPrecise = state.devices.radar;
+      const strikeLabels = { center: "Centre", toe: "Pointe", heel: "Talon" };
+      if (metricId === "carry") {
+        const val = Math.round(state.ballType === "range_ball" ? shot.carryM : shot.rangeCarryM);
+        return {
+          label: "Portée",
+          shortValue: `${val} m`,
+          valueHtml: `${val}<span class="cross-unit"> m</span>`,
+          sub: shot.shotShape,
+          precise: carryPrecise,
+          trustLabel: carryPrecise ? "Précis" : "Estimé ±8%",
+        };
+      }
+      if (metricId === "tempo") {
+        return {
+          label: "Tempo",
+          shortValue: `${shot.tempoRatio.toFixed(1)}:1`,
+          valueHtml: `${shot.tempoRatio.toFixed(1)}:1`,
+          sub: shot.tempoRatio >= 2.8 && shot.tempoRatio <= 3.3 ? "Zone cible Tour" : "Rythme à ajuster",
+          precise: true,
+          trustLabel: "Précis",
+        };
+      }
+      if (metricId === "speed") {
+        return {
+          label: "Vitesse club",
+          shortValue: `${shot.clubSpeedMph.toFixed(0)} mph`,
+          valueHtml: `${shot.clubSpeedMph.toFixed(0)}<span class="cross-unit"> mph</span>`,
+          sub: "+1.4 mph vs moy.",
+          precise: speedPrecise,
+          trustLabel: speedPrecise ? "Précis" : "Estimé",
+        };
+      }
+      if (metricId === "path") {
+        const pathStr = shot.clubPathDeg >= 0 ? `+${shot.clubPathDeg.toFixed(1)}°` : `${shot.clubPathDeg.toFixed(1)}°`;
+        return {
+          label: "Chemin club",
+          shortValue: pathStr,
+          valueHtml: pathStr,
+          sub: shot.clubPathDeg >= 0 ? "Intérieur → Ext." : "Extérieur → Int.",
+          precise: true,
+          trustLabel: "Précis",
+        };
+      }
+      if (metricId === "impact") {
+        const signMm = shot.strikeMm >= 0 ? `+${shot.strikeMm}` : `${shot.strikeMm}`;
+        return {
+          label: "Impact face",
+          shortValue: strikeLabels[shot.strikeLocation] || "Centre",
+          valueHtml: `${strikeLabels[shot.strikeLocation] || "Centre"}`,
+          sub: `${signMm} mm`,
+          precise: false,
+          trustLabel: "Estimé",
+        };
+      }
+      const latStr = shot.lateralM >= 0 ? `+${shot.lateralM.toFixed(1)}` : `${shot.lateralM.toFixed(1)}`;
+      return {
+        label: "Dispersion",
+        shortValue: `${latStr} m`,
+        valueHtml: `${latStr}<span class="cross-unit"> m</span>`,
+        sub: shot.lateralM < -0.5 ? "Légèrement gauche" : shot.lateralM > 0.5 ? "Légèrement droite" : "Dans l'axe",
+        precise: carryPrecise,
+        trustLabel: carryPrecise ? "Précis" : "Estimé",
+      };
+    }
+
     async function triggerShot(kind) {
+      // Respect manual pause or phone-in-hand state; auto-return from History/Detail if tripod fixed!
+      if (state.screen === "history" || state.screen === "studio") {
+        if (canAutoReturnToSession()) {
+          state.sessionPaused = false;
+          state.pauseReason = "none";
+          goScreen("live", "home");
+        } else {
+          showToast(state.tripodMoved
+            ? "📱 Téléphone en main — capture suspendue"
+            : state.fullscreenVideoOpen
+              ? "▶ Lecture vidéo en cours — capture suspendue"
+              : "⏸ Pause manuelle active — cliquez Reprendre");
+          return;
+        }
+      } else if (state.screen === "live" && state.sessionPaused) {
+        showToast(state.tripodMoved
+          ? "📱 Trépied déplacé — cliquez Reprendre ou Recalibrer"
+          : "⏸ Pause manuelle active — cliquez ▶ Reprendre");
+        return;
+      }
+
+      const slotId = state.activeClubSlot || 7;
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      const angle = state.detectedAngle === "face_on" ? "face_on" : "dtl";
+      const placement = state.cameraPlacement;
+
       if (kind === "dry_swing") {
-        state.dryCount += 1;
+        const n = state.drySwings.length + 1;
+        const dryShot = makeShot({
+          id: `dry-${Date.now()}`,
+          clubSlotId: slotId,
+          timestamp: nowTime,
+          cameraAngle: angle,
+          cameraPlacement: placement,
+          clubSpeedMph: Number((79.0 + (n % 4) * 1.2).toFixed(1)),
+          tempoRatio: Number((2.9 + (n % 3) * 0.15).toFixed(2)),
+          clubPathDeg: Number((0.4 + (n % 3) * 0.6).toFixed(1)),
+          isDrySwing: true,
+        }, n);
+        state.drySwings.unshift(dryShot);
         state.lastDrySwing = true;
-        showToast("Coup d'essai ignoré des statistiques");
+        state.lastBlackoutMessage = `↺ Coup d'essai ignoré (placé dans Essais · ${state.drySwings.length})`;
+        state.lastBlackoutIsSignal = false;
+        if (state.showDrySwingsInHud) {
+          state.lastHudEvent = { type: "dry_swing", shotId: dryShot.id };
+          showToast("Coup d'essai affiché (non compté)");
+        } else {
+          showToast("Coup d'essai ignoré · conservé dans Essais");
+        }
         render();
         return;
       }
+
       state.lastDrySwing = false;
-      const slotId = state.activeClubSlot || 7;
       let raw;
       try {
         const res = await fetch("/api/simulate-shot", {
@@ -2229,11 +3084,166 @@
           shotShape: n % 2 === 0 ? "Draw léger" : "Droit",
         };
       }
-      const s = makeShot(raw, state.shots.length);
+      const s = makeShot({
+        ...raw,
+        timestamp: nowTime,
+        cameraAngle: angle,
+        cameraPlacement: placement,
+      }, state.shots.length);
       state.shots.unshift(s);
       state.selectedShotId = s.id;
-      showToast("Nouveau coup capturé");
+      state.lastHudEvent = { type: "ball_strike", shotId: s.id };
+
+      const cueSummary = [];
+      if (state.cueFlashEnabled) cueSummary.push("Flash");
+      if (state.cueBeepEnabled) cueSummary.push("Bip");
+      state.lastBlackoutMessage = `⚡ Coup #${state.shots.length} enregistré${cueSummary.length ? ` · ${cueSummary.join(" + ")} post-clip` : ""}`;
+      state.lastBlackoutIsSignal = true;
+
+      if (state.screen === "live" && !state.sessionPaused && isRecordingBlackout()) {
+        // Post-clip cue only (P10 + 0.5s simulated with short delay so it never blinds the swing!)
+        setTimeout(() => triggerPostClipCue(true, 920), 260);
+      } else {
+        showToast(`⚡ Contact balle · Coup #${state.shots.length} enregistré`);
+      }
       render();
+    }
+
+    function openShotDetail(id, fromScreen) {
+      state.selectedShotId = id;
+      state.lastDrySwing = false;
+      state.phase = 7;
+      goScreen("studio", fromScreen || state.screen);
+    }
+
+    function toggleFavoriteShot(id, ev) {
+      if (ev) ev.stopPropagation();
+      const s = state.shots.find((x) => x.id === id);
+      if (!s) return;
+      s.favorite = !s.favorite;
+      render();
+      showToast(s.favorite ? "Coup ajouté aux favoris ★" : "Retiré des favoris");
+    }
+
+    function navigateShot(delta) {
+      if (!state.shots.length) return;
+      const idx = state.shots.findIndex((s) => s.id === state.selectedShotId);
+      const nextIdx = (idx + delta + state.shots.length) % state.shots.length;
+      state.selectedShotId = state.shots[nextIdx].id;
+      state.phase = 7;
+      render();
+    }
+
+    function deleteShot(id) {
+      if (state.shots.length <= 1) {
+        showToast("Conservez au moins un coup dans la démo");
+        return;
+      }
+      state.shots = state.shots.filter((s) => s.id !== id);
+      state.selectedShotId = state.shots[0].id;
+      if (state.lastHudEvent.shotId === id) {
+        state.lastHudEvent = { type: "ball_strike", shotId: state.shots[0].id };
+      }
+      showToast("Coup supprimé de l'historique");
+      goScreen("history", "live");
+    }
+
+    function promoteDryToReal(dryId) {
+      const idx = state.drySwings.findIndex((d) => d.id === dryId);
+      if (idx === -1) return;
+      const [item] = state.drySwings.splice(idx, 1);
+      item.isDrySwing = false;
+      item.carryM = item.carryM || 142;
+      item.rangeCarryM = item.rangeCarryM || 132;
+      state.shots.unshift(item);
+      state.selectedShotId = item.id;
+      state.lastHudEvent = { type: "ball_strike", shotId: item.id };
+      state.lastDrySwing = false;
+      render();
+      showToast("Coup d'essai reclassé en vrai coup ✓");
+    }
+
+    function deleteDrySwing(dryId) {
+      state.drySwings = state.drySwings.filter((d) => d.id !== dryId);
+      if (state.lastHudEvent.shotId === dryId) {
+        state.lastHudEvent = { type: "ball_strike", shotId: state.shots[0] ? state.shots[0].id : "" };
+      }
+      render();
+      showToast("Coup d'essai supprimé");
+    }
+
+    function clearAllDrySwings() {
+      const count = state.drySwings.length;
+      state.drySwings = [];
+      if (state.lastHudEvent.type === "dry_swing") {
+        state.lastHudEvent = { type: "ball_strike", shotId: state.shots[0] ? state.shots[0].id : "" };
+      }
+      render();
+      showToast(`${count} coup${count > 1 ? "s" : ""} d'essai supprimé${count > 1 ? "s" : ""}`);
+    }
+
+    function setHistoryTab(tab) {
+      state.historyTab = tab;
+      renderHistory();
+    }
+
+    function setHistoryClubFilter(val) {
+      state.historyClubFilter = val;
+      renderHistory();
+    }
+
+    function setHistoryAngleFilter(val) {
+      state.historyAngleFilter = val;
+      renderHistory();
+    }
+
+    function toggleHistoryFavOnly() {
+      state.historyFavOnly = !state.historyFavOnly;
+      renderHistory();
+    }
+
+    function openFullscreenVideo() {
+      state.fullscreenVideoOpen = true;
+      state.phase = 7;
+      renderFullscreenVideo();
+    }
+
+    function closeFullscreenVideo() {
+      if (state.playing) togglePlay();
+      state.fullscreenVideoOpen = false;
+      renderFullscreenVideo();
+    }
+
+    function cyclePlaybackSpeed() {
+      const speeds = [1, 0.5, 0.25];
+      state.playbackSpeed = speeds[(speeds.indexOf(state.playbackSpeed) + 1) % speeds.length];
+      if (state.playing) {
+        togglePlay();
+        togglePlay();
+      } else {
+        renderFullscreenVideo();
+      }
+    }
+
+    function setPhase(p) {
+      state.phase = p;
+      const sl = document.getElementById("fs-slider");
+      if (sl) sl.value = String(p);
+      renderFullscreenVideo();
+    }
+
+    function togglePlay() {
+      state.playing = !state.playing;
+      if (state.playing) {
+        const delayMs = state.playbackSpeed === 1 ? 180 : state.playbackSpeed === 0.5 ? 360 : 620;
+        state.playInterval = setInterval(() => {
+          state.phase = state.phase >= 10 ? 1 : state.phase + 1;
+          renderFullscreenVideo();
+        }, delayMs);
+      } else {
+        clearInterval(state.playInterval);
+      }
+      renderFullscreenVideo();
     }
 
     function selectShot(id) {
@@ -2242,35 +3252,113 @@
       render();
     }
 
-    function setPhase(p) {
-      state.phase = p;
-      document.getElementById("studio-slider").value = String(p);
-      renderStudio();
-    }
-
-    function togglePlay() {
-      state.playing = !state.playing;
-      document.getElementById("btn-play").textContent = state.playing ? "⏸ Pause" : "▶ Lire";
-      if (state.playing) {
-        state.playInterval = setInterval(() => {
-          state.phase = state.phase >= 10 ? 1 : state.phase + 1;
-          document.getElementById("studio-slider").value = String(state.phase);
-          renderStudio();
-        }, 420);
-      } else {
-        clearInterval(state.playInterval);
-      }
-    }
-
     function toggleGhost() {
       state.ghost = !state.ghost;
       renderStudio();
     }
 
+    /* ============ Metric Picker & Display Mode Sheets ============ */
+    function openMetricPicker(target) {
+      state.metricPickerTarget = target;
+      renderMetricPicker();
+      document.getElementById("sheet-metric-picker").classList.remove("hidden");
+    }
+
+    function renderMetricPicker() {
+      const isHist = state.metricPickerTarget === "history";
+      const list = isHist ? state.historyMetrics : state.hudMetrics;
+      const maxCount = isHist ? 2 : 4;
+      document.getElementById("metric-picker-title").textContent = isHist
+        ? "Affichage Historique (2 max)"
+        : "Métriques du HUD Live";
+      document.getElementById("metric-picker-sub").textContent = isHist
+        ? "Choisissez jusqu'à 2 métriques simples affichées sur chaque ligne de l'historique."
+        : "Choisissez 2 à 4 métriques à afficher après chaque coup sur le HUD.";
+
+      document.getElementById("metric-picker-list").innerHTML = METRIC_CATALOG.map((m) => {
+        const active = list.includes(m.id);
+        return `
+          <button class="metric-pick-row ${active ? "selected" : ""}" onclick="toggleMetricChoice('${m.id}')">
+            <div>
+              <div style="font-size:13.5px;font-weight:700;">${m.label}</div>
+              <div style="font-size:11px;color:var(--text-2);">${m.drySupported ? "Disponible aussi sur les coups d'essai" : "Uniquement coups avec contact balle"}</div>
+            </div>
+            <span style="font-size:13px;font-weight:800;color:${active ? "var(--accent)" : "var(--text-3)"};">
+              ${active ? "✓ Actif" : `+ (${list.length}/${maxCount})`}
+            </span>
+          </button>`;
+      }).join("");
+    }
+
+    function toggleMetricChoice(metricId) {
+      const isHist = state.metricPickerTarget === "history";
+      const arr = isHist ? state.historyMetrics : state.hudMetrics;
+      const maxCount = isHist ? 2 : 4;
+      const minCount = isHist ? 1 : 2;
+      const idx = arr.indexOf(metricId);
+      if (idx >= 0) {
+        if (arr.length <= minCount) {
+          showToast(`Conservez au moins ${minCount} métrique${minCount > 1 ? "s" : ""}`);
+          return;
+        }
+        arr.splice(idx, 1);
+      } else {
+        if (arr.length >= maxCount) {
+          arr.shift();
+        }
+        arr.push(metricId);
+      }
+      persistSetupPrefs();
+      renderMetricPicker();
+      render();
+    }
+
+    function openDisplayModeSheet() {
+      renderDisplayModeSheet();
+      document.getElementById("sheet-display-mode").classList.remove("hidden");
+    }
+
+    function renderDisplayModeSheet() {
+      const autoResolves = isDefaultBlackout() ? "Écran noir OLED (Caméra arrière)" : "HUD affiché (Caméra frontale)";
+      document.getElementById("display-mode-sheet-body").innerHTML = `
+        <div class="section-label" style="margin-bottom:0;">
+          <span style="font-size:15px;color:var(--text);font-weight:800;">Écran &amp; signaux d'enregistrement</span>
+          <button class="icon-pill" onclick="closeSheets()">Fermer</button>
+        </div>
+        <div style="font-size:12.5px;color:var(--text-2);line-height:1.4;">
+          Par défaut : <strong>Caméra arrière → Écran noir OLED</strong>, <strong>Caméra frontale → HUD affiché</strong>. Vous pouvez forcer l'un ou l'autre à tout moment.
+        </div>
+        <div class="seg-control">
+          <button class="seg-btn ${state.screenDisplayMode === "auto" ? "active" : ""}" onclick="setScreenDisplayMode('auto')">Auto</button>
+          <button class="seg-btn ${state.screenDisplayMode === "on" ? "active" : ""}" onclick="setScreenDisplayMode('on')">Forcer allumé</button>
+          <button class="seg-btn ${state.screenDisplayMode === "off" ? "active" : ""}" onclick="setScreenDisplayMode('off')">Forcer éteint</button>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-2);background:var(--bg-soft);padding:9px 11px;border-radius:11px;">
+          Résultat actuel en mode <strong>Auto</strong> : ${autoResolves}.
+        </div>
+        <div>
+          <div class="section-label" style="margin-bottom:7px;">Signaux de confirmation (après fin du clip P10)</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="soft-btn ${state.cueFlashEnabled ? "selected" : ""}" onclick="toggleCue('flash')">
+              ⚡ Flash LED ${state.cueFlashEnabled ? "ON" : "OFF"}
+            </button>
+            <button class="soft-btn ${state.cueBeepEnabled ? "selected" : ""}" onclick="toggleCue('beep')">
+              🔔 Bip ${state.cueBeepEnabled ? "ON" : "OFF"}
+            </button>
+          </div>
+          <div style="font-size:11px;color:var(--text-3);margin-top:6px;">
+            Déclenché uniquement après le swing (P10 + 0,5 s) pour ne jamais surexposer la vidéo.
+          </div>
+        </div>
+        <button class="cta-btn" style="min-height:46px;" onclick="closeSheets(); ${state.sessionPaused ? "" : "render();"}">Fermer</button>
+      `;
+    }
+
     /* ============ Sheets ============ */
     function closeSheets() {
-      ["sheet-club-picker", "sheet-shot-feel", "sheet-feedback", "sheet-edit-session", "sheet-course-preview"].forEach((id) => {
-        document.getElementById(id).classList.add("hidden");
+      ["sheet-club-picker", "sheet-shot-feel", "sheet-feedback", "sheet-edit-session", "sheet-course-preview", "sheet-metric-picker", "sheet-display-mode"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
       });
     }
 
@@ -2448,18 +3536,30 @@
       const club = getClub(state.activeClubSlot);
 
       if (state.screen === "home") {
-        // Ultra-clean Home Top Bar: ONLY Kinetra brand (no club info, no sensor info)
         leftEl.innerHTML = `<span class="brand-wordmark">Kinetra</span>`;
       } else if (state.screen === "live") {
         leftEl.innerHTML = `
           <button class="back-btn" onclick="goBack()">← Accueil</button>
           <button class="topbar-club-pill" onclick="openClubSheet()">${club ? club.name : "+ Club"} ▾</button>
         `;
+      } else if (state.screen === "history") {
+        leftEl.innerHTML = `
+          <button class="back-btn" onclick="goBack()">← Séance</button>
+          <span class="topbar-context-title">Historique</span>
+        `;
       } else if (state.screen === "studio") {
-        const backLbl = state.backTarget === "journal" ? "← Carnet" : "← Séance";
+        const backLbl = state.backTarget === "journal"
+          ? "← Carnet"
+          : state.backTarget === "live" ? "← Séance" : "← Historique";
+        const idx = state.shots.findIndex((s) => s.id === state.selectedShotId);
+        const displayNum = idx >= 0 ? state.shots.length - idx : 1;
         leftEl.innerHTML = `
           <button class="back-btn" onclick="goBack()">${backLbl}</button>
-          <span class="topbar-context-title">Swing</span>
+          <div style="display:inline-flex;align-items:center;gap:4px;">
+            <button class="icon-pill" style="height:32px;min-width:30px;padding:0;" onclick="navigateShot(1)" title="Coup précédent">‹</button>
+            <span class="topbar-context-title" style="font-size:13.5px;">#${displayNum} / ${state.shots.length}</span>
+            <button class="icon-pill" style="height:32px;min-width:30px;padding:0;" onclick="navigateShot(-1)" title="Coup suivant">›</button>
+          </div>
         `;
       } else {
         leftEl.innerHTML = `
@@ -2630,7 +3730,7 @@
 
         <div class="ar-top-hud">
           <div class="ar-top-row">
-            <button class="vf-pill" onclick="closeArCalibration()">← Accueil</button>
+            <button class="vf-pill" onclick="closeArCalibration()">${state.recalibratingMidSession ? "← Séance" : "← Accueil"}</button>
             <button class="vf-pill ${club ? "ok" : "warn"}" onclick="openClubSheet()">${clubPillLabel}</button>
             <button class="vf-pill" onclick="openFeedbackSheet()">💬</button>
           </div>
@@ -2707,180 +3807,33 @@
       updateBubblePositionOnly();
     }
 
-    function renderLive() {
-      const shot = getActiveShot();
-      if (!shot) return;
-
-      const pill = document.getElementById("live-status");
-      const txt = document.getElementById("live-status-text");
-      const ang = document.getElementById("live-angle-tag");
-      pill.className = "live-status-pill";
-
-      const modeTag = state.cameraPlacement === "none"
-        ? "IMU seul"
-        : `${state.cameraPlacement === "rear" ? "120 FPS" : "Miroir 60"} · ${state.detectedAngle === "face_on" ? "Face-On" : "DTL"}`;
-
-      if (state.cameraPlacement !== "none" && state.detectedAngle === "oblique_invalid") {
-        pill.classList.add("warn");
-        txt.textContent = "⚠ Recaler le trépied (DTL ou Face-On)";
-        ang.textContent = "Angle 3/4";
-      } else if (state.lastDrySwing) {
-        pill.classList.add("dry");
-        txt.textContent = "Coup d'essai ignoré";
-        ang.textContent = modeTag;
-      } else {
-        txt.textContent = state.cameraPlacement === "rear"
-          ? "● Prêt · Flash LED actif"
-          : "● Prêt à frapper";
-        ang.textContent = modeTag;
-      }
-
-      // 1. Distance Hero (Style 1)
-      const displayCarry = state.ballType === "range_ball" ? shot.carryM : shot.rangeCarryM;
-      document.getElementById("hero-eyebrow").textContent =
-        state.ballType === "range_ball" ? "Portée équiv. parcours" : "Portée mesurée";
-      document.getElementById("hero-carry").textContent = Math.round(displayCarry);
-      document.getElementById("hero-shape").textContent = shot.shotShape;
-
-      const carryPrecise = state.devices.radar;
-      const heroTrust = document.getElementById("hero-trust");
-      heroTrust.className = "trust-pill " + (carryPrecise ? "trust-precise" : "trust-estimated");
-      heroTrust.textContent = carryPrecise ? "Précis" : "Estimé ±8%";
-
-      const arcCol = state.darkMode ? "#38BDF8" : "#1D4ED8";
-      const arcFill = state.darkMode ? "rgba(56,189,248,0.12)" : "rgba(29,78,216,0.09)";
-      const baseLine = state.darkMode ? "#334155" : "#CBD5E1";
-      const apexTxt = state.darkMode ? "#94A3B8" : "#64748B";
-      document.getElementById("hero-trajectory-svg").innerHTML = `
-        <svg width="116" height="82" viewBox="0 0 116 82" fill="none">
-          <line x1="6" y1="70" x2="110" y2="70" stroke="${baseLine}" stroke-width="1.5"/>
-          <path d="M10 70 Q 58 6 102 70" stroke="${arcCol}" stroke-width="3" fill="${arcFill}"/>
-          <circle cx="102" cy="70" r="4.5" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="1.6"/>
-          <text x="58" y="18" text-anchor="middle" fill="${apexTxt}" font-size="10" font-weight="700">Apex ${shot.apexM}m</text>
-        </svg>
-      `;
-
-      // 2. Impact Zone Face de Club (Style 2)
-      const strikeLabels = { center: "Centre", toe: "Pointe", heel: "Talon" };
-      const signMm = shot.strikeMm >= 0 ? `+${shot.strikeMm}` : `${shot.strikeMm}`;
-      document.getElementById("impact-label").textContent = `${strikeLabels[shot.strikeLocation]} (${signMm} mm)`;
-      document.getElementById("impact-label").style.color = state.darkMode ? "#38BDF8" : "#1D4ED8";
-
-      const dotX = Math.max(82, Math.min(238, 160 + shot.strikeMm * 4.2));
-      const dotY = shot.strikeLocation === "center" ? 30 : shot.strikeLocation === "toe" ? 27 : 36;
-      const faceBg = state.darkMode ? "#111318" : "#F1F5F9";
-      const faceBorder = state.darkMode ? "#334155" : "#CBD5E1";
-      const grooveCol = state.darkMode ? "#252A36" : "#CBD5E1";
-      const ringCol = state.darkMode ? "#38BDF8" : "#1D4ED8";
-      const ringFill = state.darkMode ? "none" : "rgba(29,78,216,0.08)";
-
-      document.getElementById("impact-radar-svg").innerHTML = `
-        <svg viewBox="0 0 320 64" width="100%" height="64">
-          <rect x="64" y="6" width="192" height="52" rx="11" fill="${faceBg}" stroke="${faceBorder}" stroke-width="1.5"/>
-          <line x1="84" y1="20" x2="236" y2="20" stroke="${grooveCol}"/>
-          <line x1="84" y1="32" x2="236" y2="32" stroke="${grooveCol}"/>
-          <line x1="84" y1="44" x2="236" y2="44" stroke="${grooveCol}"/>
-          <circle cx="160" cy="32" r="14" fill="${ringFill}" stroke="${ringCol}" stroke-width="1.5" stroke-dasharray="3 3"/>
-          <circle cx="${dotX.toFixed(1)}" cy="${dotY}" r="6.5" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="2"/>
-          <text x="16" y="36" fill="#64748B" font-size="9.5" font-weight="700" font-family="JetBrains Mono">TALON</text>
-          <text x="266" y="36" fill="#64748B" font-size="9.5" font-weight="700" font-family="JetBrains Mono">POINTE</text>
-        </svg>
-      `;
-
-      // 3. Grille 2×2 en croix fine (Style 4)
-      const speedPrecise = state.devices.radar;
-      const pathStr = shot.clubPathDeg >= 0 ? `+${shot.clubPathDeg.toFixed(1)}°` : `${shot.clubPathDeg.toFixed(1)}°`;
-      const pathSub = shot.clubPathDeg >= 0 ? "Intérieur → Ext." : "Extérieur → Int.";
-      const latStr = shot.lateralM >= 0 ? `+${shot.lateralM.toFixed(1)}` : `${shot.lateralM.toFixed(1)}`;
-      const latSub = shot.lateralM < -0.5 ? "Légèrement gauche" : shot.lateralM > 0.5 ? "Légèrement droite" : "Dans l'axe";
-
-      document.getElementById("live-cross-grid").innerHTML = `
-        <div class="cross-cell">
-          <div class="cross-head">
-            <span class="cross-label">Tempo</span>
-            <span class="trust-pill trust-precise">Précis</span>
-          </div>
-          <div class="cross-val">${shot.tempoRatio.toFixed(1)}:1</div>
-          <div class="cross-sub accent">Zone cible Tour</div>
-        </div>
-        <div class="cross-cell">
-          <div class="cross-head">
-            <span class="cross-label">Vitesse club</span>
-            <span class="trust-pill ${speedPrecise ? "trust-precise" : "trust-estimated"}">${speedPrecise ? "Précis" : "Estimé"}</span>
-          </div>
-          <div class="cross-val">${shot.clubSpeedMph.toFixed(0)}<span class="cross-unit"> mph</span></div>
-          <div class="cross-sub">+1.4 mph vs moy.</div>
-        </div>
-        <div class="cross-cell">
-          <div class="cross-head">
-            <span class="cross-label">Chemin club</span>
-            <span class="trust-pill trust-precise">Précis</span>
-          </div>
-          <div class="cross-val">${pathStr}</div>
-          <div class="cross-sub">${pathSub}</div>
-        </div>
-        <div class="cross-cell">
-          <div class="cross-head">
-            <span class="cross-label">Dispersion</span>
-            <span class="trust-pill ${carryPrecise ? "trust-precise" : "trust-estimated"}">${carryPrecise ? "Précis" : "Estimé"}</span>
-          </div>
-          <div class="cross-val">${latStr}<span class="cross-unit"> m</span></div>
-          <div class="cross-sub">${latSub}</div>
-        </div>
-      `;
-
-      document.getElementById("live-count-label").textContent = `${state.shots.length}`;
-      document.getElementById("live-shot-dots").innerHTML = state.shots.map((s, idx) => {
-        const active = s.id === shot.id ? "active" : "";
-        const num = state.shots.length - idx;
-        return `<button class="shot-pill ${active}" onclick="selectShot('${s.id}')">#${num} · ${Math.round(s.carryM)}m</button>`;
-      }).join("");
-
-      const swingBtn = document.getElementById("btn-live-swing");
-      swingBtn.textContent = state.cameraPlacement === "none" ? "Mode sans vidéo" : "Voir le swing";
-      swingBtn.style.opacity = state.cameraPlacement === "none" ? "0.5" : "1";
-    }
-
-    function renderStudio() {
-      const shot = getActiveShot();
-      if (!shot) return;
-      const club = getClub(shot.clubSlotId) || getClub(7);
-      const isFace = state.detectedAngle === "face_on";
-
-      document.getElementById("studio-phase-label").textContent =
-        `${ALL_PHASE_NAMES[state.phase]} · ${club ? club.name : "Fer 7"} · ${isFace ? "Face-On" : "DTL"}`;
-      document.getElementById("btn-ghost").classList.toggle("active", state.ghost);
-
-      document.getElementById("studio-phase-bar").innerHTML = KEY_PHASES.map((k) =>
-        `<button class="phase-btn ${state.phase === k.p ? "active" : ""}" onclick="setPhase(${k.p})">${k.label}</button>`
-      ).join("");
-
+    function buildSwingSvg(angle, phase, heightPx, earlyExtensionCm, showGhost) {
+      const isFace = angle === "face_on";
       const dtlAngles = { 1: 42, 2: 88, 3: 140, 4: 215, 5: 135, 6: 82, 7: 44, 8: -20, 9: -75, 10: -135 };
       const foAngles = { 1: 94, 2: 180, 3: 220, 4: 285, 5: 225, 6: 182, 7: 98, 8: 12, 9: -42, 10: -115 };
-      const deg = ((isFace ? foAngles[state.phase] : dtlAngles[state.phase]) * Math.PI) / 180;
-      const ee = state.phase >= 5 && state.phase <= 8 ? Math.min(14, shot.earlyExtensionCm * 2) : 0;
-      const hipX = isFace ? 176 - (state.phase >= 5 ? 12 : 0) : 136 + ee;
+      const deg = ((isFace ? foAngles[phase] : dtlAngles[phase]) * Math.PI) / 180;
+      const ee = phase >= 5 && phase <= 8 ? Math.min(14, (earlyExtensionCm || 2.4) * 2) : 0;
+      const hipX = isFace ? 176 - (phase >= 5 ? 12 : 0) : 136 + ee;
       const shX = isFace ? 178 : 158 + ee * 0.4;
-      const handX = isFace ? (state.phase === 4 ? 222 : 174) : (state.phase === 4 ? 130 : 168);
-      const handY = state.phase === 4 || state.phase === 10 ? 58 : 124;
+      const handX = isFace ? (phase === 4 ? 222 : 174) : (phase === 4 ? 130 : 168);
+      const handY = phase === 4 || phase === 10 ? 58 : 124;
       const tipX = handX + Math.cos(deg) * 66;
       const tipY = handY + Math.sin(deg) * 66;
 
       const refLine = isFace
-        ? `<line x1="148" y1="36" x2="148" y2="188" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.8"/>`
-        : `<line x1="128" y1="36" x2="128" y2="188" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.8"/>
-           <line x1="224" y1="184" x2="112" y2="56" stroke="#60A5FA" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.7"/>`;
+        ? `<line x1="148" y1="36" x2="148" y2="188" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.65"/>`
+        : `<line x1="128" y1="36" x2="128" y2="188" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.65"/>
+           <line x1="224" y1="184" x2="112" y2="56" stroke="#60A5FA" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.55"/>`;
 
-      const ghostHtml = state.ghost
-        ? `<g opacity="0.4">
+      const ghostHtml = showGhost
+        ? `<g opacity="0.38">
             <line x1="${isFace ? 170 : 132}" y1="128" x2="${isFace ? 174 : 156}" y2="76" stroke="#38BDF8" stroke-width="3" stroke-dasharray="4 3"/>
             <line x1="${handX - 4}" y1="${handY}" x2="${tipX - 8}" y2="${tipY + 2}" stroke="#38BDF8" stroke-width="2.5"/>
-            <text x="14" y="24" fill="#38BDF8" font-size="10.5" font-family="Plus Jakarta Sans">Comparé à : ${state.ghostLabel}</text>
           </g>`
         : "";
 
-      document.getElementById("studio-svg").innerHTML = `
-        <svg viewBox="0 0 360 206" width="100%" height="206">
+      return `
+        <svg viewBox="0 0 360 206" width="100%" height="${heightPx}" preserveAspectRatio="xMidYMid meet">
           <line x1="16" y1="186" x2="344" y2="186" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
           <circle cx="${isFace ? 186 : 224}" cy="183" r="4" fill="#F8FAFC"/>
           ${refLine}
@@ -2890,20 +3843,644 @@
           <line x1="${hipX}" y1="128" x2="${shX}" y2="76" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
           <line x1="${shX}" y1="76" x2="${handX}" y2="${handY}" stroke="#F8FAFC" stroke-width="3" stroke-linecap="round"/>
           <circle cx="${isFace ? 180 : 168}" cy="52" r="11" fill="#181C24" stroke="#F8FAFC" stroke-width="2.5"/>
-          <line x1="${handX}" y1="${handY}" x2="${tipX.toFixed(1)}" y2="${tipY.toFixed(1)}" stroke="${state.phase === 7 ? "#FF5A1F" : "#60A5FA"}" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="${tipX.toFixed(1)}" cy="${tipY.toFixed(1)}" r="4.5" fill="${state.phase === 7 ? "#FF5A1F" : "#38BDF8"}"/>
+          <line x1="${handX}" y1="${handY}" x2="${tipX.toFixed(1)}" y2="${tipY.toFixed(1)}" stroke="${phase === 7 ? "#FF5A1F" : "#60A5FA"}" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="${tipX.toFixed(1)}" cy="${tipY.toFixed(1)}" r="4.5" fill="${phase === 7 ? "#FF5A1F" : "#38BDF8"}"/>
         </svg>
       `;
+    }
 
-      document.getElementById("studio-cue-text").textContent = isFace
-        ? `Transfert vers la cible à l'impact : +${shot.pelvicShiftCm} cm — bon appui jambe avant.`
-        : `Posture à l'impact : avancée bassin de +${shot.earlyExtensionCm} cm (objectif < 3 cm).`;
+    function renderBlackout() {
+      const el = document.getElementById("oled-blackout-overlay");
+      const showBlackout = state.screen === "live" && !state.arCalibOpen && !state.sessionPaused && isRecordingBlackout();
+      el.classList.toggle("hidden", !showBlackout);
+      if (!showBlackout) return;
 
+      const club = getClub(state.activeClubSlot);
+      const camLbl = state.cameraPlacement === "rear" ? "Arrière 120 FPS" : state.cameraPlacement === "front" ? "Miroir 60 FPS" : "IMU seul";
+      const angLbl = state.detectedAngle === "face_on" ? "Face-On" : "DTL";
+      const countPad = String(state.shots.length).padStart(2, "0");
+
+      el.innerHTML = `
+        <div class="oled-top">
+          <span><span class="oled-dot"></span>ENREGISTREMENT ACTIF</span>
+          <span>${club ? club.name : "Fer 7"} · ${angLbl}</span>
+        </div>
+
+        <div class="oled-center">
+          <div class="oled-counter">${countPad}</div>
+          <div class="oled-counter-sub">Coups enregistrés (contact balle)</div>
+          <div style="font-size:11.5px;color:rgba(148,163,184,0.48);font-weight:600;">
+            ${camLbl} · Écran noir OLED (${getDisplayModeShortLabel()})
+          </div>
+          <div class="oled-cues">
+            <span class="oled-cue-tag">${state.cueFlashEnabled ? "⚡ Flash post-clip ON" : "⚡ Flash OFF"}</span>
+            <span class="oled-cue-tag">${state.cueBeepEnabled ? "🔔 Bip post-clip ON" : "🔔 Bip OFF"}</span>
+          </div>
+          <div class="oled-event-line ${state.lastBlackoutIsSignal ? "signal" : ""}">
+            ${state.lastBlackoutMessage}
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;opacity:0.55;">
+            <button class="oled-wake-btn" style="min-height:40px;font-size:12px;" onclick="triggerShot('ball_strike')">⚡ Simuler frappe</button>
+            <button class="oled-wake-btn" style="min-height:40px;font-size:12px;" onclick="triggerShot('dry_swing')">💨 Coup d'essai</button>
+          </div>
+          <button class="oled-wake-btn" onclick="wakeFromBlackout()">
+            ⏸ Réveiller l'écran &amp; mettre en pause
+          </button>
+          <div style="text-align:center;font-size:10.5px;color:rgba(148,163,184,0.4);">
+            Double-tap n'importe où pour sortir du mode écran noir
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLive() {
+      const shot = getActiveShot();
+      const pauseEl = document.getElementById("live-pause-banner");
+      const pill = document.getElementById("live-status");
+      const txt = document.getElementById("live-status-text");
+      const ang = document.getElementById("live-angle-tag");
+      const toolbarEl = document.getElementById("live-hud-toolbar");
+      const mainEl = document.getElementById("live-hud-main");
+      const bottomEl = document.getElementById("live-bottom-actions");
+
+      const isFace = state.detectedAngle === "face_on";
+      const camStr = state.cameraPlacement === "rear"
+        ? "Arrière 120"
+        : state.cameraPlacement === "front" ? "Miroir 60" : "IMU seul";
+      const modeTag = `${camStr} · ${isFace ? "Face-On" : "DTL"}`;
+
+      // 1. Intelligent Pause Banner (distinguishes Manual Pause vs Tripod Moved)
+      pauseEl.classList.toggle("hidden", !state.sessionPaused);
+      if (state.sessionPaused) {
+        const nextModeDesc = isRecordingBlackout() ? "Écran noir OLED" : "HUD Live affiché";
+        const otherAngle = isFace ? "DTL" : "Face-On";
+        const moved = state.tripodMoved || state.pauseReason === "tripod_moved";
+        const pauseTitle = moved
+          ? "📱 Téléphone déplacé · Pause intelligente"
+          : "⏸ Pause manuelle active";
+        const pauseSub = moved
+          ? "Le gyroscope a détecté un mouvement : reposez-le sur le trépied ou recalibrez rapidement."
+          : "La capture reste en pause jusqu'à votre clic sur Reprendre (ne reprend pas toute seule).";
+        pauseEl.style.borderColor = moved ? "var(--signal)" : "var(--accent-border)";
+        pauseEl.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div>
+              <div style="font-size:14.5px;font-weight:800;color:var(--text);">${pauseTitle}</div>
+              <div style="font-size:12px;color:var(--text-2);margin-top:2px;line-height:1.35;">${pauseSub}</div>
+            </div>
+            <span class="angle-badge ${isFace ? "fo" : ""}">${isFace ? "Face-On" : "DTL"}</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="cta-btn signal" style="min-height:46px;font-size:13px;" onclick="resumeRecording()">
+              ▶ Reprendre
+            </button>
+            <button class="soft-btn" style="min-height:46px;font-size:12.5px;" onclick="openMidSessionAngleSwitch()">
+              ${moved ? "📐 Recalibrer AR" : `⇄ Passer en ${otherAngle}`}
+            </button>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-2);font-weight:700;">
+              <span>Écran pendant l'enregistrement</span>
+              <span style="color:var(--accent);">Reprise : ${nextModeDesc}</span>
+            </div>
+            <div class="seg-control">
+              <button class="seg-btn ${state.screenDisplayMode === "auto" ? "active" : ""}" onclick="setScreenDisplayMode('auto')">Auto (${isDefaultBlackout() ? "Éteint" : "HUD"})</button>
+              <button class="seg-btn ${state.screenDisplayMode === "on" ? "active" : ""}" onclick="setScreenDisplayMode('on')">Allumé</button>
+              <button class="seg-btn ${state.screenDisplayMode === "off" ? "active" : ""}" onclick="setScreenDisplayMode('off')">Éteint</button>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:2px;flex-wrap:wrap;">
+              <button class="hud-chip-btn ${state.cueFlashEnabled ? "active" : ""}" onclick="toggleCue('flash')">⚡ Flash post-clip</button>
+              <button class="hud-chip-btn ${state.cueBeepEnabled ? "active" : ""}" onclick="toggleCue('beep')">🔔 Bip</button>
+              <button class="hud-chip-btn ${state.autoReturnOnMat ? "active" : ""}" onclick="toggleAutoReturnOnMat()">🏌 Retour tapis auto</button>
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. Live Status Banner
+      pill.className = "live-status-pill";
+      const showingDry = state.showDrySwingsInHud && state.lastHudEvent.type === "dry_swing" && state.drySwings.length > 0;
+      if (state.sessionPaused) {
+        txt.textContent = `⏸ En pause · ${state.shots.length} coup${state.shots.length > 1 ? "s" : ""} enregistré${state.shots.length > 1 ? "s" : ""}`;
+        ang.textContent = modeTag;
+      } else if (state.cameraPlacement !== "none" && state.detectedAngle === "oblique_invalid") {
+        pill.classList.add("warn");
+        txt.textContent = "⚠ Recaler le trépied (DTL ou Face-On)";
+        ang.textContent = "Angle 3/4";
+      } else if (showingDry) {
+        pill.classList.add("dry");
+        txt.textContent = "↺ Coup d'essai affiché · Non compté";
+        ang.textContent = modeTag;
+      } else if (state.lastDrySwing) {
+        pill.classList.add("dry");
+        txt.textContent = "↺ Coup d'essai ignoré · Prêt pour la balle";
+        ang.textContent = modeTag;
+      } else {
+        txt.textContent = `● Prêt · Auto-capture contact balle`;
+        ang.textContent = modeTag;
+      }
+
+      // 3. Compact 1-tap HUD Controls
+      const shortDisp = state.screenDisplayMode === "on"
+        ? "Allumé"
+        : state.screenDisplayMode === "off"
+          ? "Éteint"
+          : isDefaultBlackout() ? "Auto · Noir" : "Auto · HUD";
+      toolbarEl.innerHTML = `
+        <button class="hud-chip-btn ${state.screenDisplayMode !== "auto" ? "active" : ""}" onclick="openDisplayModeSheet()">
+          🖥 ${shortDisp}
+        </button>
+        <button class="hud-chip-btn ${state.showDrySwingsInHud ? "ice-active" : ""}" onclick="toggleShowDryInHud()">
+          💨 Essais : ${state.showDrySwingsInHud ? "On" : "Off"}
+        </button>
+        <button class="hud-chip-btn" onclick="openMetricPicker('hud')">
+          ⚙ Métriques (${state.hudMetrics.length})
+        </button>
+      `;
+
+      // 4. Main HUD Content: Dry Swing Preview OR Real Shot Customizable Metrics
+      if (showingDry) {
+        const dry = state.drySwings.find((d) => d.id === state.lastHudEvent.shotId) || state.drySwings[0];
+        const dryMetricIds = state.hudMetrics.filter((id) => {
+          const def = METRIC_CATALOG.find((m) => m.id === id);
+          return def && def.drySupported;
+        });
+        const shownDryIds = dryMetricIds.length >= 2 ? dryMetricIds : ["tempo", "speed", "path"];
+        mainEl.innerHTML = `
+          <div class="dry-hud-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div>
+                <div style="font-size:11px;font-weight:800;color:var(--ice);text-transform:uppercase;letter-spacing:0.4px;">
+                  Coup d'essai · Non compté dans la séance
+                </div>
+                <div style="font-size:14px;font-weight:800;color:var(--text);margin-top:2px;">
+                  ${(getClub(dry.clubSlotId) || { name: "Fer 7" }).name} · ${dry.cameraAngle === "face_on" ? "Face-On" : "DTL"}
+                </div>
+              </div>
+              <span class="trust-pill" style="background:var(--ice-soft);color:var(--ice);border:1px solid var(--ice);">À vide</span>
+            </div>
+
+            <div class="cross-grid">
+              ${shownDryIds.map((mId) => {
+                const m = formatShotMetric(dry, mId);
+                return `
+                  <div class="cross-cell">
+                    <div class="cross-head">
+                      <span class="cross-label">${m.label}</span>
+                      <span class="trust-pill ${m.precise ? "trust-precise" : "trust-estimated"}">${m.trustLabel}</span>
+                    </div>
+                    <div class="cross-val">${m.valueHtml}</div>
+                    <div class="cross-sub">${m.sub}</div>
+                  </div>`;
+              }).join("")}
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="font-size:11.5px;color:var(--text-2);">Portée et impact masqués (pas de balle).</span>
+              <button class="icon-pill" style="height:34px;font-size:11.5px;white-space:nowrap;flex-shrink:0;border-color:var(--accent);color:var(--accent);" onclick="promoteDryToReal('${dry.id}')">
+                ✓ Vrai coup
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (shot) {
+        const club = getClub(shot.clubSlotId) || getClub(7);
+        const shotIdx = state.shots.findIndex((s) => s.id === shot.id);
+        const shotNum = state.shots.length - (shotIdx >= 0 ? shotIdx : 0);
+        const primaryId = state.hudMetrics[0] || "carry";
+        const primaryM = formatShotMetric(shot, primaryId);
+        const secondaryIds = state.hudMetrics.slice(1);
+        const arcCol = state.darkMode ? "#38BDF8" : "#1D4ED8";
+        const arcFill = state.darkMode ? "rgba(56,189,248,0.12)" : "rgba(29,78,216,0.09)";
+        const baseLine = state.darkMode ? "#334155" : "#CBD5E1";
+
+        mainEl.innerHTML = `
+          <div class="distance-hero-card">
+            <div>
+              <div class="distance-eyebrow">
+                Dernier coup #${shotNum} · ${club ? club.name : "Fer 7"} · ${shot.cameraAngle === "face_on" ? "Face-On" : "DTL"}
+              </div>
+              <div class="distance-val" style="font-size:${primaryId === "carry" ? "50px" : "40px"};">
+                ${primaryM.valueHtml}
+              </div>
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <span class="trust-pill ${primaryM.precise ? "trust-precise" : "trust-estimated"}">${primaryM.trustLabel}</span>
+                <span style="font-size:11.5px;color:var(--text-2);font-weight:600;">${primaryM.sub}</span>
+              </div>
+            </div>
+            ${primaryId === "carry" ? `
+              <svg width="106" height="76" viewBox="0 0 116 82" fill="none">
+                <line x1="6" y1="70" x2="110" y2="70" stroke="${baseLine}" stroke-width="1.5"/>
+                <path d="M10 70 Q 58 6 102 70" stroke="${arcCol}" stroke-width="3" fill="${arcFill}"/>
+                <circle cx="102" cy="70" r="4.5" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="1.6"/>
+                <text x="58" y="18" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700">Apex ${shot.apexM}m</text>
+              </svg>` : ""}
+          </div>
+
+          <div class="cross-grid">
+            ${secondaryIds.map((mId) => {
+              const m = formatShotMetric(shot, mId);
+              return `
+                <div class="cross-cell">
+                  <div class="cross-head">
+                    <span class="cross-label">${m.label}</span>
+                    <span class="trust-pill ${m.precise ? "trust-precise" : "trust-estimated"}">${m.trustLabel}</span>
+                  </div>
+                  <div class="cross-val">${m.valueHtml}</div>
+                  <div class="cross-sub">${m.sub}</div>
+                </div>`;
+            }).join("")}
+          </div>
+
+          <button class="cta-btn" style="min-height:48px;font-size:14px;" onclick="openShotDetail('${shot.id}', 'live')">
+            Voir la fiche du coup #${shotNum} (Vidéo &amp; métriques) ›
+          </button>
+        `;
+      }
+
+      // 5. Bottom Actions (Gloved touch targets + mobile sim controls)
+      bottomEl.innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="soft-btn" style="min-height:46px;font-size:13px;" onclick="goScreen('history', 'live')">
+            📋 Historique (${state.shots.length})
+          </button>
+          <button class="soft-btn" style="min-height:46px;font-size:13px;" onclick="${state.sessionPaused ? "openMidSessionAngleSwitch()" : "pauseRecording()"}">
+            ${state.sessionPaused ? "⇄ Angle DTL / FO" : "⏸ Mettre en pause"}
+          </button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:2px;">
+          <span style="font-size:11px;color:var(--text-3);font-weight:600;">Test rapide :</span>
+          <div style="display:flex;gap:6px;">
+            <button class="icon-pill" style="height:30px;font-size:11px;padding:0 10px;" onclick="triggerShot('ball_strike')">⚡ Frappe</button>
+            <button class="icon-pill" style="height:30px;font-size:11px;padding:0 10px;" onclick="triggerShot('dry_swing')">💨 Essai</button>
+            <button class="icon-pill" style="height:30px;font-size:11px;padding:0 10px;" onclick="openMidSessionAngleSwitch()">⇄ DTL/FO</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHistory() {
+      const autoBarEl = document.getElementById("history-auto-resume-bar");
+      const tabsEl = document.getElementById("history-tabs");
+      const filtersEl = document.getElementById("history-filters");
+      const dryActionsEl = document.getElementById("history-dry-actions");
+      const listEl = document.getElementById("history-shots-list");
+
+      if (autoBarEl) {
+        if (state.tripodMoved) {
+          autoBarEl.innerHTML = `
+            <div class="live-status-pill warn" style="font-size:11.5px;padding:8px 12px;">
+              <span>📱 Téléphone en main · Capture suspendue</span>
+              <button class="icon-pill" style="height:26px;font-size:10.5px;padding:0 8px;" onclick="toggleTripodMoved()">Reposé</button>
+            </div>`;
+        } else if (state.pauseReason === "manual") {
+          autoBarEl.innerHTML = `
+            <div class="live-status-pill" style="font-size:11.5px;padding:8px 12px;">
+              <span>⏸ Pause manuelle · Reprise au clic</span>
+              <span style="opacity:0.75;">Trépied fixe</span>
+            </div>`;
+        } else {
+          autoBarEl.innerHTML = `
+            <div class="live-status-pill" style="font-size:11.5px;padding:8px 12px;">
+              <span>● Trépied fixe · Reprise auto sur tapis</span>
+              <button class="icon-pill" style="height:26px;font-size:10.5px;padding:0 8px;color:var(--accent);border-color:var(--accent);" onclick="simulateReturnToMat()">🏌 Tester</button>
+            </div>`;
+        }
+      }
+
+      tabsEl.innerHTML = `
+        <button class="tab-2-btn ${state.historyTab === "real" ? "active" : ""}" onclick="setHistoryTab('real')">
+          Coups (${state.shots.length})
+        </button>
+        <button class="tab-2-btn ${state.historyTab === "dry" ? "active" : ""}" onclick="setHistoryTab('dry')">
+          Essais (${state.drySwings.length})
+        </button>
+      `;
+
+      // Dynamic club filter options present in current session
+      const clubIdsInSession = [...new Set([...state.shots, ...state.drySwings].map((s) => s.clubSlotId))];
+      filtersEl.innerHTML = `
+        <button class="hud-chip-btn ${state.historyClubFilter === "all" ? "active" : ""}" onclick="setHistoryClubFilter('all')">Tous clubs</button>
+        ${clubIdsInSession.map((cid) => {
+          const c = getClub(cid);
+          return `<button class="hud-chip-btn ${state.historyClubFilter === cid ? "active" : ""}" onclick="setHistoryClubFilter(${cid})">${c ? c.name : "Fer 7"}</button>`;
+        }).join("")}
+        <button class="hud-chip-btn ${state.historyAngleFilter === "dtl" ? "active" : ""}" onclick="setHistoryAngleFilter(state.historyAngleFilter === 'dtl' ? 'all' : 'dtl')">DTL</button>
+        <button class="hud-chip-btn ${state.historyAngleFilter === "face_on" ? "active" : ""}" onclick="setHistoryAngleFilter(state.historyAngleFilter === 'face_on' ? 'all' : 'face_on')">Face-On</button>
+        ${state.historyTab === "real" ? `<button class="hud-chip-btn ${state.historyFavOnly ? "active" : ""}" onclick="toggleHistoryFavOnly()">★ Favoris</button>` : ""}
+      `;
+
+      if (state.historyTab === "dry") {
+        dryActionsEl.classList.remove("hidden");
+        dryActionsEl.innerHTML = state.drySwings.length ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--ice-soft);border:1px solid var(--ice);border-radius:14px;padding:10px 12px;">
+            <div style="font-size:12px;color:var(--text);font-weight:600;line-height:1.35;">
+              Coups d'essai isolés (non comptés). Repêchez un vrai coup ou videz le tiroir.
+            </div>
+            <button class="icon-pill" style="height:34px;font-size:11.5px;border-color:var(--danger);color:var(--danger);flex-shrink:0;" onclick="clearAllDrySwings()">
+              🗑 Tout supprimer
+            </button>
+          </div>` : "";
+
+        const filteredDry = state.drySwings.filter((d) => {
+          if (state.historyClubFilter !== "all" && d.clubSlotId !== state.historyClubFilter) return false;
+          if (state.historyAngleFilter !== "all" && d.cameraAngle !== state.historyAngleFilter) return false;
+          return true;
+        });
+
+        if (!filteredDry.length) {
+          listEl.innerHTML = `<div class="card" style="text-align:center;color:var(--text-2);font-size:13px;padding:24px;">Aucun coup d'essai conservé.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filteredDry.map((d, i) => {
+          const club = getClub(d.clubSlotId) || { name: "Fer 7" };
+          const isFo = d.cameraAngle === "face_on";
+          return `
+            <div class="shot-row-card dry-row">
+              <div style="min-width:0;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ice);">Essai #${filteredDry.length - i}</span>
+                  <strong style="font-size:14px;">${club.name}</strong>
+                  <span class="angle-badge ${isFo ? "fo" : ""}">${isFo ? "FO" : "DTL"}</span>
+                </div>
+                <div style="font-size:11.5px;color:var(--text-2);margin-top:4px;">
+                  Tempo <strong>${d.tempoRatio.toFixed(1)}:1</strong> · Vitesse <strong>${d.clubSpeedMph.toFixed(0)} mph</strong> · ${d.timestamp}
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <button class="icon-pill" style="height:34px;font-size:11.5px;border-color:var(--accent);color:var(--accent);" onclick="promoteDryToReal('${d.id}')">✓ Vrai coup</button>
+                <button class="icon-pill" style="height:34px;min-width:34px;padding:0;color:var(--text-2);" onclick="deleteDrySwing('${d.id}')" title="Supprimer">✕</button>
+              </div>
+            </div>`;
+        }).join("");
+        return;
+      }
+
+      dryActionsEl.classList.add("hidden");
+      const filtered = state.shots.filter((s) => {
+        if (state.historyClubFilter !== "all" && s.clubSlotId !== state.historyClubFilter) return false;
+        if (state.historyAngleFilter !== "all" && s.cameraAngle !== state.historyAngleFilter) return false;
+        if (state.historyFavOnly && !s.favorite) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="card" style="text-align:center;color:var(--text-2);font-size:13px;padding:24px;">Aucun coup ne correspond à ces filtres.</div>`;
+        return;
+      }
+
+      const chosenCols = state.historyMetrics.slice(0, 2);
+      listEl.innerHTML = filtered.map((s) => {
+        const club = getClub(s.clubSlotId) || { name: "Fer 7" };
+        const globalNum = state.shots.length - state.shots.findIndex((x) => x.id === s.id);
+        const isFo = s.cameraAngle === "face_on";
+        const colsHtml = chosenCols.map((mId) => {
+          const m = formatShotMetric(s, mId);
+          return `
+            <div class="shot-metric-col">
+              <div class="shot-metric-val">${m.shortValue}</div>
+              <div class="shot-metric-lbl">${METRIC_CATALOG.find((x) => x.id === mId).shortLabel}</div>
+            </div>`;
+        }).join("");
+
+        return `
+          <div class="shot-row-card" onclick="openShotDetail('${s.id}', 'history')">
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text-3);">#${globalNum}</span>
+                <strong style="font-size:14.5px;color:var(--text);">${club.name}</strong>
+                <span class="angle-badge ${isFo ? "fo" : ""}">${isFo ? "FO" : "DTL"}</span>
+              </div>
+              <div style="font-size:11px;color:var(--text-3);margin-top:3px;">
+                ${s.timestamp} · ${s.cameraPlacement === "front" ? "Miroir 60" : "Arrière 120"}
+              </div>
+            </div>
+            <div class="shot-row-metrics">
+              ${colsHtml}
+              <button class="star-btn ${s.favorite ? "fav" : ""}" onclick="toggleFavoriteShot('${s.id}', event)" title="Favori">${s.favorite ? "★" : "☆"}</button>
+              <span style="color:var(--text-3);font-weight:700;font-size:16px;">›</span>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderStudio() {
+      const shot = getActiveShot();
+      if (!shot) return;
+      const club = getClub(shot.clubSlotId) || getClub(7);
+      const isFace = shot.cameraAngle === "face_on";
+      const camLbl = shot.cameraPlacement === "front" ? "Miroir 60 FPS" : shot.cameraPlacement === "none" ? "IMU seul" : "Arrière 120 FPS";
+      const displayCarry = state.ballType === "range_ball" ? shot.carryM : shot.rangeCarryM;
+      const carryPrecise = state.devices.radar;
+      const speedPrecise = state.devices.radar;
+
+      // 1. Scrollable Top Card: Context + Compact Impact Thumbnail -> Fullscreen Button
+      const previewCue = isFace
+        ? `Transfert latéral à l'impact : +${shot.pelvicShiftCm} cm · Appui jambe avant stable.`
+        : `Posture à l'impact : avancée bassin +${shot.earlyExtensionCm} cm · Plan de swing régulier.`;
+
+      document.getElementById("studio-video-card").innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:16px;color:var(--text);">${club ? club.name : "Fer 7"}</strong>
+            <span class="angle-badge ${isFace ? "fo" : ""}">${isFace ? "Face-On" : "DTL"}</span>
+            <span style="font-size:11.5px;color:var(--text-2);font-weight:600;">${camLbl} · ${shot.timestamp}</span>
+          </div>
+          <button class="star-btn ${shot.favorite ? "fav" : ""}" onclick="toggleFavoriteShot('${shot.id}', event)" title="Favori">
+            ${shot.favorite ? "★" : "☆"}
+          </button>
+        </div>
+
+        <div class="impact-thumb-box" onclick="openFullscreenVideo()">
+          ${buildSwingSvg(shot.cameraAngle, 7, 154, shot.earlyExtensionCm, false)}
+          <div class="impact-thumb-overlay" style="background:linear-gradient(180deg, rgba(8,12,20,0.42) 0%, rgba(8,12,20,0) 45%, rgba(8,12,20,0.45) 100%);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="background:rgba(15,23,42,0.78);color:#E0F2FE;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid rgba(56,189,248,0.4);">
+                Impact (P7) · ${isFace ? "Face-On" : "DTL"}
+              </span>
+              <span style="background:rgba(15,23,42,0.78);color:#CBD5E1;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;">
+                Auto-clip 2,4 s
+              </span>
+            </div>
+            <div style="display:flex;justify-content:flex-end;">
+              <span style="background:rgba(15,23,42,0.78);color:#F8FAFC;font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);">
+                ⛶ Plein écran
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <button class="cta-btn signal" style="width:100%;min-height:46px;margin-top:10px;font-size:13.5px;" onclick="openFullscreenVideo()">
+          ▶ Voir le swing en plein écran
+        </button>
+
+        <div style="margin-top:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+          <div style="font-size:12.5px;color:var(--text-2);line-height:1.4;">
+            <strong style="color:var(--text);">Aperçu analyse :</strong> ${previewCue}
+          </div>
+        </div>
+      `;
+
+      // 2. Full Scrollable Metrics Below Video Card
+      const arcCol = state.darkMode ? "#38BDF8" : "#1D4ED8";
+      const arcFill = state.darkMode ? "rgba(56,189,248,0.12)" : "rgba(29,78,216,0.09)";
+      const baseLine = state.darkMode ? "#334155" : "#CBD5E1";
+
+      const strikeLabels = { center: "Centre", toe: "Pointe", heel: "Talon" };
+      const signMm = shot.strikeMm >= 0 ? `+${shot.strikeMm}` : `${shot.strikeMm}`;
+      const dotX = Math.max(82, Math.min(238, 160 + shot.strikeMm * 4.2));
+      const dotY = shot.strikeLocation === "center" ? 30 : shot.strikeLocation === "toe" ? 27 : 36;
+      const faceBg = state.darkMode ? "#111318" : "#F1F5F9";
+      const faceBorder = state.darkMode ? "#334155" : "#CBD5E1";
+      const grooveCol = state.darkMode ? "#252A36" : "#CBD5E1";
+      const ringCol = state.darkMode ? "#38BDF8" : "#1D4ED8";
+      const ringFill = state.darkMode ? "none" : "rgba(29,78,216,0.08)";
+
+      const pathStr = shot.clubPathDeg >= 0 ? `+${shot.clubPathDeg.toFixed(1)}°` : `${shot.clubPathDeg.toFixed(1)}°`;
+      const pathSub = shot.clubPathDeg >= 0 ? "Intérieur → Ext." : "Extérieur → Int.";
+      const latStr = shot.lateralM >= 0 ? `+${shot.lateralM.toFixed(1)}` : `${shot.lateralM.toFixed(1)}`;
+      const latSub = shot.lateralM < -0.5 ? "Légèrement gauche" : shot.lateralM > 0.5 ? "Légèrement droite" : "Dans l'axe";
       const f = shot.feel;
-      const parts = [f.strike, f.flight, f.note].filter(Boolean);
-      document.getElementById("studio-feel-summary").textContent = parts.length
-        ? `Votre ressenti : ${parts.join(" · ")}`
-        : "Aucun ressenti noté sur ce coup.";
+      const feelParts = [f.strike, f.flight, f.note].filter(Boolean);
+
+      document.getElementById("studio-metrics-scroll").innerHTML = `
+        <div class="distance-hero-card">
+          <div>
+            <div class="distance-eyebrow">${state.ballType === "range_ball" ? "Portée équiv. parcours" : "Portée mesurée"}</div>
+            <div class="distance-val">${Math.round(displayCarry)}<span class="distance-unit">m</span></div>
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+              <span class="trust-pill ${carryPrecise ? "trust-precise" : "trust-estimated"}">${carryPrecise ? "Précis" : "Estimé ±8%"}</span>
+              <span style="font-size:11.5px;color:var(--text-2);font-weight:600;">${shot.shotShape}</span>
+            </div>
+          </div>
+          <svg width="112" height="80" viewBox="0 0 116 82" fill="none">
+            <line x1="6" y1="70" x2="110" y2="70" stroke="${baseLine}" stroke-width="1.5"/>
+            <path d="M10 70 Q 58 6 102 70" stroke="${arcCol}" stroke-width="3" fill="${arcFill}"/>
+            <circle cx="102" cy="70" r="4.5" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="1.6"/>
+            <text x="58" y="18" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700">Apex ${shot.apexM}m</text>
+          </svg>
+        </div>
+
+        <div class="impact-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:800;color:var(--text);">Zone d'impact face de club</span>
+            <span style="font-size:11.5px;font-weight:700;color:${state.darkMode ? "#38BDF8" : "#1D4ED8"};">${strikeLabels[shot.strikeLocation]} (${signMm} mm)</span>
+          </div>
+          <svg viewBox="0 0 320 64" width="100%" height="64">
+            <rect x="64" y="6" width="192" height="52" rx="11" fill="${faceBg}" stroke="${faceBorder}" stroke-width="1.5"/>
+            <line x1="84" y1="20" x2="236" y2="20" stroke="${grooveCol}"/>
+            <line x1="84" y1="32" x2="236" y2="32" stroke="${grooveCol}"/>
+            <line x1="84" y1="44" x2="236" y2="44" stroke="${grooveCol}"/>
+            <circle cx="160" cy="32" r="14" fill="${ringFill}" stroke="${ringCol}" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <circle cx="${dotX.toFixed(1)}" cy="${dotY}" r="6.5" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="2"/>
+            <text x="16" y="36" fill="#64748B" font-size="9.5" font-weight="700" font-family="JetBrains Mono">TALON</text>
+            <text x="266" y="36" fill="#64748B" font-size="9.5" font-weight="700" font-family="JetBrains Mono">POINTE</text>
+          </svg>
+        </div>
+
+        <div class="cross-grid">
+          <div class="cross-cell">
+            <div class="cross-head">
+              <span class="cross-label">Tempo</span>
+              <span class="trust-pill trust-precise">Précis</span>
+            </div>
+            <div class="cross-val">${shot.tempoRatio.toFixed(1)}:1</div>
+            <div class="cross-sub accent">Zone cible Tour</div>
+          </div>
+          <div class="cross-cell">
+            <div class="cross-head">
+              <span class="cross-label">Vitesse club</span>
+              <span class="trust-pill ${speedPrecise ? "trust-precise" : "trust-estimated"}">${speedPrecise ? "Précis" : "Estimé"}</span>
+            </div>
+            <div class="cross-val">${shot.clubSpeedMph.toFixed(0)}<span class="cross-unit"> mph</span></div>
+            <div class="cross-sub">+1.4 mph vs moy.</div>
+          </div>
+          <div class="cross-cell">
+            <div class="cross-head">
+              <span class="cross-label">Chemin club</span>
+              <span class="trust-pill trust-precise">Précis</span>
+            </div>
+            <div class="cross-val">${pathStr}</div>
+            <div class="cross-sub">${pathSub}</div>
+          </div>
+          <div class="cross-cell">
+            <div class="cross-head">
+              <span class="cross-label">Dispersion</span>
+              <span class="trust-pill ${carryPrecise ? "trust-precise" : "trust-estimated"}">${carryPrecise ? "Précis" : "Estimé"}</span>
+            </div>
+            <div class="cross-val">${latStr}<span class="cross-unit"> m</span></div>
+            <div class="cross-sub">${latSub}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-label" style="margin-bottom:6px;">
+            <span>Ressenti &amp; actions</span>
+            <span style="font-size:11px;color:var(--text-3);">${shot.timestamp}</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-2);margin-bottom:10px;">
+            ${feelParts.length ? `Votre ressenti : ${feelParts.join(" · ")}` : "Aucun ressenti noté sur ce coup."}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
+            <button class="cta-btn signal" style="min-height:46px;font-size:13.5px;" onclick="openShotFeelSheet()">Noter mon ressenti</button>
+            <button class="soft-btn" style="min-height:46px;color:var(--danger);border-color:var(--danger-soft);" onclick="deleteShot('${shot.id}')" title="Supprimer ce coup">🗑</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFullscreenVideo() {
+      const el = document.getElementById("fullscreen-video-overlay");
+      const open = state.screen === "studio" && state.fullscreenVideoOpen;
+      el.classList.toggle("hidden", !open);
+      if (!open) return;
+
+      const shot = getActiveShot();
+      if (!shot) return;
+      const club = getClub(shot.clubSlotId) || getClub(7);
+      const isFace = shot.cameraAngle === "face_on";
+      const camLbl = shot.cameraPlacement === "front" ? "Miroir 60 FPS" : "Arrière 120 FPS";
+
+      el.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <button class="vf-pill" onclick="closeFullscreenVideo()">✕ Fermer</button>
+          <span class="vf-pill ok">${club ? club.name : "Fer 7"} · ${isFace ? "Face-On" : "DTL"} · ${camLbl}</span>
+          <button class="vf-pill ${shot.favorite ? "warn" : ""}" onclick="toggleFavoriteShot('${shot.id}', event)">${shot.favorite ? "★" : "☆"}</button>
+        </div>
+
+        <div class="fs-stage">
+          <span class="fs-impact-tag ${state.phase === 7 ? "at-impact" : ""}">
+            ${state.phase === 7 ? "⚡ Impact (P7)" : `P${state.phase} · ${ALL_PHASE_NAMES[state.phase]}`}
+          </span>
+          <div style="width:100%;padding:0 12px;">
+            ${buildSwingSvg(shot.cameraAngle, state.phase, 360, shot.earlyExtensionCm, false)}
+          </div>
+        </div>
+
+        <div class="fs-controls">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <button class="cta-btn" style="min-height:42px;min-width:86px;padding:0 12px;font-size:13px;" onclick="togglePlay()">
+              ${state.playing ? "⏸ Pause" : "▶ Lire"}
+            </button>
+            <input type="range" min="1" max="10" step="1" value="${state.phase}" class="range-slider" id="fs-slider" oninput="setPhase(Number(this.value))" />
+            <button class="vf-pill" style="min-height:38px;font-family:var(--mono);" onclick="cyclePlaybackSpeed()">${state.playbackSpeed}x</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#94A3B8;">
+            <span>P1 Adresse</span>
+            <button class="vf-pill ${state.phase === 7 ? "warn" : ""}" style="padding:3px 9px;font-size:11px;" onclick="setPhase(7)">⚡ Sauter à l'impact</button>
+            <span>P10 Finish</span>
+          </div>
+          <div style="text-align:center;font-size:11px;color:#64748B;border-top:1px solid rgba(148,163,184,0.14);padding-top:7px;">
+            Lecteur plein écran · L'analyse vidéo complète (tracés, comparaison) sera ajoutée dans une étape dédiée.
+          </div>
+        </div>
+      `;
     }
 
     function renderJournal() {
@@ -2931,7 +4508,10 @@
       renderSetup();
       renderArCalibration();
       renderLive();
+      renderBlackout();
+      renderHistory();
       renderStudio();
+      renderFullscreenVideo();
       renderJournal();
     }
 
