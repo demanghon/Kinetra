@@ -1,20 +1,41 @@
 {
   "expo": {
-    "name": "Kinetra Telemetry",
-    "slug": "kinetra-telemetry",
+    "name": "Kinetra",
+    "slug": "kinetra-mobile",
     "version": "1.0.0",
+    "scheme": "kinetra",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0A0F16",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F4F6F9",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.kinetra.telemetry"
+      "bundleIdentifier": "com.kinetra.app"
     },
     "android": {
-      "package": "com.kinetra.telemetry",
+      "package": "com.kinetra.app",
+      "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
-        "backgroundColor": "#0A0F16"
-      }
+        "backgroundColor": "#111318"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Kinetra utilise la caméra (120/60 FPS) pour calibrer l'angle DTL/Face-On et filmer vos swings 100 % hors-ligne.",
+          "microphonePermission": "Kinetra utilise le micro comme capteur acoustique silencieux pour synchroniser l'instant exact de l'impact (P7)."
+        }
+      ],
+      "expo-video",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }

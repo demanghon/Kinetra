@@ -1,0 +1,563 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Haptics from "expo-haptics";
+import { INITIAL_SHOT_TELEMETRY, KINETRA_BAG_14_CLUBS, buildTrajectoryCurve } from "../data/telemetryPresets.ts";
+import {
+  ALL_DETAIL_METRIC_IDS,
+  DEFAULT_DETAIL_METRIC_IDS,
+  type CameraAngle,
+  type CameraPlacement,
+  type MobileShot,
+} from "../domain/metric-catalog.ts";
+import {
+  BUILTIN_MARK_PRESETS,
+  DEFAULT_MARKS_STATE,
+  buildAllMarksState,
+  type MarkKey,
+  type MarkPreset,
+  type MarksState,
+} from "../domain/marks-catalog.ts";
+import { useSystemResolvedTheme, type ThemeMode } from "../theme/use-kinetra-theme.ts";
+
+const STORAGE_KEY_PREFS = "kinetra.native.prefs.v1";
+const STORAGE_KEY_DETAIL_METRICS = "kinetra.native.detailMetrics.v1";
+const STORAGE_KEY_CUSTOM_PRESETS = "kinetra.native.markPresets.v1";
+
+export type ScreenDisplayMode = "auto" | "on" | "off";
+export type CoachEngineMode = "v1" | "v2";
+export type PauseReason = "none" | "manual" | "browsing" | "tripod_moved";
+
+export interface DevicesState {
+  camera: boolean;
+  imu: boolean;
+  radar: boolean;
+}
+
+function buildInitialMobileShots(): MobileShot[] {
+  return INITIAL_SHOT_TELEMETRY.map((s, idx) => {
+    const isFace = idx % 2 === 1;
+    return {
+      ...s,
+      cameraAngle: isFace ? "face_on" : "dtl",
+      cameraPlacement: isFace ? "front" : "rear",
+      favorite: idx === 0,
+      isDrySwing: false,
+      earlyExtensionCm: isFace ? 1.8 : idx === 0 ? 1.9 : 3.4,
+      pelvicShiftCm: isFace ? 4.8 : 6.1,
+      hipToLeadWallCm: isFace ? -2.2 : 0.4,
+      spineP1Deg: 38,
+      spineP7Deg: idx === 0 ? 36 : 33,
+      headStabilityCm: 1.4,
+      shaftLeanDeg: isFace ? 2 : -4,
+      lagAngleDeg: 94,
+      leadArmExtP8Deg: isFace ? 150.3 : 168,
+      feelNote: "",
+    };
+  });
+}
+
+function buildInitialDrySwings(): MobileShot[] {
+  const base = INITIAL_SHOT_TELEMETRY[0];
+  return [
+    {
+      ...base,
+      id: "dry-swing-1",
+      label: "Coup d'essai #1 · Fer 7",
+      badge: "ESSAI",
+      timestamp: "09:47",
+      cameraAngle: "face_on",
+      cameraPlacement: "front",
+      favorite: false,
+      isDrySwing: true,
+      clubSpeedMph: 80.5,
+      clubSpeedKmh: 129.5,
+      tempoRatio: 3.1,
+      earlyExtensionCm: 1.6,
+      pelvicShiftCm: 5.5,
+      hipToLeadWallCm: -0.5,
+      spineP1Deg: 38,
+      spineP7Deg: 37,
+      headStabilityCm: 1.2,
+      shaftLeanDeg: -2,
+      lagAngleDeg: 92,
+      leadArmExtP8Deg: 168,
+      feelNote: "",
+    },
+  ];
+}
+
+interface KinetraContextValue {
+  themeMode: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
+  resolvedTheme: ReturnType<typeof useSystemResolvedTheme>;
+
+  activeClubSlot: number;
+  setActiveClubSlot: (slotId: number) => void;
+  ballType: "range_ball" | "tour_ball";
+  setBallType: (b: "range_ball" | "tour_ball") => void;
+  devices: DevicesState;
+  toggleDevice: (key: keyof DevicesState) => void;
+
+  cameraPlacement: CameraPlacement;
+  setCameraPlacement: (p: CameraPlacement) => void;
+  cameraLens: "0.5x" | "1x";
+  setCameraLens: (l: "0.5x" | "1x") => void;
+  detectedAngle: CameraAngle;
+  setDetectedAngle: (a: CameraAngle) => void;
+  screenDisplayMode: ScreenDisplayMode;
+  setScreenDisplayMode: (m: ScreenDisplayMode) => void;
+  isBlackoutActive: boolean;
+  cueFlashEnabled: boolean;
+  setCueFlashEnabled: (v: boolean) => void;
+  cueBeepEnabled: boolean;
+  setCueBeepEnabled: (v: boolean) => void;
+  showDryInHud: boolean;
+  setShowDryInHud: (v: boolean) => void;
+
+  sessionPaused: boolean;
+  pauseReason: PauseReason;
+  pauseSession: (reason: PauseReason) => void;
+  resumeSession: () => void;
+
+  shots: MobileShot[];
+  drySwings: MobileShot[];
+  recordNewShot: (opts: { isDrySwing?: boolean; localVideoUri?: string }) => MobileShot;
+  toggleFavoriteShot: (id: string) => void;
+  promoteDryToReal: (id: string) => void;
+  clearDrySwings: () => void;
+  deleteShot: (id: string) => void;
+  updateShotFeelNote: (id: string, note: string) => void;
+
+  detailMetrics: string[];
+  toggleDetailMetric: (id: string) => void;
+  setAllDetailMetrics: (all: boolean) => void;
+
+  coachEngineMode: CoachEngineMode;
+  setCoachEngineMode: (m: CoachEngineMode) => void;
+
+  marks: MarksState;
+  marksVisible: boolean;
+  setMarksVisible: (v: boolean) => void;
+  activeMarkPreset: string;
+  customMarkPresets: MarkPreset[];
+  toggleSingleMark: (key: MarkKey) => void;
+  applyMarkPreset: (presetId: string) => void;
+  saveCustomMarkPreset: (name: string) => void;
+  deleteCustomMarkPreset: (presetId: string) => void;
+
+  companionUrl: string;
+  setCompanionUrl: (u: string) => void;
+}
+
+const KinetraContext = createContext<KinetraContextValue | null>(null);
+
+export function KinetraProvider({ children }: { children: React.ReactNode }) {
+  const [hydrated, setHydrated] = useState(false);
+  const [themeMode, setThemeModeState] = useState<ThemeMode>("light");
+  const [activeClubSlot, setActiveClubSlotState] = useState<number>(7);
+  const [ballType, setBallTypeState] = useState<"range_ball" | "tour_ball">("range_ball");
+  const [devices, setDevices] = useState<DevicesState>({ camera: true, imu: true, radar: false });
+  const [cameraPlacement, setCameraPlacementState] = useState<CameraPlacement>("rear");
+  const [cameraLens, setCameraLensState] = useState<"0.5x" | "1x">("0.5x");
+  const [detectedAngle, setDetectedAngleState] = useState<CameraAngle>("dtl");
+  const [screenDisplayMode, setScreenDisplayModeState] = useState<ScreenDisplayMode>("auto");
+  const [cueFlashEnabled, setCueFlashEnabled] = useState<boolean>(true);
+  const [cueBeepEnabled, setCueBeepEnabled] = useState<boolean>(false);
+  const [showDryInHud, setShowDryInHud] = useState<boolean>(false);
+  const [sessionPaused, setSessionPaused] = useState<boolean>(false);
+  const [pauseReason, setPauseReason] = useState<PauseReason>("none");
+
+  const [shots, setShots] = useState<MobileShot[]>(() => buildInitialMobileShots());
+  const [drySwings, setDrySwings] = useState<MobileShot[]>(() => buildInitialDrySwings());
+  const [detailMetrics, setDetailMetrics] = useState<string[]>(DEFAULT_DETAIL_METRIC_IDS);
+  const [coachEngineMode, setCoachEngineModeState] = useState<CoachEngineMode>("v1");
+
+  const [marks, setMarks] = useState<MarksState>(DEFAULT_MARKS_STATE);
+  const [marksVisible, setMarksVisible] = useState<boolean>(true);
+  const [activeMarkPreset, setActiveMarkPreset] = useState<string>("essentiel");
+  const [customMarkPresets, setCustomMarkPresets] = useState<MarkPreset[]>([]);
+  const [companionUrl, setCompanionUrl] = useState<string>(
+    "https://demanghon-20qd003mmz.tail33bc2e.ts.net:8443"
+  );
+
+  const resolvedTheme = useSystemResolvedTheme(themeMode);
+
+  // Hydrate persisted preferences from Pixel 9 Pro local storage
+  useEffect(() => {
+    (async () => {
+      try {
+        const [rawPrefs, rawMetrics, rawPresets] = await Promise.all([
+          AsyncStorage.getItem(STORAGE_KEY_PREFS),
+          AsyncStorage.getItem(STORAGE_KEY_DETAIL_METRICS),
+          AsyncStorage.getItem(STORAGE_KEY_CUSTOM_PRESETS),
+        ]);
+        if (rawPrefs) {
+          const p = JSON.parse(rawPrefs);
+          if (p.themeMode) setThemeModeState(p.themeMode);
+          if (typeof p.activeClubSlot === "number") setActiveClubSlotState(p.activeClubSlot);
+          if (p.ballType) setBallTypeState(p.ballType);
+          if (p.cameraPlacement) setCameraPlacementState(p.cameraPlacement);
+          if (p.cameraLens) setCameraLensState(p.cameraLens);
+          if (p.detectedAngle) setDetectedAngleState(p.detectedAngle);
+          if (p.screenDisplayMode) setScreenDisplayModeState(p.screenDisplayMode);
+          if (p.coachEngineMode) setCoachEngineModeState(p.coachEngineMode);
+          if (typeof p.companionUrl === "string") setCompanionUrl(p.companionUrl);
+        }
+        if (rawMetrics) {
+          const parsed = JSON.parse(rawMetrics);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setDetailMetrics(parsed.filter((id: string) => ALL_DETAIL_METRIC_IDS.includes(id)));
+          }
+        }
+        if (rawPresets) {
+          const parsed = JSON.parse(rawPresets);
+          if (Array.isArray(parsed)) setCustomMarkPresets(parsed);
+        }
+      } catch {
+        // Ignore storage errors on first launch
+      } finally {
+        setHydrated(true);
+      }
+    })();
+  }, []);
+
+  // Persist user preferences cleanly
+  useEffect(() => {
+    if (!hydrated) return;
+    AsyncStorage.setItem(
+      STORAGE_KEY_PREFS,
+      JSON.stringify({
+        themeMode,
+        activeClubSlot,
+        ballType,
+        cameraPlacement,
+        cameraLens,
+        detectedAngle,
+        screenDisplayMode,
+        coachEngineMode,
+        companionUrl,
+      })
+    ).catch(() => {});
+  }, [
+    hydrated,
+    themeMode,
+    activeClubSlot,
+    ballType,
+    cameraPlacement,
+    cameraLens,
+    detectedAngle,
+    screenDisplayMode,
+    coachEngineMode,
+    companionUrl,
+  ]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    AsyncStorage.setItem(STORAGE_KEY_DETAIL_METRICS, JSON.stringify(detailMetrics)).catch(() => {});
+  }, [hydrated, detailMetrics]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    AsyncStorage.setItem(STORAGE_KEY_CUSTOM_PRESETS, JSON.stringify(customMarkPresets)).catch(() => {});
+  }, [hydrated, customMarkPresets]);
+
+  const isBlackoutActive = useMemo(() => {
+    if (sessionPaused) return false;
+    if (screenDisplayMode === "off") return true;
+    if (screenDisplayMode === "on") return false;
+    return cameraPlacement === "rear";
+  }, [sessionPaused, screenDisplayMode, cameraPlacement]);
+
+  function hapticTick() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  }
+
+  function toggleDevice(key: keyof DevicesState) {
+    if (key === "camera") return;
+    hapticTick();
+    setDevices((prev) => ({ ...prev, [key]: !prev[key] }));
+  }
+
+  function recordNewShot(opts: { isDrySwing?: boolean; localVideoUri?: string }): MobileShot {
+    Haptics.notificationAsync(
+      opts.isDrySwing
+        ? Haptics.NotificationFeedbackType.Warning
+        : Haptics.NotificationFeedbackType.Success
+    ).catch(() => {});
+
+    const club =
+      KINETRA_BAG_14_CLUBS.find((c) => c.slotId === activeClubSlot) ?? KINETRA_BAG_14_CLUBS[6];
+    const now = new Date();
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const clubSpeedMph = Number((78 + (14 - club.slotId) * 2.1 + (Math.random() - 0.5) * 3.5).toFixed(1));
+    const smashFactor = Number((club.targetSmash - 0.04 + (Math.random() - 0.5) * 0.06).toFixed(2));
+    const ballSpeedMph = Number((clubSpeedMph * smashFactor).toFixed(1));
+    const carryDistanceM = Number((ballSpeedMph * 1.18).toFixed(1));
+    const tourNormalizedCarryM = Number((carryDistanceM * 1.08).toFixed(1));
+    const apexHeightM = Number((22 + Math.random() * 6).toFixed(1));
+    const lateralDispersionM = Number(((Math.random() - 0.5) * 7.2).toFixed(1));
+    const flightTimeS = Number((4.8 + Math.random() * 0.8).toFixed(1));
+    const strikeOptions: ("heel" | "center" | "toe")[] = ["center", "center", "toe", "heel"];
+    const strikeLocation = strikeOptions[Math.floor(Math.random() * strikeOptions.length)];
+    const strikeOffsetMm = strikeLocation === "center" ? 2 : strikeLocation === "toe" ? 8 : -7;
+    const isFace = detectedAngle === "face_on";
+    const newShot: MobileShot = {
+      id: `shot-${Date.now()}`,
+      label: `${club.name} · ${isFace ? "Face-On" : "DTL"}`,
+      badge: opts.isDrySwing ? "ESSAI" : `COUP #${shots.length + 1}`,
+      timestamp: hhmm,
+      clubSlotId: club.slotId,
+      clubName: club.name,
+      shaftModel: "Standard",
+      ballType,
+      carryDistanceM,
+      tourNormalizedCarryM,
+      totalDistanceM: Number((tourNormalizedCarryM * 1.07).toFixed(1)),
+      ballSpeedMph,
+      ballSpeedKmh: Number((ballSpeedMph * 1.609).toFixed(1)),
+      clubSpeedMph,
+      clubSpeedKmh: Number((clubSpeedMph * 1.609).toFixed(1)),
+      smashFactor,
+      launchAngleDeg: Number((club.loftDeg * 0.55).toFixed(1)),
+      backspinRpm: Math.round(club.targetSpinRpm + (Math.random() - 0.5) * 700),
+      sidespinRpm: lateralDispersionM < 0 ? -320 : 280,
+      apexHeightM,
+      flightTimeS,
+      lateralDispersionM,
+      shotShape:
+        Math.abs(lateralDispersionM) < 1.5
+          ? "Droit"
+          : lateralDispersionM < 0
+            ? "Draw léger"
+            : "Fade léger",
+      clubPathDeg: Number(((Math.random() - 0.35) * 4.2).toFixed(1)),
+      faceAngleDeg: Number(((Math.random() - 0.5) * 3.0).toFixed(1)),
+      faceToPathDeg: Number(((Math.random() - 0.5) * 2.6).toFixed(1)),
+      attackAngleDeg: Number((-3.2 + (Math.random() - 0.5) * 1.4).toFixed(1)),
+      dynamicLoftDeg: Number((club.loftDeg - 7.5).toFixed(1)),
+      strikeLocation,
+      strikeOffsetMm,
+      strikeVerticalMm: -1.2,
+      axialGyroTwistDegS: Math.round(-strikeOffsetMm * 18),
+      impactPeakG: 15.8,
+      leadDeflectionMm: 11.2,
+      toeDownDeflectionMm: 3.1,
+      dynamicLoftDeltaDeg: 1.2,
+      kickVelocityMS: 0.98,
+      backswingMs: 840,
+      downswingMs: 280,
+      tempoRatio: Number((2.8 + Math.random() * 0.45).toFixed(2)),
+      trajectory: buildTrajectoryCurve(tourNormalizedCarryM, apexHeightM, lateralDispersionM, flightTimeS),
+      metricInsight: "Capture on-device Pixel 9 Pro.",
+      cameraAngle: detectedAngle,
+      cameraPlacement,
+      favorite: false,
+      isDrySwing: Boolean(opts.isDrySwing),
+      localVideoUri: opts.localVideoUri,
+      earlyExtensionCm: isFace ? 1.8 : Number((1.9 + Math.random() * 2.1).toFixed(1)),
+      pelvicShiftCm: isFace ? Number((4.5 + Math.random() * 2.2).toFixed(1)) : 6.0,
+      hipToLeadWallCm: isFace ? Number((-2.4 + Math.random() * 2.5).toFixed(1)) : 0.3,
+      spineP1Deg: 38,
+      spineP7Deg: 35,
+      headStabilityCm: 1.3,
+      shaftLeanDeg: isFace ? (Math.random() > 0.5 ? 2 : -3) : -4,
+      lagAngleDeg: 93,
+      leadArmExtP8Deg: isFace ? 156 : 168,
+      feelNote: "",
+    };
+
+    if (opts.isDrySwing) {
+      setDrySwings((prev) => [newShot, ...prev]);
+    } else {
+      setShots((prev) => [newShot, ...prev]);
+    }
+    return newShot;
+  }
+
+  function toggleFavoriteShot(id: string) {
+    hapticTick();
+    setShots((prev) => prev.map((s) => (s.id === id ? { ...s, favorite: !s.favorite } : s)));
+  }
+
+  function promoteDryToReal(id: string) {
+    hapticTick();
+    setDrySwings((prev) => {
+      const target = prev.find((d) => d.id === id);
+      if (target) {
+        setShots((sPrev) => [{ ...target, isDrySwing: false, badge: `COUP #${sPrev.length + 1}` }, ...sPrev]);
+      }
+      return prev.filter((d) => d.id !== id);
+    });
+  }
+
+  function clearDrySwings() {
+    hapticTick();
+    setDrySwings([]);
+  }
+
+  function deleteShot(id: string) {
+    hapticTick();
+    setShots((prev) => prev.filter((s) => s.id !== id));
+  }
+
+  function updateShotFeelNote(id: string, note: string) {
+    setShots((prev) => prev.map((s) => (s.id === id ? { ...s, feelNote: note } : s)));
+  }
+
+  function toggleDetailMetric(id: string) {
+    hapticTick();
+    setDetailMetrics((prev) => {
+      if (prev.includes(id)) {
+        if (prev.length <= 1) return prev;
+        return prev.filter((x) => x !== id);
+      }
+      return [...prev, id];
+    });
+  }
+
+  function setAllDetailMetrics(all: boolean) {
+    hapticTick();
+    setDetailMetrics(all ? [...ALL_DETAIL_METRIC_IDS] : [...DEFAULT_DETAIL_METRIC_IDS]);
+  }
+
+  function toggleSingleMark(key: MarkKey) {
+    hapticTick();
+    setMarksVisible(true);
+    setActiveMarkPreset("custom");
+    setMarks((prev) => ({ ...prev, [key]: !prev[key] }));
+  }
+
+  function applyMarkPreset(presetId: string) {
+    hapticTick();
+    setMarksVisible(true);
+    if (presetId === "all") {
+      setMarks(buildAllMarksState(true));
+      setActiveMarkPreset("all");
+      return;
+    }
+    if (presetId === "none") {
+      setMarks(buildAllMarksState(false));
+      setActiveMarkPreset("none");
+      return;
+    }
+    const found = [...BUILTIN_MARK_PRESETS, ...customMarkPresets].find((p) => p.id === presetId);
+    if (found) {
+      setMarks({ ...buildAllMarksState(false), ...found.marks });
+      setActiveMarkPreset(found.id);
+    }
+  }
+
+  function saveCustomMarkPreset(name: string) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    hapticTick();
+    const created: MarkPreset = {
+      id: `user-${Date.now()}`,
+      name: trimmed,
+      marks: { ...marks },
+    };
+    setCustomMarkPresets((prev) => [...prev, created]);
+    setActiveMarkPreset(created.id);
+  }
+
+  function deleteCustomMarkPreset(presetId: string) {
+    hapticTick();
+    setCustomMarkPresets((prev) => prev.filter((p) => p.id !== presetId));
+    if (activeMarkPreset === presetId) setActiveMarkPreset("custom");
+  }
+
+  const value: KinetraContextValue = {
+    themeMode,
+    setThemeMode: (m) => {
+      hapticTick();
+      setThemeModeState(m);
+    },
+    resolvedTheme,
+    activeClubSlot,
+    setActiveClubSlot: (slotId) => {
+      hapticTick();
+      setActiveClubSlotState(slotId);
+    },
+    ballType,
+    setBallType: (b) => {
+      hapticTick();
+      setBallTypeState(b);
+    },
+    devices,
+    toggleDevice,
+    cameraPlacement,
+    setCameraPlacement: (p) => {
+      hapticTick();
+      setCameraPlacementState(p);
+    },
+    cameraLens,
+    setCameraLens: (l) => {
+      hapticTick();
+      setCameraLensState(l);
+    },
+    detectedAngle,
+    setDetectedAngle: (a) => {
+      hapticTick();
+      setDetectedAngleState(a);
+    },
+    screenDisplayMode,
+    setScreenDisplayMode: (m) => {
+      hapticTick();
+      setScreenDisplayModeState(m);
+    },
+    isBlackoutActive,
+    cueFlashEnabled,
+    setCueFlashEnabled,
+    cueBeepEnabled,
+    setCueBeepEnabled,
+    showDryInHud,
+    setShowDryInHud,
+    sessionPaused,
+    pauseReason,
+    pauseSession: (reason) => {
+      hapticTick();
+      setSessionPaused(true);
+      setPauseReason(reason);
+    },
+    resumeSession: () => {
+      hapticTick();
+      setSessionPaused(false);
+      setPauseReason("none");
+    },
+    shots,
+    drySwings,
+    recordNewShot,
+    toggleFavoriteShot,
+    promoteDryToReal,
+    clearDrySwings,
+    deleteShot,
+    updateShotFeelNote,
+    detailMetrics,
+    toggleDetailMetric,
+    setAllDetailMetrics,
+    coachEngineMode,
+    setCoachEngineMode: (m) => {
+      hapticTick();
+      setCoachEngineModeState(m);
+    },
+    marks,
+    marksVisible,
+    setMarksVisible,
+    activeMarkPreset,
+    customMarkPresets,
+    toggleSingleMark,
+    applyMarkPreset,
+    saveCustomMarkPreset,
+    deleteCustomMarkPreset,
+    companionUrl,
+    setCompanionUrl,
+  };
+
+  return <KinetraContext.Provider value={value}>{children}</KinetraContext.Provider>;
+}
+
+export function useKinetra() {
+  const ctx = useContext(KinetraContext);
+  if (!ctx) throw new Error("useKinetra must be used inside KinetraProvider");
+  return ctx;
+}
