@@ -1392,54 +1392,340 @@
       padding: 10px 12px;
       background: linear-gradient(180deg, rgba(8,12,20,0.35) 0%, rgba(8,12,20,0.12) 50%, rgba(8,12,20,0.72) 100%);
     }
+    /* OnForm-Style Fullscreen Video Analyzer (Marks on Real Video — Zero 3D Skeleton) */
     .fullscreen-video-overlay {
       position: absolute;
       inset: 0;
       z-index: 55;
-      background: #090C12;
+      background: #070A10;
       color: #F8FAFC;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+      overflow: hidden;
+      user-select: none;
     }
-    .fs-stage {
-      flex: 1;
+    .of-top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: max(12px, env(safe-area-inset-top)) 12px 14px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      margin: 12px 0;
-      border-radius: 20px;
-      background: radial-gradient(circle at 50% 35%, #19243A 0%, #0D121D 78%);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      position: relative;
-      overflow: hidden;
+      justify-content: space-between;
+      gap: 6px;
+      background: linear-gradient(180deg, rgba(7, 10, 16, 0.82) 0%, rgba(7, 10, 16, 0) 100%);
+      pointer-events: none;
     }
-    .fs-impact-tag {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      padding: 5px 10px;
+    .of-top-bar > * { pointer-events: auto; }
+    .of-glass-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.78);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #E0F2FE;
-      font-size: 11.5px;
+      background: rgba(15, 20, 30, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #F8FAFC;
+      font-family: var(--font);
+      font-size: 12px;
       font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
     }
-    .fs-impact-tag.at-impact {
-      background: rgba(255, 90, 31, 0.24);
+    .of-glass-btn.active {
+      background: rgba(37, 99, 235, 0.42);
+      border-color: #38BDF8;
+      color: #E0F2FE;
+    }
+    .of-glass-btn.signal-on {
+      background: rgba(255, 90, 31, 0.34);
       border-color: #FF5A1F;
       color: #FFEDD5;
     }
-    .fs-controls {
-      background: rgba(24, 28, 36, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 18px;
-      padding: 13px 14px;
+    .of-viewport {
+      flex: 1;
+      position: relative;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      background: #070A10;
+      overflow: hidden;
+      padding: 50px 0 186px;
+    }
+    .of-media-frame {
+      position: relative;
+      width: 100%;
+      max-width: 402px;
+      aspect-ratio: 1 / 1;
+      background: #0D121D;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .of-media-frame.split-frame {
+      flex: 1 1 0;
+      min-height: 0;
+      height: calc(50% - 4px);
+      width: auto;
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .of-video, .of-poster-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .of-ghost-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+    .of-svg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .of-draw-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 8;
+      touch-action: none;
+    }
+    .of-split-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 10;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(10, 14, 22, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #E0F2FE;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .of-split-tag.ref {
+      border-color: rgba(255, 90, 31, 0.65);
+      color: #FFEDD5;
+    }
+    .of-right-palette {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-58%);
+      z-index: 22;
+      background: rgba(15, 20, 30, 0.8);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 22px;
+      padding: 7px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .of-tool-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #E2E8F0;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .of-tool-btn.active {
+      background: rgba(37, 99, 235, 0.45);
+      border-color: #38BDF8;
+      color: #FFFFFF;
+    }
+    .of-color-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+    }
+    .of-popover {
+      position: absolute;
+      top: 58px;
+      left: 12px;
+      right: 12px;
+      z-index: 24;
+      background: rgba(15, 20, 30, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .of-bottom-deck {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+      background: linear-gradient(0deg, rgba(7, 10, 16, 0.96) 62%, rgba(7, 10, 16, 0.72) 86%, rgba(7, 10, 16, 0) 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .of-phases-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .of-phase-pill {
+      height: 30px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #CBD5E1;
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .of-phase-pill.active {
+      background: #2563EB;
+      border-color: #38BDF8;
+      color: #FFFFFF;
+    }
+    .of-phase-pill.impact-pill.active {
+      background: #FF5A1F;
+      border-color: #FF8A5B;
+      color: #FFFFFF;
+    }
+    .of-scrub-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .of-wheel {
+      flex: 1;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      position: relative;
+      overflow: hidden;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    .of-wheel-ticks {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(203, 213, 225, 0.45) 0px,
+        rgba(203, 213, 225, 0.45) 1.5px,
+        transparent 1.5px,
+        transparent 9px
+      );
+      opacity: 0.65;
+      pointer-events: none;
+    }
+    .of-wheel-playhead {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 50%;
+      width: 2.5px;
+      transform: translateX(-50%);
+      border-radius: 2px;
+      background: #FF5A1F;
+      box-shadow: 0 0 8px rgba(255, 90, 31, 0.85);
+      pointer-events: none;
+    }
+    .of-wheel-time {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #E2E8F0;
+      background: rgba(7, 10, 16, 0.72);
+      padding: 2px 6px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .of-metrics-trio {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .of-metric-tile {
+      background: rgba(24, 28, 36, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 7px 6px;
+      text-align: center;
+      cursor: pointer;
+      color: #F8FAFC;
+      font-family: var(--font);
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .of-metric-tile.isolated {
+      background: rgba(37, 99, 235, 0.28);
+      border-color: #38BDF8;
+    }
+    .of-metric-tile.warn-tile {
+      border-color: rgba(255, 90, 31, 0.55);
+    }
+    .of-metric-tile.warn-tile.isolated {
+      background: rgba(255, 90, 31, 0.24);
+      border-color: #FF5A1F;
+    }
+    .of-tile-lbl {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #94A3B8;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .of-tile-val {
+      font-family: var(--mono);
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #38BDF8;
+      margin-top: 1px;
+    }
+    .of-metric-tile.warn-tile .of-tile-val { color: #FF7A45; }
+    .of-tile-sub {
+      font-size: 9.5px;
+      color: #94A3B8;
+      margin-top: 1px;
     }
     .metric-pick-row {
       display: flex;
@@ -1849,6 +2135,91 @@
     const KEY_HISTORY = "kinetra_user_history_v2";
     const KEY_FEEDBACK = "kinetra_field_feedback_v2";
     const KEY_SETUP_PREFS = "kinetra_setup_prefs_v3";
+    const KEY_MARK_PRESETS = "kinetra_mark_presets_v1";
+    const KEY_DETAIL_METRICS = "kinetra_detail_metrics_v1";
+
+    const DETAIL_METRIC_GROUPS = [
+      {
+        id: "ball",
+        title: "Vol de balle & Distance",
+        items: [
+          { id: "carryHero", label: "Portée & Courbe Apex", essential: true },
+          { id: "totalDist", label: "Distance totale", essential: false },
+          { id: "ballSpeed", label: "Vitesse de balle", essential: false },
+          { id: "smashFactor", label: "Smash Factor", essential: true },
+          { id: "launchAngle", label: "Angle de lancement", essential: false },
+          { id: "backspin", label: "Backspin", essential: false },
+          { id: "sidespin", label: "Sidespin", essential: false },
+          { id: "flightTime", label: "Temps de vol", essential: false },
+          { id: "dispersion", label: "Dispersion latérale", essential: true },
+        ],
+      },
+      {
+        id: "club",
+        title: "Délivrance du club",
+        items: [
+          { id: "clubSpeed", label: "Vitesse club", essential: true },
+          { id: "clubPath", label: "Chemin de club", essential: true },
+          { id: "faceAngle", label: "Angle de face", essential: false },
+          { id: "faceToPath", label: "Face-to-Path", essential: false },
+          { id: "attackAngle", label: "Angle d'attaque", essential: false },
+          { id: "dynamicLoft", label: "Loft dynamique", essential: false },
+        ],
+      },
+      {
+        id: "shaft",
+        title: "Impact & Physique du shaft (IMU)",
+        items: [
+          { id: "impactFace", label: "Zone d'impact face de club", essential: true },
+          { id: "leadDeflection", label: "Déflexion avant (Lead)", essential: false },
+          { id: "toeDown", label: "Toe-Down", essential: false },
+          { id: "axialTwist", label: "Torsion impact (Δωz)", essential: false },
+          { id: "kickVelocity", label: "Kick velocity", essential: false },
+        ],
+      },
+      {
+        id: "biomech",
+        title: "Tempo & Biomécanique vidéo",
+        items: [
+          { id: "tempo", label: "Tempo (Back / Down)", essential: true },
+          { id: "biomechPrimary", label: "Bassin / Transfert P7", essential: false },
+          { id: "biomechSecondary", label: "Colonne / Shaft Lean P7", essential: false },
+          { id: "biomechThird", label: "Stabilité tête / Angle Lag", essential: false },
+        ],
+      },
+    ];
+    const ALL_DETAIL_METRIC_IDS = DETAIL_METRIC_GROUPS.flatMap((g) => g.items.map((i) => i.id));
+    const ESSENTIAL_DETAIL_METRIC_IDS = DETAIL_METRIC_GROUPS.flatMap((g) => g.items.filter((i) => i.essential).map((i) => i.id));
+
+    const BUILTIN_MARK_PRESETS = [
+      {
+        id: "essentiel",
+        name: "Essentiel",
+        marks: {
+          clubArc: true, headCircle: true, spineLine: false,
+          shaftPlane: true, tushLine: true, handPath: false, handLineP1: false, alignmentP1: false,
+          leadWall: true, swayBox: false, shaftLean: true, shoulderHipTilt: false, ballLineP1: false, lagAngle: false, leadArmExt: false,
+        },
+      },
+      {
+        id: "posture",
+        name: "Posture & Appuis",
+        marks: {
+          clubArc: false, headCircle: true, spineLine: true,
+          shaftPlane: false, tushLine: true, handPath: false, handLineP1: false, alignmentP1: true,
+          leadWall: false, swayBox: true, shaftLean: false, shoulderHipTilt: true, ballLineP1: false, lagAngle: false, leadArmExt: false,
+        },
+      },
+      {
+        id: "club",
+        name: "Club & Impact",
+        marks: {
+          clubArc: true, headCircle: false, spineLine: false,
+          shaftPlane: true, tushLine: false, handPath: true, handLineP1: true, alignmentP1: false,
+          leadWall: false, swayBox: false, shaftLean: true, shoulderHipTilt: false, ballLineP1: true, lagAngle: true, leadArmExt: true,
+        },
+      },
+    ];
 
     const SCREEN_NAMES = {
       home: "Accueil",
@@ -1985,7 +2356,8 @@
       // User-selectable metrics
       hudMetrics: ["carry", "tempo", "speed", "path"],
       historyMetrics: ["carry", "tempo"], // Max 2 per row for mobile clarity
-      metricPickerTarget: "hud", // hud | history
+      detailMetrics: [...ALL_DETAIL_METRIC_IDS], // All metrics by default on Fiche Coup, persisted in localStorage
+      metricPickerTarget: "hud", // hud | history | detail
 
       // Shot history screen filters
       historyTab: "real", // real | dry
@@ -1993,9 +2365,43 @@
       historyAngleFilter: "all", // all | dtl | face_on
       historyFavOnly: false,
 
-      // Fullscreen swing video player
+      // OnForm-Style Fullscreen Video Analyzer (Marks on Real Video — Zero 3D Skeleton)
       fullscreenVideoOpen: false,
-      playbackSpeed: 0.5, // 1 | 0.5 | 0.25
+      playbackSpeed: 0.5, // 1 | 0.5 | 0.25 | 0.1
+      videoCurrentTime: 4.23, // Synced to real swing clip (default P7 Impact)
+      videoPlaying: false,
+      marksVisible: true, // 1-tap Eye button hides/shows all marks
+      marksPopoverOpen: false,
+      isolatedTileId: null, // Tapping bottom metric tile jumps phase & isolates its mark
+      marks: {
+        // Shared
+        clubArc: true,
+        headCircle: true,
+        spineLine: false,
+        // DTL
+        shaftPlane: true,
+        tushLine: true,
+        handPath: false,
+        handLineP1: false,
+        alignmentP1: false,
+        // Face-On
+        leadWall: true,
+        swayBox: false,
+        shaftLean: true,
+        shoulderHipTilt: false,
+        ballLineP1: false,
+        lagAngle: false,
+        leadArmExt: false,
+      },
+      activeMarkPreset: "essentiel",
+      customMarkPresets: [], // [{ id, name, marks: { ... } }]
+      drawPaletteOpen: false,
+      drawTool: "line", // line | angle | circle | free
+      drawColor: "#38BDF8", // #38BDF8 | #FF5A1F | #FFFFFF
+      drawingsByShot: {}, // { [shotId]: [{ type, color, pts }] }
+      compareMode: "off", // off | split | ghost
+      ghostOpacity: 0.45,
+      fsDomKey: "", // Prevents rebuilding <video> DOM on every scrub tick
 
       phase: 7,
       playing: false,
@@ -2072,6 +2478,14 @@
       const angle = raw.cameraAngle || (idx % 2 === 1 ? "face_on" : "dtl");
       const placement = raw.cameraPlacement || (angle === "face_on" ? "front" : "rear");
       const mins = String(Math.max(10, 48 - idx * 2)).padStart(2, "0");
+      const clubSpeedMph = raw.clubSpeedMph ?? 84.0;
+      const smashFactor = raw.smashFactor ?? 1.32;
+      const ballSpeedMph = raw.ballSpeedMph ?? Number((clubSpeedMph * smashFactor).toFixed(1));
+      const carryM = raw.tourNormalizedCarryM ?? raw.carryDistanceM ?? 148;
+      const clubPathDeg = raw.clubPathDeg ?? pathMap[strike] ?? 1.8;
+      const faceAngleDeg = raw.faceAngleDeg ?? Number((clubPathDeg * 0.45 - 0.6).toFixed(1));
+      const faceToPathDeg = raw.faceToPathDeg ?? Number((faceAngleDeg - clubPathDeg).toFixed(1));
+      const strikeMm = raw.strikeOffsetMm ?? raw.strikeMm ?? offsetMap[strike] ?? 2;
       return {
         id: raw.id || `shot-${Date.now()}-${idx}`,
         clubSlotId: raw.clubSlotId || state.activeClubSlot || 7,
@@ -2080,18 +2494,45 @@
         cameraPlacement: placement,
         favorite: Boolean(raw.favorite),
         isDrySwing: Boolean(raw.isDrySwing),
-        carryM: raw.tourNormalizedCarryM ?? raw.carryDistanceM ?? 148,
-        rangeCarryM: raw.carryDistanceM ?? 137,
-        apexM: Math.round(24 + (idx % 3) * 2),
-        clubSpeedMph: raw.clubSpeedMph ?? 84.0,
-        tempoRatio: raw.tempoRatio ?? 3.0,
-        clubPathDeg: raw.clubPathDeg ?? pathMap[strike] ?? 1.8,
-        lateralM: raw.lateralM ?? dispMap[strike] ?? -2.1,
-        strikeLocation: strike,
-        strikeMm: raw.strikeMm ?? offsetMap[strike] ?? 2,
+        // Ball flight
+        carryM,
+        rangeCarryM: raw.carryDistanceM ?? Math.round(carryM * 0.93),
+        totalDistanceM: raw.totalDistanceM ?? Number((carryM * 1.07).toFixed(1)),
+        apexM: Math.round(raw.apexHeightM ?? (24 + (idx % 3) * 2)),
+        flightTimeS: raw.flightTimeS ?? Number((4.8 + (idx % 3) * 0.3).toFixed(1)),
+        ballSpeedMph,
+        smashFactor,
+        launchAngleDeg: raw.launchAngleDeg ?? Number((18.2 + (idx % 3) * 1.1).toFixed(1)),
+        backspinRpm: raw.backspinRpm ?? (6450 + (idx % 3) * 380),
+        sidespinRpm: raw.sidespinRpm ?? (strike === "heel" ? 420 : -280),
+        lateralM: raw.lateralDispersionM ?? raw.lateralM ?? dispMap[strike] ?? -2.1,
         shotShape: raw.shotShape || "Draw léger",
+        // Club delivery
+        clubSpeedMph,
+        clubPathDeg,
+        faceAngleDeg,
+        faceToPathDeg,
+        attackAngleDeg: raw.attackAngleDeg ?? -3.4,
+        dynamicLoftDeg: raw.dynamicLoftDeg ?? 23.8,
+        // Impact & shaft (IMU)
+        strikeLocation: strike,
+        strikeMm,
+        strikeVerticalMm: raw.strikeVerticalMm ?? -1.5,
+        axialGyroTwistDegS: raw.axialGyroTwistDegS ?? Math.round(-strikeMm * 19),
+        leadDeflectionMm: raw.leadDeflectionMm ?? 11.4,
+        toeDownDeflectionMm: raw.toeDownDeflectionMm ?? 3.3,
+        kickVelocityMS: raw.kickVelocityMS ?? 1.02,
+        // Tempo & Biomechanics (video)
+        tempoRatio: raw.tempoRatio ?? 3.0,
+        backswingMs: raw.backswingMs ?? 840,
+        downswingMs: raw.downswingMs ?? 280,
         earlyExtensionCm: Number((2.2 + (idx % 3) * 1.4).toFixed(1)),
         pelvicShiftCm: Number((6.4 - (idx % 3) * 1.5).toFixed(1)),
+        spineP1Deg: 38,
+        spineP7Deg: Number((35 - (idx % 3) * 1.5).toFixed(0)),
+        headStabilityCm: Number((1.1 + (idx % 3) * 0.4).toFixed(1)),
+        shaftLeanDeg: idx % 2 === 1 ? 2 : -4,
+        lagAngleDeg: 94,
         feel: { strike: null, flight: null, note: "" },
       };
     }
@@ -2099,6 +2540,11 @@
     async function init() {
       state.history = loadStorage(KEY_HISTORY, DEFAULT_HISTORY);
       state.feedbackList = loadStorage(KEY_FEEDBACK, []);
+      state.customMarkPresets = loadStorage(KEY_MARK_PRESETS, []);
+      const savedDetail = loadStorage(KEY_DETAIL_METRICS, null);
+      if (Array.isArray(savedDetail) && savedDetail.length >= 1) {
+        state.detailMetrics = savedDetail.filter((id) => ALL_DETAIL_METRIC_IDS.includes(id));
+      }
       const savedPrefs = loadStorage(KEY_SETUP_PREFS, null);
       if (savedPrefs) {
         if (savedPrefs.activeClubSlot !== undefined) state.activeClubSlot = savedPrefs.activeClubSlot;
@@ -2162,6 +2608,16 @@
       }
       if (params.get("histTab") === "dry") state.historyTab = "dry";
       if (params.get("fullscreen") === "1") state.fullscreenVideoOpen = true;
+      if (params.get("shotAngle") === "face_on") {
+        const foShot = state.shots.find((s) => s.cameraAngle === "face_on");
+        if (foShot) state.selectedShotId = foShot.id;
+      } else if (params.get("shotAngle") === "dtl") {
+        const dtlShot = state.shots.find((s) => s.cameraAngle === "dtl");
+        if (dtlShot) state.selectedShotId = dtlShot.id;
+      }
+      if (["split", "ghost"].includes(params.get("compare"))) state.compareMode = params.get("compare");
+      if (params.get("draw") === "1") state.drawPaletteOpen = true;
+      if (params.get("marksMenu") === "1") state.marksPopoverOpen = true;
       if (params.get("dist")) state.estimatedDistanceM = Number(params.get("dist")) || 2.8;
       if (params.get("dark") === "1") state.darkMode = true;
       if (params.get("light") === "1") state.darkMode = false;
@@ -3202,48 +3658,311 @@
       renderHistory();
     }
 
+    /* ============ Real Swing Video Media & OnForm Analyzer Controls ============ */
+    function getMediaUrl(key) {
+      const isFile = window.location.protocol === "file:";
+      const fileMap = {
+        video_dtl: "../../fixtures/videos/i7%20back%20view.mov",
+        video_dtl_ref: "../../fixtures/videos/fer%207%20vue%20back.mov",
+        video_face_on: "../../fixtures/videos/i7%20front%20view.mov",
+        video_face_on_ref: "../../fixtures/videos/6%20iron.mov",
+        poster_dtl: "../../fixtures/videos/analysis/i7_back_impact.png",
+        poster_face_on: "../../fixtures/videos/analysis/i7_front_impact.png",
+        poster_face_on_ref: "../../fixtures/videos/analysis/6_iron_impact.png",
+      };
+      const apiMap = {
+        video_dtl: "/api/video/dtl",
+        video_dtl_ref: "/api/video/dtl_ref",
+        video_face_on: "/api/video/face_on",
+        video_face_on_ref: "/api/video/face_on_ref",
+        poster_dtl: "/api/poster/dtl",
+        poster_face_on: "/api/poster/face_on",
+        poster_face_on_ref: "/api/poster/face_on_ref",
+      };
+      return isFile ? fileMap[key] : apiMap[key];
+    }
+
+    const REAL_SWING_PHASES = [
+      { p: 1, label: "P1", full: "Adresse", t: 1.90 },
+      { p: 4, label: "P4", full: "Sommet", t: 3.60 },
+      { p: 6, label: "P6", full: "Descente", t: 4.10 },
+      { p: 7, label: "⚡ P7", full: "Impact", t: 4.23, isImpact: true },
+      { p: 10, label: "P10", full: "Finish", t: 5.15 },
+    ];
+    const SWING_T_MIN = 1.50;
+    const SWING_T_MAX = 5.50;
+    const SWING_T_IMPACT = 4.23;
+
+    function getNearestPhaseNumber(t) {
+      let best = 7;
+      let minD = Infinity;
+      for (const ph of REAL_SWING_PHASES) {
+        const d = Math.abs(ph.t - t);
+        if (d < minD) { minD = d; best = ph.p; }
+      }
+      return best;
+    }
+
     function openFullscreenVideo() {
       state.fullscreenVideoOpen = true;
+      state.videoPlaying = false;
+      state.videoCurrentTime = SWING_T_IMPACT;
       state.phase = 7;
+      state.isolatedTileId = null;
+      state.marksPopoverOpen = false;
+      state.fsDomKey = "";
       renderFullscreenVideo();
     }
 
     function closeFullscreenVideo() {
-      if (state.playing) togglePlay();
+      stopRealVideoPlayback();
       state.fullscreenVideoOpen = false;
+      state.marksPopoverOpen = false;
+      state.drawPaletteOpen = false;
+      state.fsDomKey = "";
       renderFullscreenVideo();
+    }
+
+    function stopRealVideoPlayback() {
+      state.videoPlaying = false;
+      state.playing = false;
+      if (state.playInterval) {
+        clearInterval(state.playInterval);
+        state.playInterval = null;
+      }
+      const v1 = document.getElementById("of-video-main");
+      const v2 = document.getElementById("of-video-ref");
+      if (v1) v1.pause();
+      if (v2) v2.pause();
+    }
+
+    function syncVideoElementsToTime(t) {
+      const clamped = Math.max(SWING_T_MIN, Math.min(SWING_T_MAX, Number(t.toFixed(3))));
+      state.videoCurrentTime = clamped;
+      state.phase = getNearestPhaseNumber(clamped);
+
+      const v1 = document.getElementById("of-video-main");
+      const v2 = document.getElementById("of-video-ref");
+      const shot = getActiveShot();
+      const isFace = shot && shot.cameraAngle === "face_on";
+      const refImpactT = isFace ? 2.13 : SWING_T_IMPACT;
+      const refMax = isFace ? 3.05 : SWING_T_MAX;
+      const refMin = isFace ? 0.10 : SWING_T_MIN;
+      const refT = Math.max(refMin, Math.min(refMax, refImpactT + (clamped - SWING_T_IMPACT)));
+
+      if (v1 && v1.readyState >= 1 && Math.abs(v1.currentTime - clamped) > 0.012) {
+        v1.currentTime = clamped;
+      }
+      if (v2 && v2.readyState >= 1 && Math.abs(v2.currentTime - refT) > 0.012) {
+        v2.currentTime = refT;
+      }
+      updateFullscreenDynamicUI();
+    }
+
+    function seekToPhase(p) {
+      stopRealVideoPlayback();
+      const ph = REAL_SWING_PHASES.find((x) => x.p === p);
+      if (ph) syncVideoElementsToTime(ph.t);
+    }
+
+    function stepFrame(dir) {
+      stopRealVideoPlayback();
+      syncVideoElementsToTime(state.videoCurrentTime + dir * (1 / 30));
     }
 
     function cyclePlaybackSpeed() {
-      const speeds = [1, 0.5, 0.25];
+      const speeds = [1, 0.5, 0.25, 0.1];
       state.playbackSpeed = speeds[(speeds.indexOf(state.playbackSpeed) + 1) % speeds.length];
-      if (state.playing) {
-        togglePlay();
-        togglePlay();
-      } else {
-        renderFullscreenVideo();
-      }
+      const v1 = document.getElementById("of-video-main");
+      const v2 = document.getElementById("of-video-ref");
+      if (v1) v1.playbackRate = state.playbackSpeed;
+      if (v2) v2.playbackRate = state.playbackSpeed;
+      updateFullscreenDynamicUI();
+      showToast(`Vitesse lecture : ${state.playbackSpeed}x`);
     }
 
     function setPhase(p) {
-      state.phase = p;
-      const sl = document.getElementById("fs-slider");
-      if (sl) sl.value = String(p);
-      renderFullscreenVideo();
+      seekToPhase(p);
     }
 
     function togglePlay() {
-      state.playing = !state.playing;
-      if (state.playing) {
-        const delayMs = state.playbackSpeed === 1 ? 180 : state.playbackSpeed === 0.5 ? 360 : 620;
-        state.playInterval = setInterval(() => {
-          state.phase = state.phase >= 10 ? 1 : state.phase + 1;
-          renderFullscreenVideo();
-        }, delayMs);
-      } else {
-        clearInterval(state.playInterval);
+      if (state.videoPlaying) {
+        stopRealVideoPlayback();
+        updateFullscreenDynamicUI();
+        return;
       }
+      const v1 = document.getElementById("of-video-main");
+      const v2 = document.getElementById("of-video-ref");
+      state.videoPlaying = true;
+      state.playing = true;
+      if (state.videoCurrentTime >= SWING_T_MAX - 0.08) {
+        syncVideoElementsToTime(SWING_T_MIN);
+      }
+      if (v1) {
+        v1.playbackRate = state.playbackSpeed;
+        v1.play().catch(() => {});
+      }
+      if (v2) {
+        v2.playbackRate = state.playbackSpeed;
+        v2.play().catch(() => {});
+      }
+      state.playInterval = setInterval(() => {
+        const vid = document.getElementById("of-video-main");
+        if (vid && !vid.paused && vid.readyState >= 2) {
+          if (vid.currentTime >= SWING_T_MAX) {
+            vid.currentTime = SWING_T_MIN;
+          }
+          state.videoCurrentTime = vid.currentTime;
+          state.phase = getNearestPhaseNumber(vid.currentTime);
+          const refVid = document.getElementById("of-video-ref");
+          if (refVid && refVid.readyState >= 1) {
+            const shot = getActiveShot();
+            const isFace = shot && shot.cameraAngle === "face_on";
+            const targetRef = Math.max(0.1, (isFace ? 2.13 : SWING_T_IMPACT) + (vid.currentTime - SWING_T_IMPACT));
+            if (Math.abs(refVid.currentTime - targetRef) > 0.12) refVid.currentTime = targetRef;
+          }
+          updateFullscreenDynamicUI();
+        } else {
+          // Graceful fallback animation if video codec cannot play in headless env
+          const next = state.videoCurrentTime + 0.033 * state.playbackSpeed;
+          syncVideoElementsToTime(next >= SWING_T_MAX ? SWING_T_MIN : next);
+        }
+      }, 33);
+      updateFullscreenDynamicUI();
+    }
+
+    function toggleAllMarksVisible() {
+      state.marksVisible = !state.marksVisible;
+      state.isolatedTileId = null;
+      updateFullscreenDynamicUI();
+      showToast(state.marksVisible ? "Marques IA affichées" : "Vidéo brute (marques masquées)");
+    }
+
+    function toggleMarksPopover() {
+      state.marksPopoverOpen = !state.marksPopoverOpen;
+      if (state.marksPopoverOpen) state.drawPaletteOpen = false;
+      updateFullscreenDynamicUI();
+    }
+
+    function toggleSingleMark(key) {
+      state.marks[key] = !state.marks[key];
+      state.marksVisible = true;
+      state.isolatedTileId = null;
+      state.activeMarkPreset = "custom";
+      updateFullscreenDynamicUI();
+    }
+
+    function applyMarkPreset(presetId) {
+      if (presetId === "all" || presetId === "none") {
+        const val = presetId === "all";
+        Object.keys(state.marks).forEach((k) => { state.marks[k] = val; });
+        state.marksVisible = val;
+        state.isolatedTileId = null;
+        state.activeMarkPreset = presetId;
+        updateFullscreenDynamicUI();
+        showToast(val ? "Toutes les marques activées" : "Toutes les marques masquées");
+        return;
+      }
+      const preset = [...BUILTIN_MARK_PRESETS, ...state.customMarkPresets].find((p) => p.id === presetId);
+      if (!preset) return;
+      state.marks = { ...state.marks, ...preset.marks };
+      state.marksVisible = true;
+      state.isolatedTileId = null;
+      state.activeMarkPreset = preset.id;
+      updateFullscreenDynamicUI();
+      showToast(`Préréglage « ${preset.name} » appliqué`);
+    }
+
+    function saveCustomMarkPreset() {
+      const input = document.getElementById("of-new-preset-name");
+      const name = (input && input.value || "").trim();
+      if (!name) {
+        showToast("Saisissez un nom pour votre préréglage");
+        return;
+      }
+      const newPreset = {
+        id: `usr-${Date.now()}`,
+        name,
+        marks: { ...state.marks },
+      };
+      state.customMarkPresets.push(newPreset);
+      state.activeMarkPreset = newPreset.id;
+      saveStorage(KEY_MARK_PRESETS, state.customMarkPresets);
+      updateFullscreenDynamicUI();
+      showToast(`Préréglage « ${name} » enregistré ✓`);
+    }
+
+    function deleteCustomMarkPreset(id, ev) {
+      if (ev) ev.stopPropagation();
+      state.customMarkPresets = state.customMarkPresets.filter((p) => p.id !== id);
+      if (state.activeMarkPreset === id) state.activeMarkPreset = "custom";
+      saveStorage(KEY_MARK_PRESETS, state.customMarkPresets);
+      updateFullscreenDynamicUI();
+      showToast("Préréglage supprimé");
+    }
+
+    function toggleDrawPalette() {
+      state.drawPaletteOpen = !state.drawPaletteOpen;
+      if (state.drawPaletteOpen) state.marksPopoverOpen = false;
+      updateFullscreenDynamicUI();
+    }
+
+    function setDrawTool(tool) {
+      state.drawTool = tool;
+      updateFullscreenDynamicUI();
+    }
+
+    function cycleDrawColor() {
+      const cols = ["#38BDF8", "#FF5A1F", "#FFFFFF"];
+      state.drawColor = cols[(cols.indexOf(state.drawColor) + 1) % cols.length];
+      updateFullscreenDynamicUI();
+    }
+
+    function undoLastDrawing() {
+      const shot = getActiveShot();
+      if (!shot) return;
+      const arr = state.drawingsByShot[shot.id] || [];
+      arr.pop();
+      updateFullscreenDynamicUI();
+    }
+
+    function clearDrawings() {
+      const shot = getActiveShot();
+      if (!shot) return;
+      state.drawingsByShot[shot.id] = [];
+      updateFullscreenDynamicUI();
+      showToast("Tracés effacés");
+    }
+
+    function cycleCompareMode() {
+      stopRealVideoPlayback();
+      const order = ["off", "split", "ghost"];
+      state.compareMode = order[(order.indexOf(state.compareMode) + 1) % order.length];
+      state.fsDomKey = "";
       renderFullscreenVideo();
+      const labels = {
+        off: "Vue simple",
+        split: "Comparaison Côte à côte (synchro P7)",
+        ghost: "Superposition Ghost Overlay (synchro P7)",
+      };
+      showToast(labels[state.compareMode]);
+    }
+
+    function setGhostOpacity(val) {
+      state.ghostOpacity = Number(val);
+      const gv = document.getElementById("of-video-ref");
+      if (gv) gv.style.opacity = String(state.ghostOpacity);
+    }
+
+    function tapBottomMetricTile(tileId, targetPhase) {
+      if (state.isolatedTileId === tileId) {
+        state.isolatedTileId = null;
+        updateFullscreenDynamicUI();
+        return;
+      }
+      state.marksVisible = true;
+      state.isolatedTileId = tileId;
+      seekToPhase(targetPhase);
     }
 
     function selectShot(id) {
@@ -3265,6 +3984,44 @@
     }
 
     function renderMetricPicker() {
+      if (state.metricPickerTarget === "detail") {
+        document.getElementById("metric-picker-title").textContent =
+          `Métriques de la fiche (${state.detailMetrics.length}/${ALL_DETAIL_METRIC_IDS.length})`;
+        document.getElementById("metric-picker-sub").textContent =
+          "Choisissez librement les métriques à afficher sur la Fiche Coup. Votre sélection est mémorisée automatiquement.";
+
+        const allOn = state.detailMetrics.length === ALL_DETAIL_METRIC_IDS.length;
+        const quickRow = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px;">
+            <button class="soft-btn ${allOn ? "selected" : ""}" style="min-height:40px;font-size:12.5px;" onclick="setDetailMetricsPreset('all')">
+              Tout afficher (${ALL_DETAIL_METRIC_IDS.length})
+            </button>
+            <button class="soft-btn ${!allOn && state.detailMetrics.length === ESSENTIAL_DETAIL_METRIC_IDS.length ? "selected" : ""}" style="min-height:40px;font-size:12.5px;" onclick="setDetailMetricsPreset('essential')">
+              Essentiel (${ESSENTIAL_DETAIL_METRIC_IDS.length})
+            </button>
+          </div>`;
+
+        document.getElementById("metric-picker-list").innerHTML = quickRow + DETAIL_METRIC_GROUPS.map((grp) => `
+          <div style="margin-top:6px;">
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;color:var(--text-2);margin-bottom:6px;">
+              ${grp.title}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              ${grp.items.map((item) => {
+                const active = state.detailMetrics.includes(item.id);
+                return `
+                  <button class="metric-pick-row ${active ? "selected" : ""}" style="padding:9px 12px;" onclick="toggleDetailMetric('${item.id}')">
+                    <span style="font-size:13px;font-weight:700;">${item.label}</span>
+                    <span style="font-size:12px;font-weight:800;color:${active ? "var(--accent)" : "var(--text-3)"};">
+                      ${active ? "✓ Affiché" : "Masqué"}
+                    </span>
+                  </button>`;
+              }).join("")}
+            </div>
+          </div>`).join("");
+        return;
+      }
+
       const isHist = state.metricPickerTarget === "history";
       const list = isHist ? state.historyMetrics : state.hudMetrics;
       const maxCount = isHist ? 2 : 4;
@@ -3288,6 +4045,30 @@
             </span>
           </button>`;
       }).join("");
+    }
+
+    function setDetailMetricsPreset(mode) {
+      state.detailMetrics = mode === "all" ? [...ALL_DETAIL_METRIC_IDS] : [...ESSENTIAL_DETAIL_METRIC_IDS];
+      saveStorage(KEY_DETAIL_METRICS, state.detailMetrics);
+      renderMetricPicker();
+      renderStudio();
+      showToast(mode === "all" ? "Toutes les métriques affichées et mémorisées" : "Vue Essentiel mémorisée");
+    }
+
+    function toggleDetailMetric(id) {
+      const idx = state.detailMetrics.indexOf(id);
+      if (idx >= 0) {
+        if (state.detailMetrics.length <= 1) {
+          showToast("Conservez au moins 1 métrique affichée");
+          return;
+        }
+        state.detailMetrics.splice(idx, 1);
+      } else {
+        state.detailMetrics.push(id);
+      }
+      saveStorage(KEY_DETAIL_METRICS, state.detailMetrics);
+      renderMetricPicker();
+      renderStudio();
     }
 
     function toggleMetricChoice(metricId) {
@@ -4285,6 +5066,7 @@
         ? `Transfert latéral à l'impact : +${shot.pelvicShiftCm} cm · Appui jambe avant stable.`
         : `Posture à l'impact : avancée bassin +${shot.earlyExtensionCm} cm · Plan de swing régulier.`;
 
+      const posterSrc = getMediaUrl(isFace ? "poster_face_on" : "poster_dtl");
       document.getElementById("studio-video-card").innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -4297,27 +5079,40 @@
           </button>
         </div>
 
-        <div class="impact-thumb-box" onclick="openFullscreenVideo()">
-          ${buildSwingSvg(shot.cameraAngle, 7, 154, shot.earlyExtensionCm, false)}
-          <div class="impact-thumb-overlay" style="background:linear-gradient(180deg, rgba(8,12,20,0.42) 0%, rgba(8,12,20,0) 45%, rgba(8,12,20,0.45) 100%);">
+        <div class="impact-thumb-box" onclick="openFullscreenVideo()" style="height:184px;">
+          <img src="${posterSrc}" alt="Impact ${isFace ? "Face-On" : "DTL"}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 16%;" onerror="this.style.display='none'" />
+          <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMin slice" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
+            ${isFace
+              ? `<line x1="63" y1="22" x2="63" y2="90" stroke="#38BDF8" stroke-width="0.9" stroke-dasharray="2.5 2" opacity="0.92"/>
+                 <circle cx="51" cy="14" r="7.5" fill="none" stroke="#38BDF8" stroke-width="0.9" opacity="0.9"/>
+                 <path d="M 52 92 Q 16 74 18 36 Q 26 12 62 12" fill="none" stroke="#38BDF8" stroke-width="1.3" stroke-linecap="round" opacity="0.82"/>
+                 <path d="M 50 14 Q 24 44 30 76 Q 42 90 60 88" fill="none" stroke="#FF5A1F" stroke-width="1.4" stroke-linecap="round" opacity="0.9"/>`
+              : `<line x1="22" y1="24" x2="22" y2="90" stroke="#38BDF8" stroke-width="0.9" stroke-dasharray="2.5 2" opacity="0.92"/>
+                 <line x1="65" y1="88" x2="26" y2="14" stroke="#38BDF8" stroke-width="0.85" opacity="0.85"/>
+                 <circle cx="52.5" cy="12" r="7.5" fill="none" stroke="#38BDF8" stroke-width="0.9" opacity="0.9"/>
+                 <path d="M 65 88 Q 44 58 34 32 Q 28 16 26 6" fill="none" stroke="#38BDF8" stroke-width="1.3" stroke-linecap="round" opacity="0.82"/>
+                 <path d="M 26 6 Q 40 38 54 66 Q 62 82 66 86" fill="none" stroke="#FF5A1F" stroke-width="1.4" stroke-linecap="round" opacity="0.92"/>`
+            }
+          </svg>
+          <div class="impact-thumb-overlay" style="background:linear-gradient(180deg, rgba(8,12,20,0.48) 0%, rgba(8,12,20,0) 45%, rgba(8,12,20,0.52) 100%);">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="background:rgba(15,23,42,0.78);color:#E0F2FE;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid rgba(56,189,248,0.4);">
+              <span style="background:rgba(15,23,42,0.78);color:#E0F2FE;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);">
                 Impact (P7) · ${isFace ? "Face-On" : "DTL"}
               </span>
               <span style="background:rgba(15,23,42,0.78);color:#CBD5E1;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;">
-                Auto-clip 2,4 s
+                Marques IA prêtes
               </span>
             </div>
             <div style="display:flex;justify-content:flex-end;">
               <span style="background:rgba(15,23,42,0.78);color:#F8FAFC;font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);">
-                ⛶ Plein écran
+                ⛶ Analyser plein écran
               </span>
             </div>
           </div>
         </div>
 
         <button class="cta-btn signal" style="width:100%;min-height:46px;margin-top:10px;font-size:13.5px;" onclick="openFullscreenVideo()">
-          ▶ Voir le swing en plein écran
+          ▶ Analyser le swing en plein écran
         </button>
 
         <div style="margin-top:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
@@ -4327,36 +5122,73 @@
         </div>
       `;
 
-      // 2. Full Scrollable Metrics Below Video Card
+      // 2. Full Scrollable Metrics Below Video Card (All 4 Groups, User-Selectable & Persisted)
+      const hasImu = state.devices.imu;
+      const hasRadar = state.devices.radar;
+      const hasAnySensor = hasImu || hasRadar;
+      const showM = (id) => state.detailMetrics.includes(id);
+
       const arcCol = state.darkMode ? "#38BDF8" : "#1D4ED8";
       const arcFill = state.darkMode ? "rgba(56,189,248,0.12)" : "rgba(29,78,216,0.09)";
       const baseLine = state.darkMode ? "#334155" : "#CBD5E1";
 
       const strikeLabels = { center: "Centre", toe: "Pointe", heel: "Talon" };
       const signMm = shot.strikeMm >= 0 ? `+${shot.strikeMm}` : `${shot.strikeMm}`;
+      const signVert = shot.strikeVerticalMm >= 0 ? `+${shot.strikeVerticalMm}` : `${shot.strikeVerticalMm}`;
       const dotX = Math.max(82, Math.min(238, 160 + shot.strikeMm * 4.2));
-      const dotY = shot.strikeLocation === "center" ? 30 : shot.strikeLocation === "toe" ? 27 : 36;
+      const dotY = Math.max(14, Math.min(50, 32 - shot.strikeVerticalMm * 2.2));
       const faceBg = state.darkMode ? "#111318" : "#F1F5F9";
       const faceBorder = state.darkMode ? "#334155" : "#CBD5E1";
       const grooveCol = state.darkMode ? "#252A36" : "#CBD5E1";
       const ringCol = state.darkMode ? "#38BDF8" : "#1D4ED8";
       const ringFill = state.darkMode ? "none" : "rgba(29,78,216,0.08)";
 
-      const pathStr = shot.clubPathDeg >= 0 ? `+${shot.clubPathDeg.toFixed(1)}°` : `${shot.clubPathDeg.toFixed(1)}°`;
-      const pathSub = shot.clubPathDeg >= 0 ? "Intérieur → Ext." : "Extérieur → Int.";
-      const latStr = shot.lateralM >= 0 ? `+${shot.lateralM.toFixed(1)}` : `${shot.lateralM.toFixed(1)}`;
-      const latSub = shot.lateralM < -0.5 ? "Légèrement gauche" : shot.lateralM > 0.5 ? "Légèrement droite" : "Dans l'axe";
-      const f = shot.feel;
-      const feelParts = [f.strike, f.flight, f.note].filter(Boolean);
+      const fmtSign = (n, dec = 1, unit = "") => `${n >= 0 ? "+" : ""}${n.toFixed(dec)}${unit}`;
+      const makeCell = (label, valHtml, sub, stateMode, reqText) => {
+        if (stateMode === "unavailable") {
+          return `
+            <div class="cross-cell" style="opacity:0.58;">
+              <div class="cross-head">
+                <span class="cross-label">${label}</span>
+                <span class="trust-pill" style="background:var(--bg-soft);color:var(--text-3);border:1px solid var(--border);">—</span>
+              </div>
+              <div class="cross-val" style="color:var(--text-3);">—</div>
+              <div class="cross-sub">${reqText || "Capteur requis"}</div>
+            </div>`;
+        }
+        const isPrec = stateMode === "precise";
+        return `
+          <div class="cross-cell">
+            <div class="cross-head">
+              <span class="cross-label">${label}</span>
+              <span class="trust-pill ${isPrec ? "trust-precise" : "trust-estimated"}">${isPrec ? "Précis" : "Estimé"}</span>
+            </div>
+            <div class="cross-val">${valHtml}</div>
+            <div class="cross-sub ${isPrec ? "accent" : ""}">${sub}</div>
+          </div>`;
+      };
 
-      document.getElementById("studio-metrics-scroll").innerHTML = `
+      const renderGroupBlock = (title, heroHtml, cells) => {
+        if (!heroHtml && !cells.length) return "";
+        return `
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-2);padding:2px 2px 0;">
+              ${title}
+            </div>
+            ${heroHtml}
+            ${cells.length ? `<div class="cross-grid">${cells.join("")}</div>` : ""}
+          </div>`;
+      };
+
+      // Group 1: Ball Flight & Distance
+      const ballHero = showM("carryHero") ? `
         <div class="distance-hero-card">
           <div>
             <div class="distance-eyebrow">${state.ballType === "range_ball" ? "Portée équiv. parcours" : "Portée mesurée"}</div>
-            <div class="distance-val">${Math.round(displayCarry)}<span class="distance-unit">m</span></div>
+            <div class="distance-val">${hasAnySensor ? `${Math.round(displayCarry)}<span class="distance-unit">m</span>` : "—"}</div>
             <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-              <span class="trust-pill ${carryPrecise ? "trust-precise" : "trust-estimated"}">${carryPrecise ? "Précis" : "Estimé ±8%"}</span>
-              <span style="font-size:11.5px;color:var(--text-2);font-weight:600;">${shot.shotShape}</span>
+              <span class="trust-pill ${hasRadar ? "trust-precise" : "trust-estimated"}">${hasRadar ? "Précis" : hasImu ? "Estimé ±8%" : "Capteur requis"}</span>
+              <span style="font-size:11.5px;color:var(--text-2);font-weight:600;">${hasAnySensor ? shot.shotShape : "Smartphone seul"}</span>
             </div>
           </div>
           <svg width="112" height="80" viewBox="0 0 116 82" fill="none">
@@ -4365,59 +5197,98 @@
             <circle cx="102" cy="70" r="4.5" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="1.6"/>
             <text x="58" y="18" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700">Apex ${shot.apexM}m</text>
           </svg>
-        </div>
+        </div>` : "";
 
+      const ballCells = [];
+      const balMode = hasRadar ? "precise" : hasImu ? "estimated" : "unavailable";
+      if (showM("totalDist")) ballCells.push(makeCell("Distance totale", `${Math.round(shot.totalDistanceM)}<span class="cross-unit"> m</span>`, `Roule +${Math.max(2, Math.round(shot.totalDistanceM - displayCarry))} m`, balMode, "Requiert IMU ou Radar"));
+      if (showM("ballSpeed")) ballCells.push(makeCell("Vitesse balle", `${shot.ballSpeedMph.toFixed(1)}<span class="cross-unit"> mph</span>`, `${Math.round(shot.ballSpeedMph * 1.609)} km/h`, balMode, "Requiert IMU ou Radar"));
+      if (showM("smashFactor")) ballCells.push(makeCell("Smash Factor", `${shot.smashFactor.toFixed(2)}`, shot.smashFactor >= 1.32 ? "Bon rendement" : "Contact perfectible", balMode, "Requiert IMU ou Radar"));
+      if (showM("launchAngle")) ballCells.push(makeCell("Angle lancement", `${shot.launchAngleDeg.toFixed(1)}°`, "Fenêtre DTL / Radar", hasRadar ? "precise" : "estimated"));
+      if (showM("backspin")) ballCells.push(makeCell("Backspin", `${shot.backspinRpm}<span class="cross-unit"> rpm</span>`, shot.backspinRpm > 7000 ? "Spin élevé" : "Zone optimale", balMode, "Requiert IMU ou Radar"));
+      if (showM("sidespin")) ballCells.push(makeCell("Sidespin", `${shot.sidespinRpm >= 0 ? "+" : ""}${shot.sidespinRpm}<span class="cross-unit"> rpm</span>`, shot.sidespinRpm < 0 ? "Effet Draw" : "Effet Fade", balMode, "Requiert IMU ou Radar"));
+      if (showM("flightTime")) ballCells.push(makeCell("Temps de vol", `${shot.flightTimeS.toFixed(1)}<span class="cross-unit"> s</span>`, `Apex ${shot.apexM} m`, balMode, "Requiert IMU ou Radar"));
+      if (showM("dispersion")) {
+        const latSub = shot.lateralM < -0.5 ? "Légèrement gauche" : shot.lateralM > 0.5 ? "Légèrement droite" : "Dans l'axe";
+        ballCells.push(makeCell("Dispersion", `${fmtSign(shot.lateralM, 1)}<span class="cross-unit"> m</span>`, latSub, balMode, "Requiert IMU ou Radar"));
+      }
+
+      // Group 2: Club Delivery
+      const clubCells = [];
+      const imuOrRadar = hasRadar ? "precise" : hasImu ? "estimated" : "unavailable";
+      const imuPrecise = hasImu ? "precise" : hasRadar ? "precise" : "unavailable";
+      if (showM("clubSpeed")) clubCells.push(makeCell("Vitesse club", `${shot.clubSpeedMph.toFixed(1)}<span class="cross-unit"> mph</span>`, `${Math.round(shot.clubSpeedMph * 1.609)} km/h`, imuOrRadar, "Requiert Capteur Club"));
+      if (showM("clubPath")) clubCells.push(makeCell("Chemin club", fmtSign(shot.clubPathDeg, 1, "°"), shot.clubPathDeg >= 0 ? "Intérieur → Ext." : "Extérieur → Int.", imuPrecise, "Requiert Capteur Club"));
+      if (showM("faceAngle")) clubCells.push(makeCell("Angle de face", fmtSign(shot.faceAngleDeg, 1, "°"), Math.abs(shot.faceAngleDeg) <= 1.2 ? "Face square" : shot.faceAngleDeg < 0 ? "Face fermée" : "Face ouverte", imuOrRadar, "Requiert Capteur Club"));
+      if (showM("faceToPath")) clubCells.push(makeCell("Face-to-Path", fmtSign(shot.faceToPathDeg, 1, "°"), shot.faceToPathDeg < 0 ? "Courbe gauche (Draw)" : "Courbe droite (Fade)", imuOrRadar, "Requiert Capteur Club"));
+      if (showM("attackAngle")) clubCells.push(makeCell("Angle d'attaque", fmtSign(shot.attackAngleDeg, 1, "°"), shot.attackAngleDeg < 0 ? "Frappe descendante" : "Frappe remontante", imuOrRadar, "Requiert Capteur Club"));
+      if (showM("dynamicLoft")) clubCells.push(makeCell("Loft dynamique", `${shot.dynamicLoftDeg.toFixed(1)}°`, "À l'impact P7", imuOrRadar, "Requiert Capteur Club"));
+
+      // Group 3: Impact & Shaft Physics (GeoTrick IMU)
+      const shaftHero = showM("impactFace") ? `
         <div class="impact-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
             <span style="font-size:12px;font-weight:800;color:var(--text);">Zone d'impact face de club</span>
-            <span style="font-size:11.5px;font-weight:700;color:${state.darkMode ? "#38BDF8" : "#1D4ED8"};">${strikeLabels[shot.strikeLocation]} (${signMm} mm)</span>
+            <span style="font-size:11.5px;font-weight:700;color:${state.darkMode ? "#38BDF8" : "#1D4ED8"};">
+              ${hasImu ? `${strikeLabels[shot.strikeLocation]} (${signMm} mm · V ${signVert} mm)` : "Requiert Capteur Club"}
+            </span>
           </div>
-          <svg viewBox="0 0 320 64" width="100%" height="64">
+          <svg viewBox="0 0 320 64" width="100%" height="64" style="opacity:${hasImu ? "1" : "0.4"};">
             <rect x="64" y="6" width="192" height="52" rx="11" fill="${faceBg}" stroke="${faceBorder}" stroke-width="1.5"/>
             <line x1="84" y1="20" x2="236" y2="20" stroke="${grooveCol}"/>
             <line x1="84" y1="32" x2="236" y2="32" stroke="${grooveCol}"/>
             <line x1="84" y1="44" x2="236" y2="44" stroke="${grooveCol}"/>
             <circle cx="160" cy="32" r="14" fill="${ringFill}" stroke="${ringCol}" stroke-width="1.5" stroke-dasharray="3 3"/>
-            <circle cx="${dotX.toFixed(1)}" cy="${dotY}" r="6.5" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="2"/>
+            ${hasImu ? `<circle cx="${dotX.toFixed(1)}" cy="${dotY.toFixed(1)}" r="6.5" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="2"/>` : ""}
             <text x="16" y="36" fill="#64748B" font-size="9.5" font-weight="700" font-family="JetBrains Mono">TALON</text>
             <text x="266" y="36" fill="#64748B" font-size="9.5" font-weight="700" font-family="JetBrains Mono">POINTE</text>
           </svg>
+        </div>` : "";
+
+      const shaftCells = [];
+      const imuOnlyEst = hasImu ? "estimated" : "unavailable";
+      const imuOnlyPrec = hasImu ? "precise" : "unavailable";
+      if (showM("leadDeflection")) shaftCells.push(makeCell("Déflexion avant", `${shot.leadDeflectionMm.toFixed(1)}<span class="cross-unit"> mm</span>`, "Chargement shaft", imuOnlyEst, "Requiert Capteur Club"));
+      if (showM("toeDown")) shaftCells.push(makeCell("Toe-Down", `${shot.toeDownDeflectionMm.toFixed(1)}<span class="cross-unit"> mm</span>`, "Flèche pointe", imuOnlyEst, "Requiert Capteur Club"));
+      if (showM("axialTwist")) shaftCells.push(makeCell("Torsion impact", `${shot.axialGyroTwistDegS >= 0 ? "+" : ""}${shot.axialGyroTwistDegS}<span class="cross-unit"> °/s</span>`, "Rotation axiale Δωz", imuOnlyPrec, "Requiert Capteur Club"));
+      if (showM("kickVelocity")) shaftCells.push(makeCell("Kick velocity", `+${shot.kickVelocityMS.toFixed(2)}<span class="cross-unit"> m/s</span>`, "Restitution shaft", imuOnlyEst, "Requiert Capteur Club"));
+
+      // Group 4: Tempo & Video Biomechanics (100% local)
+      const bioCells = [];
+      if (showM("tempo")) bioCells.push(makeCell("Tempo", `${shot.tempoRatio.toFixed(1)}:1`, `Back ${shot.backswingMs}ms · Down ${shot.downswingMs}ms`, hasImu ? "precise" : "estimated"));
+      if (showM("biomechPrimary")) {
+        bioCells.push(isFace
+          ? makeCell("Transfert P7", `+${shot.pelvicShiftCm.toFixed(1)}<span class="cross-unit"> cm</span>`, "Mur pied avant", "precise")
+          : makeCell("Avancée bassin P7", `+${shot.earlyExtensionCm.toFixed(1)}<span class="cross-unit"> cm</span>`, "Ligne fessière (< 3 cm)", "precise"));
+      }
+      if (showM("biomechSecondary")) {
+        bioCells.push(isFace
+          ? makeCell("Shaft Lean P7", fmtSign(shot.shaftLeanDeg, 0, "°"), shot.shaftLeanDeg > 0 ? "Léger scooping" : "Mains devant", "estimated")
+          : makeCell("Colonne P1 → P7", `${shot.spineP1Deg}° → ${shot.spineP7Deg}°`, `Delta ${shot.spineP7Deg - shot.spineP1Deg}°`, "precise"));
+      }
+      if (showM("biomechThird")) {
+        bioCells.push(isFace
+          ? makeCell("Angle Lag P6", `${shot.lagAngleDeg}°`, "Armement descente", "estimated")
+          : makeCell("Stabilité tête", `${shot.headStabilityCm.toFixed(1)}<span class="cross-unit"> cm</span>`, "Déplacement P1–P7", "precise"));
+      }
+
+      const f = shot.feel;
+      const feelParts = [f.strike, f.flight, f.note].filter(Boolean);
+
+      document.getElementById("studio-metrics-scroll").innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 0;">
+          <span style="font-size:12.5px;font-weight:800;color:var(--text);">
+            Métriques du coup (${state.detailMetrics.length}/${ALL_DETAIL_METRIC_IDS.length})
+          </span>
+          <button class="hud-chip-btn active" onclick="openMetricPicker('detail')">
+            ⚙ Choisir les métriques
+          </button>
         </div>
 
-        <div class="cross-grid">
-          <div class="cross-cell">
-            <div class="cross-head">
-              <span class="cross-label">Tempo</span>
-              <span class="trust-pill trust-precise">Précis</span>
-            </div>
-            <div class="cross-val">${shot.tempoRatio.toFixed(1)}:1</div>
-            <div class="cross-sub accent">Zone cible Tour</div>
-          </div>
-          <div class="cross-cell">
-            <div class="cross-head">
-              <span class="cross-label">Vitesse club</span>
-              <span class="trust-pill ${speedPrecise ? "trust-precise" : "trust-estimated"}">${speedPrecise ? "Précis" : "Estimé"}</span>
-            </div>
-            <div class="cross-val">${shot.clubSpeedMph.toFixed(0)}<span class="cross-unit"> mph</span></div>
-            <div class="cross-sub">+1.4 mph vs moy.</div>
-          </div>
-          <div class="cross-cell">
-            <div class="cross-head">
-              <span class="cross-label">Chemin club</span>
-              <span class="trust-pill trust-precise">Précis</span>
-            </div>
-            <div class="cross-val">${pathStr}</div>
-            <div class="cross-sub">${pathSub}</div>
-          </div>
-          <div class="cross-cell">
-            <div class="cross-head">
-              <span class="cross-label">Dispersion</span>
-              <span class="trust-pill ${carryPrecise ? "trust-precise" : "trust-estimated"}">${carryPrecise ? "Précis" : "Estimé"}</span>
-            </div>
-            <div class="cross-val">${latStr}<span class="cross-unit"> m</span></div>
-            <div class="cross-sub">${latSub}</div>
-          </div>
-        </div>
+        ${renderGroupBlock("Vol de balle & Distance", ballHero, ballCells)}
+        ${renderGroupBlock("Délivrance du club", "", clubCells)}
+        ${renderGroupBlock("Impact & Physique du shaft (IMU)", shaftHero, shaftCells)}
+        ${renderGroupBlock(`Tempo & Biomécanique vidéo (${isFace ? "Face-On" : "DTL"})`, "", bioCells)}
 
         <div class="card">
           <div class="section-label" style="margin-bottom:6px;">
@@ -4435,6 +5306,369 @@
       `;
     }
 
+    /* ============ OnForm-Style Real-Video Analyzer (Zero 3D Skeleton) ============ */
+    function isMarkEnabled(key) {
+      if (!state.marksVisible) return false;
+      if (state.isolatedTileId) {
+        const map = {
+          dtl_tush: ["tushLine"],
+          dtl_plane: ["shaftPlane", "clubArc"],
+          dtl_head: ["headCircle", "spineLine"],
+          fo_wall: ["leadWall"],
+          fo_lean: ["shaftLean"],
+          fo_arc: ["clubArc", "headCircle"],
+        };
+        return (map[state.isolatedTileId] || []).includes(key);
+      }
+      return Boolean(state.marks[key]);
+    }
+
+    function buildOnFormMarksSvg(angle, t) {
+      if (!state.marksVisible) return "";
+      const isFace = angle === "face_on";
+      // Normalized progress through backswing (0..1) and downswing (0..1)
+      const backProg = Math.max(0, Math.min(1, (t - 2.20) / (3.60 - 2.20)));
+      const downProg = Math.max(0, Math.min(1, (t - 3.65) / (4.45 - 3.65)));
+      const atImpact = Math.abs(t - SWING_T_IMPACT) <= 0.14;
+
+      const defs = `
+        <defs>
+          <filter id="of-glow-ice" filterUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="120">
+            <feGaussianBlur stdDeviation="0.85" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="of-glow-sig" filterUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="120">
+            <feGaussianBlur stdDeviation="0.95" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>`;
+
+      if (!isFace) {
+        // Real coordinates calibrated to i7 back view.mov (720x720 DTL)
+        const parts = [defs];
+
+        // 1. Tush Line (Ligne fessière à P1 x=22%, shift ~+1.5% at P7)
+        if (isMarkEnabled("tushLine")) {
+          const hipNowX = t >= 3.85 ? 23.6 : 22.0;
+          parts.push(`
+            <line x1="22" y1="27" x2="22" y2="87" stroke="#38BDF8" stroke-width="0.9" stroke-dasharray="2.4 2" opacity="0.92" filter="url(#of-glow-ice)"/>
+            <circle cx="${hipNowX}" cy="44" r="1.4" fill="${t >= 3.85 ? "#FF5A1F" : "#38BDF8"}" stroke="#FFFFFF" stroke-width="0.45"/>
+            <rect x="6" y="25" width="14.5" height="5.2" rx="1.6" fill="rgba(7,10,16,0.78)" stroke="rgba(56,189,248,0.55)" stroke-width="0.35"/>
+            <text x="13.2" y="28.6" text-anchor="middle" fill="#E0F2FE" font-size="2.6" font-weight="700" font-family="Plus Jakarta Sans">Bassin</text>
+          `);
+        }
+
+        // 2. Shaft Plane & Shoulder Corridor (from ball (64.5, 88.5) through grip (46, 54))
+        if (isMarkEnabled("shaftPlane")) {
+          parts.push(`
+            <polygon points="64.5,88.5 25,14.5 39,14.5" fill="rgba(56,189,248,0.09)"/>
+            <line x1="64.5" y1="88.5" x2="25" y2="14.5" stroke="#38BDF8" stroke-width="0.85" opacity="0.92"/>
+            <line x1="64.5" y1="88.5" x2="39" y2="14.5" stroke="#93C5FD" stroke-width="0.6" stroke-dasharray="2.2 2" opacity="0.72"/>
+          `);
+        }
+
+        // 3. Bicolor Clubhead Arc (OnForm-style luminous backswing Ice Blue -> downswing Signal Orange)
+        if (isMarkEnabled("clubArc")) {
+          parts.push(`
+            <path d="M 64.5 88.5 Q 46 60 35 35 Q 29 18 26 5"
+              fill="none" stroke="#38BDF8" stroke-width="1.35" stroke-linecap="round"
+              stroke-dasharray="120" stroke-dashoffset="${(120 * (1 - Math.max(0.25, backProg))).toFixed(1)}"
+              opacity="0.88" filter="url(#of-glow-ice)"/>
+            ${downProg > 0.02 ? `
+              <path d="M 26 5 Q 40 36 54 66 Q 62 82 66.5 85 Q 72 68 74 52"
+                fill="none" stroke="#FF5A1F" stroke-width="1.55" stroke-linecap="round"
+                stroke-dasharray="140" stroke-dashoffset="${(140 * (1 - downProg)).toFixed(1)}"
+                opacity="0.95" filter="url(#of-glow-sig)"/>
+            ` : ""}
+            ${atImpact ? `<circle cx="65.5" cy="84.5" r="2.2" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="0.6"/>` : ""}
+          `);
+        }
+
+        // 4. Head Circle (cx=52.5, cy=11, r=8.2)
+        if (isMarkEnabled("headCircle")) {
+          parts.push(`
+            <circle cx="52.5" cy="11.2" r="8.0" fill="none" stroke="#38BDF8" stroke-width="0.95" opacity="0.92" filter="url(#of-glow-ice)"/>
+            <circle cx="52.5" cy="11.2" r="0.9" fill="#38BDF8"/>
+          `);
+        }
+
+        // 5. Spine Tilt Line with live angle readout (P1 38° -> P7 34°)
+        if (isMarkEnabled("spineLine")) {
+          const sx = t >= 3.85 ? 30.5 : 29.0;
+          const degVal = t >= 3.85 ? "34°" : "38°";
+          parts.push(`
+            <line x1="${sx}" y1="38.5" x2="45" y2="14" stroke="#F8FAFC" stroke-width="1.05" stroke-linecap="round" opacity="0.94"/>
+            <circle cx="${sx}" cy="38.5" r="1.2" fill="#38BDF8"/>
+            <circle cx="45" cy="14" r="1.2" fill="#38BDF8"/>
+            <rect x="33" y="21.5" width="9.5" height="4.8" rx="1.4" fill="rgba(7,10,16,0.82)" stroke="rgba(248,250,252,0.5)" stroke-width="0.35"/>
+            <text x="37.7" y="24.9" text-anchor="middle" fill="#F8FAFC" font-size="2.6" font-weight="700" font-family="JetBrains Mono">${degVal}</text>
+          `);
+        }
+
+        // 6. Hand Path (Chemin des mains — distinct du club!)
+        if (isMarkEnabled("handPath")) {
+          parts.push(`
+            <path d="M 46 54 Q 36 45 31 28 Q 29 18 32 10"
+              fill="none" stroke="#93C5FD" stroke-width="0.95" stroke-dasharray="2.4 1.6" stroke-linecap="round" opacity="0.9"/>
+            ${downProg > 0.02 ? `
+              <path d="M 32 10 Q 37 28 45 48 Q 49 54 53 47"
+                fill="none" stroke="#FDBA74" stroke-width="1.05" stroke-dasharray="2.4 1.4" stroke-linecap="round" opacity="0.92"/>
+            ` : ""}
+            <rect x="49" y="45" width="17.5" height="4.8" rx="1.4" fill="rgba(7,10,16,0.78)" stroke="#FDBA74" stroke-width="0.35"/>
+            <text x="57.7" y="48.3" text-anchor="middle" fill="#FFEDD5" font-size="2.4" font-weight="700" font-family="Plus Jakarta Sans">Mains</text>
+          `);
+        }
+
+        // 7. Vertical Hand Line at Address (P1 x=46%)
+        if (isMarkEnabled("handLineP1")) {
+          parts.push(`
+            <line x1="46" y1="22" x2="46" y2="85" stroke="#CBD5E1" stroke-width="0.7" stroke-dasharray="1.8 2" opacity="0.82"/>
+            <circle cx="46" cy="54" r="1.3" fill="none" stroke="#CBD5E1" stroke-width="0.6"/>
+          `);
+        }
+
+        // 8. Feet & Shoulders Alignment at Address (P1)
+        if (isMarkEnabled("alignmentP1")) {
+          parts.push(`
+            <line x1="25" y1="86" x2="46" y2="77" stroke="#38BDF8" stroke-width="1.05" stroke-linecap="round" opacity="0.9"/>
+            <line x1="36" y1="21" x2="50" y2="17" stroke="#38BDF8" stroke-width="0.95" stroke-dasharray="2 1.5" opacity="0.88"/>
+            <rect x="24" y="88" width="22" height="4.8" rx="1.4" fill="rgba(7,10,16,0.8)" stroke="rgba(56,189,248,0.55)" stroke-width="0.35"/>
+            <text x="35" y="91.3" text-anchor="middle" fill="#E0F2FE" font-size="2.4" font-weight="700" font-family="Plus Jakarta Sans">Alignement P1</text>
+          `);
+        }
+
+        return parts.join("");
+      }
+
+      // Real coordinates calibrated to i7 front view.mov (720x720 Face-On)
+      const parts = [defs];
+
+      // 1. Lead Ankle Wall (x=63%) or Double Sway Box (Trail hip x=42% + Lead foot x=63%)
+      if (isMarkEnabled("leadWall") || isMarkEnabled("swayBox")) {
+        const hipEdgeX = atImpact ? 60.2 : t >= 3.5 && t <= 3.9 ? 55.5 : 59.0;
+        parts.push(`
+          <line x1="63" y1="20" x2="63" y2="89" stroke="#38BDF8" stroke-width="0.95" stroke-dasharray="2.4 2" opacity="0.94" filter="url(#of-glow-ice)"/>
+          <line x1="${hipEdgeX}" y1="49" x2="63" y2="49" stroke="#FF5A1F" stroke-width="1.1"/>
+          <circle cx="${hipEdgeX}" cy="49" r="1.4" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="0.45"/>
+          <rect x="65" y="21" width="23" height="5.2" rx="1.6" fill="rgba(7,10,16,0.78)" stroke="rgba(56,189,248,0.55)" stroke-width="0.35"/>
+          <text x="76.5" y="24.6" text-anchor="middle" fill="#E0F2FE" font-size="2.5" font-weight="700" font-family="Plus Jakarta Sans">${isMarkEnabled("swayBox") ? "Sway Box" : "Mur pied avant"}</text>
+        `);
+      }
+      if (isMarkEnabled("swayBox")) {
+        parts.push(`
+          <rect x="42" y="20" width="21" height="69" fill="rgba(56,189,248,0.06)"/>
+          <line x1="42" y1="20" x2="42" y2="89" stroke="#38BDF8" stroke-width="0.9" stroke-dasharray="2.4 2" opacity="0.9"/>
+        `);
+      }
+
+      // 2. Bicolor Sweeping Club Arc (OnForm style!)
+      if (isMarkEnabled("clubArc")) {
+        parts.push(`
+          <path d="M 53 93 Q 18 80 15 44 Q 18 14 54 11 Q 72 10 83 12"
+            fill="none" stroke="#38BDF8" stroke-width="1.35" stroke-linecap="round"
+            stroke-dasharray="175" stroke-dashoffset="${(175 * (1 - Math.max(0.28, backProg))).toFixed(1)}"
+            opacity="0.86" filter="url(#of-glow-ice)"/>
+          ${downProg > 0.02 ? `
+            <path d="M 52 13 Q 21 34 22 68 Q 34 90 61 88 Q 78 82 86 64"
+              fill="none" stroke="#FF5A1F" stroke-width="1.55" stroke-linecap="round"
+              stroke-dasharray="165" stroke-dashoffset="${(165 * (1 - downProg)).toFixed(1)}"
+              opacity="0.95" filter="url(#of-glow-sig)"/>
+          ` : ""}
+        `);
+      }
+
+      // 3. Shaft Lean at Impact (P7) — real shaft vs ideal lean dashed reference
+      if (isMarkEnabled("shaftLean")) {
+        parts.push(`
+          <line x1="58.5" y1="49" x2="62.2" y2="86.5" stroke="#FF5A1F" stroke-width="1.25" stroke-linecap="round" opacity="${atImpact ? "0.98" : "0.45"}" filter="url(#of-glow-sig)"/>
+          <line x1="58.5" y1="49" x2="53.5" y2="86.5" stroke="#38BDF8" stroke-width="0.85" stroke-dasharray="2 2" opacity="${atImpact ? "0.9" : "0.35"}"/>
+          ${atImpact ? `
+            <rect x="64" y="65" width="22" height="5.2" rx="1.6" fill="rgba(7,10,16,0.82)" stroke="#FF5A1F" stroke-width="0.4"/>
+            <text x="75" y="68.5" text-anchor="middle" fill="#FFEDD5" font-size="2.5" font-weight="700" font-family="Plus Jakarta Sans">Shaft Lean +2°</text>
+          ` : ""}
+        `);
+      }
+
+      // 4. Head Circle
+      if (isMarkEnabled("headCircle")) {
+        parts.push(`
+          <circle cx="51" cy="13" r="8.0" fill="none" stroke="#38BDF8" stroke-width="0.95" opacity="0.92" filter="url(#of-glow-ice)"/>
+          <circle cx="51" cy="13" r="0.9" fill="#38BDF8"/>
+        `);
+      }
+
+      // 5. Sternum / Spine Axis
+      if (isMarkEnabled("spineLine")) {
+        parts.push(`
+          <line x1="50.5" y1="43" x2="51.5" y2="20" stroke="#F8FAFC" stroke-width="1.0" stroke-linecap="round" opacity="0.9"/>
+        `);
+      }
+
+      // 6. Shoulder & Hip Tilt (Inclinaison épaules & hanches chiffrée °)
+      if (isMarkEnabled("shoulderHipTilt")) {
+        const shY1 = atImpact ? 25 : 22;
+        const shY2 = atImpact ? 19 : 22;
+        const hpY1 = atImpact ? 47 : 45;
+        const hpY2 = atImpact ? 42 : 45;
+        parts.push(`
+          <line x1="41" y1="${shY1}" x2="62" y2="${shY2}" stroke="#38BDF8" stroke-width="1.05" stroke-linecap="round" opacity="0.95"/>
+          <line x1="44" y1="${hpY1}" x2="63" y2="${hpY2}" stroke="#FDBA74" stroke-width="1.05" stroke-linecap="round" opacity="0.95"/>
+          <rect x="27" y="21" width="12" height="4.8" rx="1.4" fill="rgba(7,10,16,0.82)" stroke="#38BDF8" stroke-width="0.35"/>
+          <text x="33" y="24.3" text-anchor="middle" fill="#E0F2FE" font-size="2.5" font-weight="700" font-family="JetBrains Mono">${atImpact ? "Ép 16°" : "Ép 2°"}</text>
+          <rect x="27" y="43" width="12" height="4.8" rx="1.4" fill="rgba(7,10,16,0.82)" stroke="#FDBA74" stroke-width="0.35"/>
+          <text x="33" y="46.3" text-anchor="middle" fill="#FFEDD5" font-size="2.5" font-weight="700" font-family="JetBrains Mono">${atImpact ? "Ha 11°" : "Ha 1°"}</text>
+        `);
+      }
+
+      // 7. Ball Vertical Line (Position balle à P1 x=53%)
+      if (isMarkEnabled("ballLineP1")) {
+        parts.push(`
+          <line x1="53" y1="22" x2="53" y2="94" stroke="#F8FAFC" stroke-width="0.7" stroke-dasharray="1.8 2" opacity="0.82"/>
+          <circle cx="53" cy="94" r="1.5" fill="none" stroke="#F8FAFC" stroke-width="0.65"/>
+        `);
+      }
+
+      // 8. Lag Angle (Bras avant / shaft P5-P7)
+      if (isMarkEnabled("lagAngle")) {
+        const lagText = t < 4.16 ? "Lag 94°" : "Lag 164°";
+        parts.push(`
+          <path d="M 60 36 L 58.5 49 L 62.2 76" fill="none" stroke="#FDBA74" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" opacity="0.94"/>
+          <path d="M 55 46 A 5 5 0 0 0 59 54" fill="none" stroke="#FF5A1F" stroke-width="0.9"/>
+          <rect x="38" y="52" width="16.5" height="4.8" rx="1.4" fill="rgba(7,10,16,0.84)" stroke="#FDBA74" stroke-width="0.35"/>
+          <text x="46.2" y="55.3" text-anchor="middle" fill="#FFEDD5" font-size="2.45" font-weight="700" font-family="JetBrains Mono">${lagText}</text>
+        `);
+      }
+
+      // 9. Lead Arm Extension (P8 — détection chicken wing)
+      if (isMarkEnabled("leadArmExt")) {
+        parts.push(`
+          <line x1="60.5" y1="22" x2="60.5" y2="36" stroke="#38BDF8" stroke-width="1.15" stroke-linecap="round"/>
+          <line x1="60.5" y1="36" x2="58.5" y2="49" stroke="#38BDF8" stroke-width="1.15" stroke-linecap="round"/>
+          <circle cx="60.5" cy="36" r="1.4" fill="#38BDF8" stroke="#FFFFFF" stroke-width="0.45"/>
+          <rect x="64.5" y="33.5" width="19" height="4.8" rx="1.4" fill="rgba(7,10,16,0.82)" stroke="#38BDF8" stroke-width="0.35"/>
+          <text x="74" y="36.8" text-anchor="middle" fill="#E0F2FE" font-size="2.4" font-weight="700" font-family="JetBrains Mono">Coude 171°</text>
+        `);
+      }
+
+      return parts.join("");
+    }
+
+    function computeAngleDeg(p1, v, p2) {
+      const a1 = Math.atan2(p1.y - v.y, p1.x - v.x);
+      const a2 = Math.atan2(p2.y - v.y, p2.x - v.x);
+      let deg = Math.abs(((a2 - a1) * 180) / Math.PI);
+      if (deg > 180) deg = 360 - deg;
+      return Math.round(deg);
+    }
+
+    function buildUserDrawingsSvg(shotId, previewShape) {
+      const list = [...(state.drawingsByShot[shotId] || [])];
+      if (previewShape) list.push(previewShape);
+      return list.map((d) => {
+        if (d.type === "line" && d.pts.length >= 2) {
+          const [a, b] = d.pts;
+          return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${d.color}" stroke-width="1.3" stroke-linecap="round"/>
+                  <circle cx="${a.x}" cy="${a.y}" r="1.2" fill="${d.color}"/>
+                  <circle cx="${b.x}" cy="${b.y}" r="1.2" fill="${d.color}"/>`;
+        }
+        if (d.type === "circle" && d.pts.length >= 2) {
+          const [c, edge] = d.pts;
+          const r = Math.hypot(edge.x - c.x, edge.y - c.y);
+          return `<circle cx="${c.x}" cy="${c.y}" r="${r.toFixed(2)}" fill="none" stroke="${d.color}" stroke-width="1.3"/>`;
+        }
+        if (d.type === "angle" && d.pts.length >= 2) {
+          const [v, p1] = d.pts;
+          const p2 = d.pts[2] || { x: Math.min(95, v.x + 18), y: v.y };
+          const deg = computeAngleDeg(p1, v, p2);
+          return `
+            <line x1="${v.x}" y1="${v.y}" x2="${p1.x}" y2="${p1.y}" stroke="${d.color}" stroke-width="1.25" stroke-linecap="round"/>
+            <line x1="${v.x}" y1="${v.y}" x2="${p2.x}" y2="${p2.y}" stroke="${d.color}" stroke-width="1.25" stroke-linecap="round"/>
+            <circle cx="${v.x}" cy="${v.y}" r="1.3" fill="${d.color}"/>
+            <rect x="${(v.x + 2).toFixed(1)}" y="${(v.y - 6).toFixed(1)}" width="11" height="5" rx="1.4" fill="rgba(7,10,16,0.82)" stroke="${d.color}" stroke-width="0.35"/>
+            <text x="${(v.x + 7.5).toFixed(1)}" y="${(v.y - 2.6).toFixed(1)}" text-anchor="middle" fill="#F8FAFC" font-size="2.8" font-weight="700" font-family="JetBrains Mono">${deg}°</text>`;
+        }
+        if (d.type === "free" && d.pts.length >= 2) {
+          const dStr = d.pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+          return `<path d="${dStr}" fill="none" stroke="${d.color}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+        }
+        return "";
+      }).join("");
+    }
+
+    function bindOfWheel() {
+      const wheel = document.getElementById("of-wheel");
+      if (!wheel || wheel.dataset.bound) return;
+      wheel.dataset.bound = "1";
+      let dragging = false;
+      let startX = 0;
+      let startT = 0;
+      wheel.addEventListener("pointerdown", (e) => {
+        stopRealVideoPlayback();
+        dragging = true;
+        startX = e.clientX;
+        startT = state.videoCurrentTime;
+        wheel.setPointerCapture(e.pointerId);
+      });
+      wheel.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        syncVideoElementsToTime(startT + dx * 0.0085);
+      });
+      wheel.addEventListener("pointerup", () => { dragging = false; });
+      wheel.addEventListener("pointercancel", () => { dragging = false; });
+    }
+
+    function bindOfDrawing() {
+      const layer = document.getElementById("of-draw-layer");
+      if (!layer || layer.dataset.bound) return;
+      layer.dataset.bound = "1";
+      let activeShape = null;
+
+      function toSvgPt(e) {
+        const r = layer.getBoundingClientRect();
+        return {
+          x: Number((((e.clientX - r.left) / r.width) * 100).toFixed(2)),
+          y: Number((((e.clientY - r.top) / r.height) * 100).toFixed(2)),
+        };
+      }
+
+      layer.addEventListener("pointerdown", (e) => {
+        if (!state.drawPaletteOpen) return;
+        const pt = toSvgPt(e);
+        activeShape = { type: state.drawTool, color: state.drawColor, pts: [pt, pt] };
+        layer.setPointerCapture(e.pointerId);
+        const shot = getActiveShot();
+        if (shot) layer.innerHTML = buildUserDrawingsSvg(shot.id, activeShape);
+      });
+
+      layer.addEventListener("pointermove", (e) => {
+        if (!activeShape) return;
+        const pt = toSvgPt(e);
+        if (activeShape.type === "free") {
+          activeShape.pts.push(pt);
+        } else {
+          activeShape.pts[1] = pt;
+        }
+        const shot = getActiveShot();
+        if (shot) layer.innerHTML = buildUserDrawingsSvg(shot.id, activeShape);
+      });
+
+      layer.addEventListener("pointerup", () => {
+        if (!activeShape) return;
+        const shot = getActiveShot();
+        if (shot) {
+          if (!state.drawingsByShot[shot.id]) state.drawingsByShot[shot.id] = [];
+          const a = activeShape.pts[0];
+          const b = activeShape.pts[activeShape.pts.length - 1];
+          if (Math.hypot(b.x - a.x, b.y - a.y) > 2) {
+            state.drawingsByShot[shot.id].push(activeShape);
+          }
+        }
+        activeShape = null;
+        updateFullscreenDynamicUI();
+      });
+    }
+
     function renderFullscreenVideo() {
       const el = document.getElementById("fullscreen-video-overlay");
       const open = state.screen === "studio" && state.fullscreenVideoOpen;
@@ -4443,44 +5677,259 @@
 
       const shot = getActiveShot();
       if (!shot) return;
+      const isFace = shot.cameraAngle === "face_on";
+      const domKey = `${shot.id}|${shot.cameraAngle}|${state.compareMode}`;
+
+      // Rebuild video DOM only when shot/angle/compareMode changes (zero flicker while scrubbing!)
+      if (state.fsDomKey !== domKey) {
+        state.fsDomKey = domKey;
+        const mainVidSrc = getMediaUrl(isFace ? "video_face_on" : "video_dtl");
+        const mainPoster = getMediaUrl(isFace ? "poster_face_on" : "poster_dtl");
+        const refVidSrc = getMediaUrl(isFace ? "video_face_on_ref" : "video_dtl_ref");
+        const refPoster = getMediaUrl(isFace ? "poster_face_on_ref" : "poster_dtl");
+        const refLabel = isFace ? "Réf. Fer 6 · Avr. 2025" : "Réf. Fer 7 · DTL";
+
+        let viewportHtml = "";
+        if (state.compareMode === "split") {
+          viewportHtml = `
+            <div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 10px;">
+              <div class="of-media-frame split-frame">
+                <span class="of-split-tag">Ce coup · ${isFace ? "Fer 7 Face-On" : "Fer 7 DTL"}</span>
+                <img class="of-poster-img" src="${mainPoster}" alt="Swing principal" />
+                <video id="of-video-main" class="of-video" src="${mainVidSrc}" poster="${mainPoster}" muted playsinline preload="auto"></video>
+                <svg id="of-marks-svg" class="of-svg-layer" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+                <svg id="of-draw-layer" class="of-draw-layer" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+              </div>
+              <div class="of-media-frame split-frame">
+                <span class="of-split-tag ref">${refLabel} · Sync P7</span>
+                <img class="of-poster-img" src="${refPoster}" alt="Swing référence" />
+                <video id="of-video-ref" class="of-video" src="${refVidSrc}" poster="${refPoster}" muted playsinline preload="auto"></video>
+              </div>
+            </div>`;
+        } else {
+          viewportHtml = `
+            <div class="of-media-frame">
+              <img class="of-poster-img" src="${mainPoster}" alt="Swing" />
+              <video id="of-video-main" class="of-video" src="${mainVidSrc}" poster="${mainPoster}" muted playsinline preload="auto"></video>
+              ${state.compareMode === "ghost" ? `
+                <video id="of-video-ref" class="of-ghost-video" src="${refVidSrc}" poster="${refPoster}" style="opacity:${state.ghostOpacity};" muted playsinline preload="auto"></video>
+                <span class="of-split-tag ref" style="top:10px;left:10px;">Ghost : ${refLabel}</span>
+              ` : ""}
+              <svg id="of-marks-svg" class="of-svg-layer" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+              <svg id="of-draw-layer" class="of-draw-layer" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+            </div>`;
+        }
+
+        el.innerHTML = `
+          <div class="of-top-bar" id="of-top-bar"></div>
+          <div id="of-popover-slot"></div>
+          <div id="of-right-palette-slot"></div>
+          <div class="of-viewport">${viewportHtml}</div>
+          <div class="of-bottom-deck" id="of-bottom-deck"></div>
+        `;
+
+        // Seek real videos to initial P7 impact once metadata is loaded
+        const v1 = document.getElementById("of-video-main");
+        const v2 = document.getElementById("of-video-ref");
+        if (v1) {
+          v1.addEventListener("loadedmetadata", () => {
+            v1.currentTime = state.videoCurrentTime;
+          }, { once: true });
+        }
+        if (v2) {
+          v2.addEventListener("loadedmetadata", () => {
+            const refImpactT = isFace ? 2.13 : SWING_T_IMPACT;
+            v2.currentTime = Math.max(0.1, refImpactT + (state.videoCurrentTime - SWING_T_IMPACT));
+          }, { once: true });
+        }
+      }
+
+      updateFullscreenDynamicUI();
+    }
+
+    function updateFullscreenDynamicUI() {
+      if (!state.fullscreenVideoOpen || state.screen !== "studio") return;
+      const shot = getActiveShot();
+      if (!shot) return;
       const club = getClub(shot.clubSlotId) || getClub(7);
       const isFace = shot.cameraAngle === "face_on";
-      const camLbl = shot.cameraPlacement === "front" ? "Miroir 60 FPS" : "Arrière 120 FPS";
 
-      el.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <button class="vf-pill" onclick="closeFullscreenVideo()">✕ Fermer</button>
-          <span class="vf-pill ok">${club ? club.name : "Fer 7"} · ${isFace ? "Face-On" : "DTL"} · ${camLbl}</span>
-          <button class="vf-pill ${shot.favorite ? "warn" : ""}" onclick="toggleFavoriteShot('${shot.id}', event)">${shot.favorite ? "★" : "☆"}</button>
-        </div>
+      // 1. Top glass bar (OnForm-style)
+      const topBar = document.getElementById("of-top-bar");
+      if (topBar) {
+        topBar.innerHTML = `
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="of-glass-btn" onclick="closeFullscreenVideo()" title="Fermer">✕</button>
+            <span class="of-glass-btn" style="cursor:default;font-size:11.5px;">
+              ${club ? club.name : "Fer 7"} · ${isFace ? "Face-On" : "DTL"}
+            </span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <button class="of-glass-btn ${state.marksPopoverOpen ? "active" : ""}" onclick="toggleMarksPopover()" title="Marques IA">✨</button>
+            <button class="of-glass-btn ${state.drawPaletteOpen ? "signal-on" : ""}" onclick="toggleDrawPalette()" title="Dessin">✎</button>
+            <button class="of-glass-btn ${state.compareMode !== "off" ? "active" : ""}" onclick="cycleCompareMode()" title="Comparer">⇄</button>
+            <button class="of-glass-btn ${!state.marksVisible ? "signal-on" : ""}" onclick="toggleAllMarksVisible()" title="Masquer/Afficher les marques">👁</button>
+          </div>
+        `;
+      }
 
-        <div class="fs-stage">
-          <span class="fs-impact-tag ${state.phase === 7 ? "at-impact" : ""}">
-            ${state.phase === 7 ? "⚡ Impact (P7)" : `P${state.phase} · ${ALL_PHASE_NAMES[state.phase]}`}
-          </span>
-          <div style="width:100%;padding:0 12px;">
-            ${buildSwingSvg(shot.cameraAngle, state.phase, 360, shot.earlyExtensionCm, false)}
-          </div>
-        </div>
+      // 2. AI Marks Popover (All Marks + Built-in Presets + Unlimited Custom User Presets)
+      const popSlot = document.getElementById("of-popover-slot");
+      if (popSlot) {
+        if (state.marksPopoverOpen) {
+          const items = isFace
+            ? [
+                ["leadWall", "Mur pied avant"],
+                ["swayBox", "Sway Box (2 murs)"],
+                ["shaftLean", "Shaft Lean (P7)"],
+                ["clubArc", "Arc bicolore club"],
+                ["headCircle", "Cercle tête"],
+                ["spineLine", "Axe colonne"],
+                ["shoulderHipTilt", "Épaules & Hanches (°)"],
+                ["ballLineP1", "Ligne balle (P1)"],
+                ["lagAngle", "Angle Lag (P5–P7)"],
+                ["leadArmExt", "Extension bras (P8)"],
+              ]
+            : [
+                ["clubArc", "Trace club bicolore"],
+                ["shaftPlane", "Double plan shaft"],
+                ["tushLine", "Ligne fessière"],
+                ["headCircle", "Cercle tête"],
+                ["spineLine", "Colonne (°)"],
+                ["handPath", "Chemin des mains"],
+                ["handLineP1", "Verticale mains (P1)"],
+                ["alignmentP1", "Alignement (P1)"],
+              ];
+          const activeCount = items.filter(([k]) => state.marks[k]).length;
 
-        <div class="fs-controls">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <button class="cta-btn" style="min-height:42px;min-width:86px;padding:0 12px;font-size:13px;" onclick="togglePlay()">
-              ${state.playing ? "⏸ Pause" : "▶ Lire"}
-            </button>
-            <input type="range" min="1" max="10" step="1" value="${state.phase}" class="range-slider" id="fs-slider" oninput="setPhase(Number(this.value))" />
-            <button class="vf-pill" style="min-height:38px;font-family:var(--mono);" onclick="cyclePlaybackSpeed()">${state.playbackSpeed}x</button>
+          popSlot.innerHTML = `
+            <div class="of-popover" style="max-height:66%;overflow-y:auto;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:#94A3B8;">
+                <span>Marques 2D (${isFace ? "Face-On" : "DTL"} · ${activeCount}/${items.length} actives)</span>
+                <button class="of-glass-btn" style="height:26px;font-size:10.5px;padding:0 9px;" onclick="toggleMarksPopover()">Fermer</button>
+              </div>
+
+              <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                ${BUILTIN_MARK_PRESETS.map((p) => `
+                  <button class="of-glass-btn ${state.activeMarkPreset === p.id ? "signal-on" : ""}" style="height:29px;font-size:11px;padding:0 9px;" onclick="applyMarkPreset('${p.id}')">
+                    ${p.name}
+                  </button>`).join("")}
+                ${state.customMarkPresets.map((p) => `
+                  <button class="of-glass-btn ${state.activeMarkPreset === p.id ? "signal-on" : ""}" style="height:29px;font-size:11px;padding:0 8px;" onclick="applyMarkPreset('${p.id}')">
+                    ★ ${p.name} <span style="margin-left:3px;opacity:0.75;" onclick="deleteCustomMarkPreset('${p.id}', event)">✕</span>
+                  </button>`).join("")}
+                <button class="of-glass-btn ${state.activeMarkPreset === "all" ? "active" : ""}" style="height:29px;font-size:11px;padding:0 8px;" onclick="applyMarkPreset('all')">Tout</button>
+                <button class="of-glass-btn ${state.activeMarkPreset === "none" ? "active" : ""}" style="height:29px;font-size:11px;padding:0 8px;" onclick="applyMarkPreset('none')">Aucun</button>
+              </div>
+
+              <div style="height:1px;background:rgba(255,255,255,0.1);"></div>
+
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                ${items.map(([k, lbl]) => `
+                  <button class="of-glass-btn ${state.marks[k] ? "active" : ""}" style="height:31px;font-size:11px;padding:0 9px;" onclick="toggleSingleMark('${k}')">
+                    ${state.marks[k] ? "✓ " : ""}${lbl}
+                  </button>`).join("")}
+              </div>
+
+              <div style="display:flex;gap:6px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.1);">
+                <input id="of-new-preset-name" placeholder="Nom de mon préréglage (sans limite)..." style="flex:1;min-width:0;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:rgba(7,10,16,0.75);color:#F8FAFC;padding:0 10px;font-size:11.5px;font-family:var(--font);outline:none;" />
+                <button class="of-glass-btn signal-on" style="height:34px;font-size:11.5px;padding:0 11px;white-space:nowrap;" onclick="saveCustomMarkPreset()">+ Sauver</button>
+              </div>
+            </div>`;
+        } else {
+          popSlot.innerHTML = "";
+        }
+      }
+
+      // 3. Right-edge floating Drawing Palette (OnForm-style, shown only when ✎ active)
+      const palSlot = document.getElementById("of-right-palette-slot");
+      if (palSlot) {
+        if (state.drawPaletteOpen) {
+          palSlot.innerHTML = `
+            <div class="of-right-palette">
+              <button class="of-tool-btn ${state.drawTool === "line" ? "active" : ""}" onclick="setDrawTool('line')" title="Ligne droite">╱</button>
+              <button class="of-tool-btn ${state.drawTool === "angle" ? "active" : ""}" onclick="setDrawTool('angle')" title="Angle (°)">∠</button>
+              <button class="of-tool-btn ${state.drawTool === "circle" ? "active" : ""}" onclick="setDrawTool('circle')" title="Cercle">◯</button>
+              <button class="of-tool-btn ${state.drawTool === "free" ? "active" : ""}" onclick="setDrawTool('free')" title="Libre">〰</button>
+              <div style="width:22px;height:1px;background:rgba(255,255,255,0.16);margin:2px 0;"></div>
+              <button class="of-color-dot" style="background:${state.drawColor};" onclick="cycleDrawColor()" title="Changer couleur"></button>
+              <button class="of-tool-btn" onclick="undoLastDrawing()" title="Annuler">↶</button>
+              <button class="of-tool-btn" onclick="clearDrawings()" title="Effacer tout" style="color:#F87171;">🗑</button>
+            </div>`;
+        } else {
+          palSlot.innerHTML = "";
+        }
+      }
+
+      // 4. Vector Marks & User Drawings SVG
+      const marksSvg = document.getElementById("of-marks-svg");
+      if (marksSvg) {
+        marksSvg.innerHTML = buildOnFormMarksSvg(shot.cameraAngle, state.videoCurrentTime);
+      }
+      const drawLayer = document.getElementById("of-draw-layer");
+      if (drawLayer) {
+        drawLayer.style.pointerEvents = state.drawPaletteOpen ? "auto" : "none";
+        drawLayer.innerHTML = buildUserDrawingsSvg(shot.id, null);
+        bindOfDrawing();
+      }
+
+      // 5. Bottom Floating Deck (Phases + Notched Wheel + 3 Interactive Metric Tiles)
+      const deck = document.getElementById("of-bottom-deck");
+      if (deck) {
+        const relT = state.videoCurrentTime - SWING_T_IMPACT;
+        const relStr = `${relT >= 0 ? "+" : ""}${relT.toFixed(2)}s`;
+        const tickOffset = -((state.videoCurrentTime - SWING_T_MIN) * 115);
+
+        const bottomTiles = isFace
+          ? [
+              { id: "fo_wall", phase: 7, lbl: "Transfert P7", val: "-2.4 cm", sub: "Mur pied avant", warn: true },
+              { id: "fo_lean", phase: 7, lbl: "Shaft Lean", val: "+2°", sub: "Impact P7", warn: true },
+              { id: "fo_arc", phase: 4, lbl: "Tempo", val: `${shot.tempoRatio.toFixed(1)}:1`, sub: "Arc bicolore", warn: false },
+            ]
+          : [
+              { id: "dtl_tush", phase: 7, lbl: "Bassin P7", val: `+${shot.earlyExtensionCm} cm`, sub: "Ligne fessière", warn: shot.earlyExtensionCm > 2.8 },
+              { id: "dtl_plane", phase: 6, lbl: "Plan Club", val: `+${shot.clubPathDeg.toFixed(1)}°`, sub: "Int. → Ext.", warn: false },
+              { id: "dtl_head", phase: 4, lbl: "Tête P4", val: "1.1 cm", sub: "Stabilité", warn: false },
+            ];
+
+        deck.innerHTML = `
+          ${state.compareMode === "ghost" ? `
+            <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#CBD5E1;padding:0 2px;">
+              <span>Opacité Ghost</span>
+              <input type="range" min="0.15" max="0.85" step="0.05" value="${state.ghostOpacity}" style="flex:1;accent-color:#FF5A1F;" oninput="setGhostOpacity(this.value)" />
+            </div>` : ""}
+
+          <div class="of-phases-row">
+            ${REAL_SWING_PHASES.map((ph) => `
+              <button class="of-phase-pill ${ph.isImpact ? "impact-pill" : ""} ${state.phase === ph.p ? "active" : ""}" onclick="seekToPhase(${ph.p})">
+                ${ph.label}
+              </button>`).join("")}
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#94A3B8;">
-            <span>P1 Adresse</span>
-            <button class="vf-pill ${state.phase === 7 ? "warn" : ""}" style="padding:3px 9px;font-size:11px;" onclick="setPhase(7)">⚡ Sauter à l'impact</button>
-            <span>P10 Finish</span>
+
+          <div class="of-scrub-bar">
+            <button class="of-glass-btn" style="min-width:44px;font-family:var(--mono);font-size:11px;" onclick="cyclePlaybackSpeed()">${state.playbackSpeed}x</button>
+            <button class="of-glass-btn" style="padding:0;" onclick="stepFrame(-1)" title="-1 image">‹</button>
+            <button class="of-glass-btn active" style="min-width:42px;" onclick="togglePlay()" title="Lire/Pause">${state.videoPlaying ? "⏸" : "▶"}</button>
+            <button class="of-glass-btn" style="padding:0;" onclick="stepFrame(1)" title="+1 image">›</button>
+            <div class="of-wheel" id="of-wheel" title="Glisser gauche/droite pour avancer image par image">
+              <div class="of-wheel-ticks" style="background-position-x:${tickOffset.toFixed(1)}px;"></div>
+              <div class="of-wheel-playhead"></div>
+              <span class="of-wheel-time">${Math.abs(relT) < 0.025 ? "IMPACT" : relStr}</span>
+            </div>
           </div>
-          <div style="text-align:center;font-size:11px;color:#64748B;border-top:1px solid rgba(148,163,184,0.14);padding-top:7px;">
-            Lecteur plein écran · L'analyse vidéo complète (tracés, comparaison) sera ajoutée dans une étape dédiée.
+
+          <div class="of-metrics-trio">
+            ${bottomTiles.map((t) => `
+              <button class="of-metric-tile ${t.warn ? "warn-tile" : ""} ${state.isolatedTileId === t.id ? "isolated" : ""}" onclick="tapBottomMetricTile('${t.id}', ${t.phase})">
+                <div class="of-tile-lbl">${t.lbl}</div>
+                <div class="of-tile-val">${t.val}</div>
+                <div class="of-tile-sub">${state.isolatedTileId === t.id ? "● Isolé" : t.sub}</div>
+              </button>`).join("")}
           </div>
-        </div>
-      `;
+        `;
+
+        bindOfWheel();
+      }
     }
 
     function renderJournal() {

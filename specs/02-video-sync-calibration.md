@@ -43,25 +43,43 @@ L'interface vidéo permet de **sauter instantanément d'une position P1 à P10 e
 
 ---
 
-## 3. Outils d'Analyse Biomécanique Pro (Automatiques + Dessin Manuel)
+## 3. Outils d'Analyse Biomécanique Pro (Marques 2D sur Vidéo — Style OnForm, Zéro Avatar 3D)
 
-### 3.1 Superpositions Automatiques par Vue (MediaPipe Pose 3D + Clubhead Tracker)
-- **En vue `DTL` (*Down-The-Line*)** :
-  - **Double plan de swing (*Shaft Plane* & *Elbow/Shoulder Plane*)** tracé depuis P1.
-  - **Ligne fessière (*Tush Line*)** pour quantifier l'**`Early Extension`** (avancée du bassin vers la balle entre P1 et P7, en cm).
-  - **Boîte de tête (*Head Box*)** mesurant le déplacement vertical/avant-arrière de la tête.
-  - **Inclinaison de colonne (*Spine Angle*)** à P1, P4 et P7 (maintien de posture).
-  - **Tracé continu du chemin des mains et de la tête de club** (bleu en montée, orange en descente).
-- **En vue `Face-On`** :
-  - **Ligne verticale d'appui pied avant (*Lead Ankle Wall*)** pour mesurer la translation latérale du bassin (*pelvic shift* vs *sway* en arrière).
-  - **Angle de *Shaft Lean* à l'impact (P7)** et détection du *casting / early release / scooping* entre P5 et P7.
-  - **Rotation hanches / épaules & *X-Factor*** (différentiel épaules–hanches à P4 et P7).
-  - **Dérive latérale de la tête** et contrôle du *Low Point*.
+Principe ergonomique retenu : **aucun avatar/squelette 3D détaché de la vidéo**. Toutes les aides visuelles sont des **marques vectorielles 2D fines et lumineuses (`Skia 120 Hz`) posées directement sur la vidéo plein écran** (inspiration OnForm), avec bouton **`👁`** pour masquer/afficher tous les calques en 1 tap et **3 mini-tuiles chiffrées en bas d'écran** dont le tap saute directement à la position clé (`P4`/`P6`/`P7`) et isole la marque correspondante.
 
-### 3.2 Outils Manuels & Comparaison Pro (Type Onform / V1 Golf)
-- **Palette de dessin vectoriel Skia 120 Hz** : droites, angles mesurés en degrés, cercles (tête), flèches, couleurs personnalisées, persistantes sur la session.
-- **Comparaison côte à côte (*Side-by-Side*)** : deux swings (ex. Fer 7 Décembre vs Fer 6 Avril, ou swing joueur vs swing de référence) **verrouillés automatiquement sur `P7` ($t = 0\text{ ms}$)** avec curseur temporel commun.
-- **Superposition transparente (*Ghost Overlay*)** : alignement automatique sur l'origine balle $O_{\text{ball}}$ et l'échelle corporelle pour visualiser directement la différence de posture entre deux dates.
+### 3.1 Marques Vectorielles Automatiques par Vue (100 % Local — Analyse 2 Passes)
+- **Pipeline 100 % local en 2 passes** (cache JSON $\sim 40\text{ Ko/coup}$, rendu `Skia 120 Hz` instantané ensuite) :
+  1. **Passe 1 (Corps `P1–P10`)** : `MediaPipe Pose Full` ($\sim 9\text{ Mo}$) sous-échantillonné à `30 FPS` sur le clip de $2{,}2\text{–}2{,}5\text{ s}$ ($\approx 65\text{ images} \implies 1{,}0\text{–}1{,}8\text{ s}$).
+  2. **Passe 2 (Fenêtre critique `P5–P8`)** : `YOLOv11n` `int8` ($\sim 3\text{ Mo}$) à `120–240 FPS` uniquement sur $\approx 0{,}25\text{ s}$ autour de l'impact ($\approx 30\text{ images} \implies 0{,}3\text{–}0{,}6\text{ s}$) pour le tracé bicolore fin du club.
+- **En vue `DTL` (*Down-The-Line*) — 8 marques 2D disponibles** :
+  - **Tracé bicolore de la tête de club** (**Bleu Glace `#38BDF8`** en montée `P1→P4`, **Orange Signal `#FF5A1F`** en descente/impact `P4→P8`).
+  - **Double plan du swing (*Shaft Plane* & *Shoulder Plane*)** tracé depuis `P1`.
+  - **Ligne fessière (*Tush Line*)** pour quantifier l'**`Early Extension`** (avancée du bassin entre `P1` et `P7`, en cm).
+  - **Cercle de tête (*Head Circle*)** et **ligne de colonne chiffrée (`°`)** (`P1` vs `P7`).
+  - **Chemin des mains (*Hand Path*)**, **ligne verticale des mains à `P1`** et **alignement pieds / épaules à `P1`**.
+- **En vue `Face-On` — 10 marques 2D disponibles** :
+  - **Tracé bicolore mains/club** (Bleu Glace montée $\rightarrow$ Orange Signal descente).
+  - **Mur pied avant (*Lead Ankle Wall*)** et **Double mur / *Sway Box*** (hanche arrière + pied avant).
+  - **Angle de *Shaft Lean* à l'impact (`P7`)** avec repère de référence (*early release / scooping*).
+  - **Cercle de tête**, **axe colonne/sternum**, **inclinaison épaules & hanches chiffrée (`°`)**, **ligne verticale de la balle (`P1`)**, **angle de *Lag* bras/shaft (`P5–P7`)** et **extension bras avant (`P8`)**.
+- **Préréglages & personnalisation sans limite** : 3 préréglages intégrés (**`Essentiel`**, **`Posture`**, **`Club & Plan`**) + création/suppression de **préréglages utilisateur personnalisés sans limite de nombre de marques actives**, stockés localement. Toutes les marques restent **100 % non-destructives** (jamais incrustées dans la vidéo source, masquables en 1 tap via **`👁`**).
+
+### 3.2 Palette de Dessin Escamotable, Molette Crantée & Comparaison Synchronisée `P7`
+- **Palette de dessin fine sur le bord droit** (masquée par défaut, affichée au tap sur `✎ Dessin`) : droites, angles mesurés en degrés, cercles, tracé libre, 3 couleurs contrastées (`Bleu Glace`, `Orange Signal`, `Blanc`), `Annuler` / `Effacer`, persistés sur le coup.
+- **Molette crantée haptique (`120 Hz`) & pas-à-pas** : défilement fluide image par image (`‹ -1` / `▶/⏸` / `+1 ›`, vitesses `1x / 0.5x / 0.25x / 0.1x`) + saut direct `P1 · P4 · P6 · P7 · P10`.
+- **Comparaison synchronisée sur `P7` ($t = 0\text{ ms}$)** : sélection d'un 2e swing de **même angle** (`DTL` avec `DTL`, `Face-On` avec `Face-On`), bascule 1-tap **Côte à côte** $\leftrightarrow$ **Superposition (*Ghost Overlay* avec opacité)** pilotés par une seule molette commune.
+
+### 3.3 Spécifications Techniques Minimum & Recommandées du Smartphone (100 % Local)
+
+| Critère | Minimum viable *(Profil Léger / Standard)* | Recommandé *(Profil Pro)* |
+| :--- | :--- | :--- |
+| **OS & API** | iOS `16+` ou Android `12+` (API `31`, Camera2 `FULL`) | iOS `17+` ou Android `14+` (Camera2 `LEVEL_3`) |
+| **SoC / NPU** | Apple `A13` (iPhone 11 / SE 2) ou Snapdragon `865 / 7+ Gen 2` / Tensor `G1` / Dimensity `8100` | Apple `A15+` (iPhone 13+ / Pro LiDAR) ou Snapdragon `8 Gen 2+` / Tensor `G3+` |
+| **RAM** | `4 Go` (iOS) / `6 Go` (Android) | `6 Go+` (iOS) / `8–12 Go` (Android) |
+| **Caméra arrière** | `1080p @ 60 FPS` (ou `720p @ 120 FPS`), `1x` | `1080p @ 120–240 FPS` + ultra grand-angle `0.5x` + shutter $\le 1/1000\text{ s}$ |
+| **Écran & Stockage** | `2 Go` libres min. | Dalle **OLED** ($\ge 1000\text{ nits}$, mode écran noir `#000000`) + `5–10 Go` libres |
+
+> **Auto-calibration matérielle au 1er lancement (`REQ-SYNC-010`)** : un micro-benchmark local de 5 frames sélectionne automatiquement le profil `Pro` (`Pose Full` + `YOLOv11n` 120 FPS), `Standard` (`Pose Full` 30 FPS + `YOLOv11n` `P5–P8`) ou `Léger` (`Pose Lite` $\sim 5\text{ Mo}$, `60 FPS`). Sur Android, lorsque la session `CameraConstrainedHighSpeedCaptureSession` verrouille l'exposition en `AUTO`, le pipeline privilégie `120 FPS` en extérieur lumineux et propose un repli `60 FPS` obturation manuelle en intérieur sombre.
 
 ---
 
@@ -119,3 +137,6 @@ En mode `dtl`, le tracker `YOLOv11n` tente d'isoler la balle sur $[0\text{ ms}, 
 
 ### `REQ-SYNC-009` — Auto-Détection d'Angle Caméra (`DTL` / `Face-On`) & Garde-Fou Oblique 3/4
 > **While** le mode caméra est réglé sur `auto` et que le golfeur est détecté à l'adresse (`P1`), **the system shall** classifier automatiquement `primary_camera_role` en `face_on` ou `dtl` via l'orientation 3D épaules/hanches (`MediaPipe Pose 3D`), autoriser un forçage manuel 1-tap, et afficher une alerte visuelle `ERR_CAMERA_ANGLE_OBLIQUE_3_4` si l'angle mesuré tombe dans la zone oblique $]25^\circ,\; 65^\circ[$.
+
+### `REQ-SYNC-010` — Analyse Vidéo 100 % Locale en 2 Passes & Profil Matériel Adaptatif
+> **When** un auto-clip de swing est analysé localement sur le smartphone sans appel réseau, **the system shall** exécuter le pipeline en 2 passes (`MediaPipe Pose` à `30 FPS` sur le clip complet + `YOLOv11n` haute cadence uniquement sur la fenêtre critique `P5–P8`), mettre en cache les coordonnées vectorielles 2D (zéro avatar 3D) pour un rendu `Skia 120 Hz` instantané, et adapter automatiquement la complexité du modèle (`Pro` / `Standard` / `Léger`) au profil matériel détecté au premier lancement.

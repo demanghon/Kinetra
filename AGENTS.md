@@ -9,6 +9,7 @@ Kinetra is a 100% on-device, visually driven (zero TTS) golf performance platfor
 3. **Single Source of Truth for Contracts**: All cross-language payloads (Rust `imu-engine` & `ballistic-core`, TypeScript `video-sync`, `bag-scanner`, `coach-engine`, `course-tracker`, `client-app`, `sim-harness`) are governed by JSON Schema Draft 2020-12 files in `schemas/*.schema.json`.
 4. **No Voice TTS**: Per `ADR-0006`, all user-facing UX is strictly visual/tactile (zero synthesized TTS). Hardware acoustic channels (XIAO `MP34DT05-A` PDM mic and smartphone video PCM audio) are used exclusively as silent technical sensors for impact detection and millisecond sync.
 5. **Skill Registry Maintenance**: Whenever a new agent skill is adopted or becomes necessary for Kinetra, update the **Active Skills Catalog** below in `AGENTS.md` in the same change.
+6. **Tailscale Mobile Prototype Link**: Whenever starting `apps/mobile/emulator-server.ts` or sharing URLs to test the mobile prototype (`apps/mobile/emulator-ui.html`), always inspect `tailscale serve status` and provide the active Tailscale HTTPS URL (with relevant query links) so the user can open and test it directly on their smartphone.
 
 ## Agent skills
 

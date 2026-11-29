@@ -121,9 +121,51 @@ export function generateLiveBleShot(slotId: number): ShotTelemetry {
 
 export function createMobileEmulatorServer() {
   const htmlPath = path.join(__dirname, "emulator-ui.html");
+  const videosDir = path.resolve(__dirname, "../../fixtures/videos");
+  const mediaMap: Record<string, { file: string; mime: string }> = {
+    "/api/video/dtl": { file: path.join(videosDir, "i7 back view.mov"), mime: "video/mp4" },
+    "/api/video/dtl_ref": { file: path.join(videosDir, "fer 7 vue back.mov"), mime: "video/mp4" },
+    "/api/video/face_on": { file: path.join(videosDir, "i7 front view.mov"), mime: "video/mp4" },
+    "/api/video/face_on_ref": { file: path.join(videosDir, "6 iron.mov"), mime: "video/mp4" },
+    "/api/poster/dtl": { file: path.join(videosDir, "analysis/i7_back_impact.png"), mime: "image/png" },
+    "/api/poster/face_on": { file: path.join(videosDir, "analysis/i7_front_impact.png"), mime: "image/png" },
+    "/api/poster/face_on_ref": { file: path.join(videosDir, "analysis/6_iron_impact.png"), mime: "image/png" },
+  };
 
   return http.createServer((req, res) => {
     const url = new URL(req.url || "/", `http://localhost:${PORT}`);
+
+    // Stream local real swing videos (with HTTP 206 Range support for smooth frame scrubbing)
+    const media = mediaMap[url.pathname];
+    if (req.method === "GET" && media) {
+      if (!fs.existsSync(media.file)) {
+        res.writeHead(404);
+        res.end("Media not found");
+        return;
+      }
+      const stat = fs.statSync(media.file);
+      const range = req.headers.range;
+      if (range && media.mime.startsWith("video/")) {
+        const parts = range.replace(/bytes=/, "").split("-");
+        const start = parseInt(parts[0], 10);
+        const end = parts[1] ? parseInt(parts[1], 10) : stat.size - 1;
+        res.writeHead(206, {
+          "Content-Range": `bytes ${start}-${end}/${stat.size}`,
+          "Accept-Ranges": "bytes",
+          "Content-Length": end - start + 1,
+          "Content-Type": media.mime,
+        });
+        fs.createReadStream(media.file, { start, end }).pipe(res);
+        return;
+      }
+      res.writeHead(200, {
+        "Content-Length": stat.size,
+        "Content-Type": media.mime,
+        "Accept-Ranges": "bytes",
+      });
+      fs.createReadStream(media.file).pipe(res);
+      return;
+    }
 
     if (req.method === "GET" && url.pathname === "/api/telemetry") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
