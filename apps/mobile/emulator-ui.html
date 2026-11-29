@@ -1554,7 +1554,7 @@
       cameraPlacement: "rear", // rear | front | none
       cameraLens: "1x", // 0.5x | 1x
       estimatedDistanceM: 2.8,
-      armingCountdown: 0,
+      autoLockProgress: 0, // 0 = watching continuously, 1..3 = 1.5s auto-lock when golfer arrives on mat
       armingTimer: null,
       ledBeepCue: true,
       cameraStream: null,
@@ -1857,30 +1857,38 @@
       renderArCalibration();
     }
 
-    function startHandsFreeArming() {
+    function simulateGolferOnMat() {
       cancelHandsFreeArming();
-      state.armingCountdown = 5;
+      const ev = getDistanceEvaluation();
+      const allGood = ev.status === "ideal" && isTripodLevel() && state.detectedAngle !== "oblique_invalid";
+      if (!allGood) {
+        triggerLedSignalDemo(true, 440);
+        setTimeout(() => triggerLedSignalDemo(true, 440), 230);
+        setTimeout(() => triggerLedSignalDemo(true, 440), 460);
+        const reason = !isTripodLevel()
+          ? "Redressez le trépied"
+          : state.detectedAngle === "oblique_invalid"
+            ? "Angle 3/4 — alignez DTL ou Face-On"
+            : ev.hint;
+        showToast(`⚡⚡⚡ 3 flashs + double bip grave — ${reason}`);
+        renderArCalibration();
+        return;
+      }
+
+      // Smooth 1.5s hands-free auto-lock when golfer holds address on mat
+      state.autoLockProgress = 1;
       renderArCalibration();
       state.armingTimer = setInterval(() => {
-        state.armingCountdown -= 1;
-        if (state.armingCountdown <= 0) {
+        state.autoLockProgress += 1;
+        if (state.autoLockProgress > 3) {
           cancelHandsFreeArming();
-          const ev = getDistanceEvaluation();
-          if (ev.status === "ideal" && isTripodLevel() && state.detectedAngle !== "oblique_invalid") {
-            triggerLedSignalDemo(true);
-            showToast("⚡ 1 flash LED + bip — Séance lancée automatiquement !");
-            goScreen("live", "home");
-          } else {
-            triggerLedSignalDemo(true);
-            setTimeout(() => triggerLedSignalDemo(true), 220);
-            setTimeout(() => triggerLedSignalDemo(true), 440);
-            showToast("⚡⚡⚡ 3 flashs — Ajustez le cadrage avant de démarrer");
-            renderArCalibration();
-          }
+          triggerLedSignalDemo(true, 880);
+          showToast("⚡ 1 flash LED + 1 bip — Golfeur cadré, séance lancée !");
+          goScreen("live", "home");
         } else {
           renderArCalibration();
         }
-      }, 1000);
+      }, 500);
     }
 
     function cancelHandsFreeArming() {
@@ -1888,7 +1896,7 @@
         clearInterval(state.armingTimer);
         state.armingTimer = null;
       }
-      state.armingCountdown = 0;
+      state.autoLockProgress = 0;
     }
 
     function cycleCameraPlacementInAr() {
@@ -1969,7 +1977,7 @@
       goScreen("live", "home");
     }
 
-    function triggerLedSignalDemo(silentToast) {
+    function triggerLedSignalDemo(silentToast, freqHz = 880) {
       const overlay = document.getElementById("led-flash");
       overlay.classList.add("on");
       setTimeout(() => overlay.classList.remove("on"), 170);
@@ -1980,7 +1988,7 @@
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = "sine";
-          osc.frequency.value = 880;
+          osc.frequency.value = freqHz;
           gain.gain.value = 0.08;
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -1988,7 +1996,7 @@
           osc.stop(ctx.currentTime + 0.14);
         }
       } catch { /* ignore */ }
-      if (!silentToast) showToast("⚡ Signal Flash LED + bip testé (1 flash = Prêt)");
+      if (!silentToast) showToast("⚡ Test Flash LED + bip (1 flash = Prêt, 3 flashs = Ajuster)");
     }
 
     /* ============ Club Picker Sheet (TrackMan Style) ============ */
@@ -2604,15 +2612,17 @@
           </g>
         </svg>`;
 
-      const countdownHtml = state.armingCountdown > 0 ? `
+      const autoLockHtml = state.autoLockProgress > 0 ? `
         <div class="ar-countdown-overlay">
-          <div class="ar-countdown-num">${state.armingCountdown}</div>
-          <div style="font-size:18px;font-weight:700;">Rejoignez le tapis</div>
+          <div class="ar-countdown-num" style="font-size:28px;">${Math.min(100, state.autoLockProgress * 33)}%</div>
+          <div style="font-size:18px;font-weight:800;">Golfeur détecté sur le tapis</div>
           <div style="font-size:13.5px;color:#CBD5E1;max-width:280px;line-height:1.45;">
-            Mettez-vous à l'adresse. <strong>1 flash LED + 1 bip</strong> confirment que vous êtes cadré et lancent la séance.
+            Restez à l'adresse 1,5 s… <strong>1 flash LED + 1 bip</strong> vont lancer la séance automatiquement.
           </div>
           <button class="soft-btn" style="margin-top:8px;" onclick="cancelHandsFreeArming(); renderArCalibration();">Annuler</button>
         </div>` : "";
+
+      const allReady = distOk && levelOk && angleOk;
 
       arOverlayEl.innerHTML = `
         <video id="calib-camera-video" class="camera-video-feed ${!isRear ? "mirrored" : ""} ${state.cameraLive ? "active" : ""}" autoplay playsinline muted></video>
@@ -2667,17 +2677,29 @@
             </div>
           </div>
 
-          <div style="display:flex;gap:8px;">
-            ${isRear ? `
-              <button class="cta-btn signal" onclick="startHandsFreeArming()">Je vais sur le tapis (Auto)</button>
-              <button class="vf-pill ok" style="border-radius:15px;padding:0 14px;min-height:52px;" onclick="triggerLedSignalDemo(false)" title="Tester le flash LED + bip">⚡</button>
-            ` : `
-              <button class="cta-btn signal" onclick="startSession()">Démarrer la séance (Miroir)</button>
-            `}
+          <!-- 100% Zero-Click Hands-Free Auto-Detection Card -->
+          <div style="background:rgba(15,23,42,0.84);backdrop-filter:blur(10px);border:1.5px solid ${allReady ? "#38BDF8" : "#FF5A1F"};border-radius:16px;padding:11px 13px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div style="font-size:12.5px;font-weight:800;color:${allReady ? "#E0F2FE" : "#FFEDD5"};">
+                ${allReady ? "● Détection auto active (zéro clic)" : "⚠ Ajustez avant d'aller sur le tapis"}
+              </div>
+              <button class="vf-pill ok" style="padding:4px 9px;font-size:10.5px;" onclick="triggerLedSignalDemo(false)" title="Tester Flash LED + bip">⚡ Test</button>
+            </div>
+            <div style="font-size:11.5px;color:#CBD5E1;line-height:1.35;">
+              Allez directement sur le tapis : <strong>1 flash LED + 1 bip</strong> lancent la séance dès que vous êtes à l'adresse.
+            </div>
+            <div style="display:flex;gap:7px;margin-top:2px;">
+              <button class="cta-btn signal" style="min-height:42px;font-size:12.5px;border-radius:12px;" onclick="simulateGolferOnMat()">
+                Simuler mon arrivée sur le tapis
+              </button>
+              <button class="vf-pill" style="border-radius:12px;padding:0 12px;min-height:42px;font-size:12px;" onclick="startSession()">
+                Démarrer
+              </button>
+            </div>
           </div>
         </div>
 
-        ${countdownHtml}
+        ${autoLockHtml}
       `;
 
       attachStreamToVideo();
