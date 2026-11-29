@@ -222,7 +222,7 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
-        {/* Priorité actuelle (exact prototype banner -> Bilan Coach) */}
+        {/* Priorité actuelle (exact prototype banner with 4px Signal Orange accent bar) */}
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push("/analysis")}
@@ -231,6 +231,8 @@ export default function HomeScreen() {
             {
               backgroundColor: palette.panelSurface,
               borderColor: palette.hairline,
+              borderLeftWidth: 4,
+              borderLeftColor: palette.signalAccent,
               opacity: pressed ? 0.78 : 1,
             },
           ]}
@@ -246,7 +248,7 @@ export default function HomeScreen() {
           <MaterialCommunityIcons name="chevron-right" size={22} color={palette.textMuted} />
         </Pressable>
 
-        {/* Compact Import Real Video Banner (same clean visual rhythm) */}
+        {/* Compact Import Real Video Banner (matching subtle card styling) */}
         <Pressable
           accessibilityRole="button"
           disabled={importingVideo}
@@ -255,7 +257,7 @@ export default function HomeScreen() {
             styles.focusBanner,
             {
               backgroundColor: palette.panelSurface,
-              borderColor: palette.cobaltPrimary,
+              borderColor: palette.hairline,
               opacity: importingVideo ? 0.7 : pressed ? 0.78 : 1,
             },
           ]}
@@ -342,7 +344,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: "#FF5A1F",
     alignItems: "center",
     justifyContent: "center",
   },

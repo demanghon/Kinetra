@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Gyroscope } from "expo-sensors";
-import { useKeepAwake } from "expo-keep-awake";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { KINETRA_BAG_14_CLUBS } from "../data/telemetryPresets.ts";
 import { useKinetra } from "../state/kinetra-store.tsx";
 import {
@@ -15,13 +15,12 @@ import {
 } from "../components/kinetra-ui.tsx";
 
 export default function SessionScreen() {
-  useKeepAwake();
-
   const {
     resolvedTheme,
     activeClubSlot,
     cameraPlacement,
     detectedAngle,
+    setDetectedAngle,
     screenDisplayMode,
     setScreenDisplayMode,
     isBlackoutActive,
@@ -42,19 +41,47 @@ export default function SessionScreen() {
   const lastShot = shots[0];
   const movedCooldownRef = useRef<number>(0);
 
-  // Real Pixel 9 Pro Gyroscope: detect when user picks up phone off tripod -> Smart Auto-Pause!
+  // Safe native keep-awake (no crash on web / fast unmount)
   useEffect(() => {
-    Gyroscope.setUpdateInterval(200);
-    const sub = Gyroscope.addListener(({ x, y, z }) => {
-      const mag = Math.sqrt(x * x + y * y + z * z);
-      const now = Date.now();
-      // > 2.2 rad/s sustained movement means phone was picked up by hand
-      if (mag > 2.2 && !sessionPaused && now - movedCooldownRef.current > 4000) {
-        movedCooldownRef.current = now;
-        pauseSession("tripod_moved");
+    if (Platform.OS === "web") return;
+    let mounted = true;
+    activateKeepAwakeAsync("kinetra-session").catch(() => {});
+    return () => {
+      if (mounted) {
+        mounted = false;
+        deactivateKeepAwake("kinetra-session").catch(() => {});
       }
-    });
-    return () => sub.remove();
+    };
+  }, []);
+
+  // Safe hardware Gyroscope: detect phone pickup off tripod -> Smart Auto-Pause
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    let sub: { remove: () => void } | null = null;
+    let active = true;
+
+    (async () => {
+      try {
+        const ok = await Gyroscope.isAvailableAsync();
+        if (!active || !ok) return;
+        Gyroscope.setUpdateInterval(200);
+        sub = Gyroscope.addListener(({ x, y, z }) => {
+          const mag = Math.sqrt(x * x + y * y + z * z);
+          const now = Date.now();
+          if (mag > 2.2 && !sessionPaused && now - movedCooldownRef.current > 4000) {
+            movedCooldownRef.current = now;
+            pauseSession("tripod_moved");
+          }
+        });
+      } catch {
+        // Ignore on sensorless devices
+      }
+    })();
+
+    return () => {
+      active = false;
+      sub?.remove();
+    };
   }, [sessionPaused, pauseSession]);
 
   // Real OLED Blackout Mode (when Rear Camera + Auto/Off + not paused)
@@ -175,9 +202,14 @@ export default function SessionScreen() {
             {sessionPaused ? `En pause · ${shots.length} coups` : "Prêt · Auto-capture contact balle"}
           </Text>
         </View>
-        <Text style={[styles.statusMeta, { color: palette.cobaltPrimary }]}>
-          {activeClub.code} · {detectedAngle === "face_on" ? "FO" : "DTL"}
-        </Text>
+        <Pressable
+          onPress={() => setDetectedAngle(detectedAngle === "face_on" ? "dtl" : "face_on")}
+          style={{ paddingHorizontal: 8, paddingVertical: 3 }}
+        >
+          <Text style={[styles.statusMeta, { color: palette.cobaltPrimary }]}>
+            {activeClub.code} · {detectedAngle === "face_on" ? "Face-On ⇄" : "DTL ⇄"}
+          </Text>
+        </Pressable>
       </View>
 
       {/* Screen Display Policy Override (Auto / On / Off) */}
@@ -210,14 +242,31 @@ export default function SessionScreen() {
             </Text>
             <ProvenanceBadge mode={devices.radar ? "precise" : devices.imu ? "estimated" : "unavailable"} />
           </View>
-          <View style={styles.heroValRow}>
-            <Text style={[styles.heroCarry, { color: palette.textPrimary }]}>
-              {devices.imu || devices.radar ? carryVal : "—"}
-            </Text>
-            <Text style={[styles.heroUnit, { color: palette.textSecondary }]}>m</Text>
-            <Text style={[styles.heroShape, { color: palette.cobaltPrimary }]}>
-              {lastShot.shotShape} · Apex {Math.round(lastShot.apexHeightM)} m
-            </Text>
+          <View style={styles.rowBetween}>
+            <View>
+              <View style={styles.heroValRow}>
+                <Text style={[styles.heroCarry, { color: palette.textPrimary }]}>
+                  {devices.imu || devices.radar ? carryVal : "—"}
+                </Text>
+                <Text style={[styles.heroUnit, { color: palette.textSecondary }]}>m</Text>
+              </View>
+              <Text style={[styles.heroShape, { color: palette.cobaltPrimary, marginLeft: 0 }]}>
+                {lastShot.shotShape} · Apex {Math.round(lastShot.apexHeightM)} m
+              </Text>
+            </View>
+            <Svg width={108} height={74} viewBox="0 0 116 82">
+              <Line x1={6} y1={70} x2={110} y2={70} stroke={palette.hairlineStrong} strokeWidth={1.5} />
+              <Path
+                d="M10 70 Q 58 8 102 70"
+                stroke={palette.cobaltPrimary}
+                strokeWidth={3}
+                fill={palette.cobaltSurface}
+              />
+              <Circle cx={102} cy={70} r={4.5} fill="#FF5A1F" stroke="#FFFFFF" strokeWidth={1.5} />
+              <SvgText x={58} y={18} textAnchor="middle" fill={palette.textSecondary} fontSize={10} fontWeight="700">
+                {`Apex ${Math.round(lastShot.apexHeightM)}m`}
+              </SvgText>
+            </Svg>
           </View>
 
           <View style={styles.gridWrap}>

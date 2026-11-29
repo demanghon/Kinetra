@@ -1,9 +1,10 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { KINETRA_BAG_14_CLUBS } from "../data/telemetryPresets.ts";
 import { useKinetra } from "../state/kinetra-store.tsx";
-import { KinetraCard, SegmentedBar } from "../components/kinetra-ui.tsx";
+import { ActionButton, KinetraCard, SegmentedBar } from "../components/kinetra-ui.tsx";
 
 export default function BagAndSensorsScreen() {
   const {
@@ -79,22 +80,30 @@ export default function BagAndSensorsScreen() {
         <View style={styles.sensorRow}>
           {(
             [
-              { key: "camera", label: "Caméra", sub: "Active", icon: "camera-outline" },
+              {
+                key: "camera",
+                label: "Caméra",
+                sub: cameraPlacement === "none" ? "Désactivée" : "Active",
+                icon: "camera-outline",
+                isActive: cameraPlacement !== "none",
+              },
               {
                 key: "imu",
                 label: "Capteur Club",
-                sub: devices.imu ? "Connecté" : "Désactivé",
+                sub: devices.imu ? "Connecté · 84%" : "Désactivé",
                 icon: "bluetooth-connect",
+                isActive: devices.imu,
               },
               {
                 key: "radar",
                 label: "Radar",
                 sub: devices.radar ? "Connecté" : "Optionnel",
                 icon: "radar",
+                isActive: devices.radar,
               },
             ] as const
           ).map((dev) => {
-            const active = devices[dev.key];
+            const active = dev.isActive;
             return (
               <Pressable
                 key={dev.key}
@@ -160,6 +169,13 @@ export default function BagAndSensorsScreen() {
           ]}
         />
       </KinetraCard>
+
+      <ActionButton
+        title={cameraPlacement === "none" ? "Lancer la séance (IMU)" : "Lancer le calibrage AR"}
+        icon="camera-iris"
+        variant="signal"
+        onPress={() => router.push(cameraPlacement === "none" ? "/session" : "/calibrate")}
+      />
 
       {/* 4. Local Tailscale Companion Bridge (Optional for streaming desktop swing videos) */}
       <KinetraCard>

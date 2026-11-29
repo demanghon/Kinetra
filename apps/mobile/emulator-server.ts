@@ -137,6 +137,16 @@ export function createMobileEmulatorServer() {
   return http.createServer((req, res) => {
     const url = new URL(req.url || "/", `http://localhost:${PORT}`);
 
+    // Allow CORS so Expo Web QA & cross-origin Tailscale clients can call APIs & load posters cleanly
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    if (req.method === "OPTIONS") {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
     // Stream local real swing videos (with HTTP 206 Range support for smooth frame scrubbing)
     const media = mediaMap[url.pathname];
     if (req.method === "GET" && media) {
@@ -180,10 +190,25 @@ export function createMobileEmulatorServer() {
           return null;
         }
       };
+      const mpRaw = readOpt("real_mediapipe_analysis.json");
+      if (mpRaw && mpRaw.videos) {
+        for (const v of Object.values(mpRaw.videos) as any[]) {
+          if (v && typeof v.resolution === "string") {
+            const parts = v.resolution.split("x");
+            if (parts.length === 2 && !v.width && !v.height) {
+              v.width = Number(parts[0]) || undefined;
+              v.height = Number(parts[1]) || undefined;
+            }
+          }
+          if (v && !v.camera_angle && v.camera_angle_auto?.role) {
+            v.camera_angle = v.camera_angle_auto.role;
+          }
+        }
+      }
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(
         JSON.stringify({
-          mediapipe: readOpt("real_mediapipe_analysis.json"),
+          mediapipe: mpRaw,
           coachV1: readOpt("real_coach_v1_output.json"),
           coachV2: readOpt("real_coach_v2_llm_output.json"),
         })

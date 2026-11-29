@@ -20,6 +20,7 @@ export interface RealMediaPipeFrame {
 
 export interface RealMediaPipeVideoData {
   camera_angle: CameraAngle;
+  fps?: number;
   width?: number;
   height?: number;
   duration_s?: number;

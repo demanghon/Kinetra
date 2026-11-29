@@ -40,6 +40,7 @@ export function OnFormMarksSvg({
   currentTime = 4.23,
   aspectRatio = 1,
   realMp = null,
+  shaftLeanDeg = 2,
 }: {
   angle: CameraAngle;
   marks: MarksState;
@@ -48,6 +49,7 @@ export function OnFormMarksSvg({
   currentTime?: number;
   aspectRatio?: number;
   realMp?: RealMediaPipeVideoData | null;
+  shaftLeanDeg?: number;
 }) {
   if (!visible) return null;
 
@@ -66,8 +68,9 @@ export function OnFormMarksSvg({
   const rf = findNearestFrame(realMp?.frames, currentTime);
   const anc = realMp?.anchors ?? null;
   const impactT = realMp?.phases_s?.P7 ?? 4.23;
-  const atImpact = phase === 7 || Math.abs(currentTime - impactT) <= 0.14;
-  const inDownswing = phase >= 5 || currentTime >= (realMp?.phases_s?.P4 ?? 3.6);
+  const p4T = realMp?.phases_s?.P4 ?? 3.6;
+  const atImpact = realMp ? Math.abs(currentTime - impactT) <= 0.14 : phase === 7;
+  const inDownswing = realMp ? currentTime >= p4T : phase >= 5;
 
   // Uniform visual sizing independent of aspect ratio
   const headR = Math.min(8.2, vbH * 0.082);
@@ -399,7 +402,7 @@ export function OnFormMarksSvg({
                 fontSize={2.45}
                 fontWeight="700"
               >
-                Shaft Lean +2°
+                {`Shaft Lean ${shaftLeanDeg >= 0 ? "+" : ""}${shaftLeanDeg}°`}
               </SvgText>
             </>
           )}

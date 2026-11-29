@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import { Pressable } from "react-native";
-import { Stack, router, usePathname } from "expo-router";
+import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -22,7 +22,11 @@ function HomeHeaderButton({ tint }: { tint: string }) {
         }
         router.replace("/");
       }}
-      style={({ pressed }) => ({ paddingHorizontal: 8, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        opacity: pressed ? 0.6 : 1,
+      })}
     >
       <MaterialCommunityIcons name="home-outline" size={22} color={tint} />
     </Pressable>
@@ -32,21 +36,6 @@ function HomeHeaderButton({ tint }: { tint: string }) {
 function RootNavigator() {
   const { resolvedTheme } = useKinetra();
   const { palette, isDark } = resolvedTheme;
-  const pathname = usePathname();
-  const didBootRef = useRef(false);
-
-  // Guarantee cold boot / Expo Go Reload ALWAYS lands cleanly on Accueil ("/")
-  useEffect(() => {
-    if (didBootRef.current) return;
-    didBootRef.current = true;
-    console.log("[Kinetra] App mounted on route:", pathname);
-    if (pathname && pathname !== "/") {
-      if (router.canDismiss()) {
-        router.dismissAll();
-      }
-      router.replace("/");
-    }
-  }, [pathname]);
 
   return (
     <>

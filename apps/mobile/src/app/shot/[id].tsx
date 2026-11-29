@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Svg, { Circle, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import {
   ALL_DETAIL_METRIC_IDS,
   DETAIL_METRIC_CATALOG,
@@ -34,8 +35,10 @@ export default function ShotDetailScreen() {
     toggleFavoriteShot,
     marks,
     updateShotFeelNote,
+    companionUrl,
+    realAiVideos,
   } = useKinetra();
-  const { palette, spacing, radius } = resolvedTheme;
+  const { palette, spacing, radius, isDark } = resolvedTheme;
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [openQaIdx, setOpenQaIdx] = useState<number | null>(null);
@@ -64,10 +67,22 @@ export default function ShotDetailScreen() {
   }
 
   const isFace = shot.cameraAngle === "face_on";
+  const shotIndex = shots.findIndex((s) => s.id === shot.id);
+  const displayNum = shotIndex >= 0 ? shots.length - shotIndex : 1;
+  const realMp = shot.realMediaPipe ?? (shot.localVideoUri ? null : realAiVideos[isFace ? "face_on" : "dtl"] ?? null);
+  const posterUrl = !shot.localVideoUri && companionUrl
+    ? `${companionUrl.replace(/\/$/, "")}/api/poster/${isFace ? "face_on" : "dtl"}`
+    : null;
   const displayCarry = Math.round(
     ballType === "range_ball" ? shot.tourNormalizedCarryM : shot.carryDistanceM
   );
   const primaryFocus = coachReport.primary_focus;
+
+  function stepShot(delta: number) {
+    if (shots.length <= 1 || shotIndex < 0) return;
+    const nextIdx = (shotIndex + delta + shots.length) % shots.length;
+    router.replace({ pathname: "/shot/[id]", params: { id: shots[nextIdx].id } });
+  }
 
   return (
     <>
@@ -78,34 +93,56 @@ export default function ShotDetailScreen() {
         {/* 1. Compact Video Impact Preview -> Fullscreen OnForm 2D Studio */}
         <KinetraCard>
           <View style={styles.rowBetween}>
-            <View style={styles.rowStart}>
-              <Text style={[styles.title, { color: palette.textPrimary }]}>{shot.clubName}</Text>
-              <View
-                style={[
-                  styles.angleBadge,
-                  {
-                    backgroundColor: isFace ? palette.signalSurface : palette.cobaltSurface,
-                    borderRadius: radius.full,
-                  },
-                ]}
-              >
-                <Text
+            <View style={{ flex: 1 }}>
+              <View style={styles.rowStart}>
+                <Text style={[styles.title, { color: palette.textPrimary }]}>
+                  {shot.clubName.split(" ").slice(0, 2).join(" ")}
+                </Text>
+                <View
                   style={[
-                    styles.angleBadgeText,
-                    { color: isFace ? palette.signalText : palette.cobaltPrimary },
+                    styles.angleBadge,
+                    {
+                      backgroundColor: isFace ? palette.signalSurface : palette.cobaltSurface,
+                      borderRadius: radius.full,
+                    },
                   ]}
                 >
-                  {isFace ? "Face-On" : "DTL"}
-                </Text>
+                  <Text
+                    style={[
+                      styles.angleBadgeText,
+                      { color: isFace ? palette.signalText : palette.cobaltPrimary },
+                    ]}
+                  >
+                    {isFace ? "Face-On" : "DTL"}
+                  </Text>
+                </View>
               </View>
+              <Text style={[styles.chainText, { color: palette.textSecondary, marginTop: 2 }]}>
+                {shot.cameraPlacement === "front" ? "Miroir 60 FPS" : "Arrière 120 FPS"} · {shot.timestamp}
+              </Text>
             </View>
-            <Pressable hitSlop={10} onPress={() => toggleFavoriteShot(shot.id)}>
-              <MaterialCommunityIcons
-                name={shot.favorite ? "star" : "star-outline"}
-                size={24}
-                color={shot.favorite ? palette.signalAccent : palette.textMuted}
-              />
-            </Pressable>
+            <View style={styles.rowStart}>
+              {shots.length > 1 ? (
+                <View style={styles.rowStart}>
+                  <Pressable onPress={() => stepShot(1)} style={[styles.stepPill, { borderColor: palette.hairline }]}>
+                    <MaterialCommunityIcons name="chevron-left" size={18} color={palette.textPrimary} />
+                  </Pressable>
+                  <Text style={[styles.customizeText, { color: palette.textSecondary }]}>
+                    #{displayNum}/{shots.length}
+                  </Text>
+                  <Pressable onPress={() => stepShot(-1)} style={[styles.stepPill, { borderColor: palette.hairline }]}>
+                    <MaterialCommunityIcons name="chevron-right" size={18} color={palette.textPrimary} />
+                  </Pressable>
+                </View>
+              ) : null}
+              <Pressable hitSlop={10} onPress={() => toggleFavoriteShot(shot.id)}>
+                <MaterialCommunityIcons
+                  name={shot.favorite ? "star" : "star-outline"}
+                  size={24}
+                  color={shot.favorite ? palette.signalAccent : palette.textMuted}
+                />
+              </Pressable>
+            </View>
           </View>
 
           <Pressable
@@ -114,13 +151,21 @@ export default function ShotDetailScreen() {
             }
             style={[styles.videoPreviewBox, { borderRadius: radius.md }]}
           >
+            {posterUrl ? (
+              <Image
+                source={{ uri: posterUrl }}
+                style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]}
+                resizeMode="cover"
+              />
+            ) : null}
             <OnFormMarksSvg
               angle={shot.cameraAngle}
               marks={marks}
               visible
               phase={7}
               aspectRatio={1.65}
-              realMp={shot.realMediaPipe ?? null}
+              realMp={realMp}
+              shaftLeanDeg={shot.shaftLeanDeg}
             />
             <View style={styles.videoPreviewOverlay}>
               <View style={styles.rowBetween}>
@@ -323,15 +368,29 @@ export default function ShotDetailScreen() {
                         </Text>
                         <Text style={[styles.heroUnit, { color: palette.textSecondary }]}>m</Text>
                       </View>
+                      <View style={[styles.rowStart, { marginTop: 4 }]}>
+                        <ProvenanceBadge
+                          mode={devices.radar ? "precise" : devices.imu ? "estimated" : "unavailable"}
+                        />
+                        <Text style={[styles.chainText, { color: palette.textSecondary, flex: 0 }]}>
+                          {shot.shotShape}
+                        </Text>
+                      </View>
                     </View>
-                    <ProvenanceBadge
-                      mode={devices.radar ? "precise" : devices.imu ? "estimated" : "unavailable"}
-                    />
+                    <Svg width={108} height={74} viewBox="0 0 116 82">
+                      <Line x1={6} y1={70} x2={110} y2={70} stroke={palette.hairlineStrong} strokeWidth={1.5} />
+                      <Path
+                        d="M10 70 Q 58 8 102 70"
+                        stroke={palette.cobaltPrimary}
+                        strokeWidth={3}
+                        fill={palette.cobaltSurface}
+                      />
+                      <Circle cx={102} cy={70} r={4.5} fill="#FF5A1F" stroke="#FFFFFF" strokeWidth={1.5} />
+                      <SvgText x={58} y={18} textAnchor="middle" fill={palette.textSecondary} fontSize={10} fontWeight="700">
+                        {`Apex ${Math.round(shot.apexHeightM)}m`}
+                      </SvgText>
+                    </Svg>
                   </View>
-                  <Text style={[styles.chainText, { color: palette.textSecondary }]}>
-                    {shot.shotShape} · Apex {Math.round(shot.apexHeightM)} m · Vol{" "}
-                    {shot.flightTimeS.toFixed(1)} s
-                  </Text>
                 </KinetraCard>
               ) : null}
 
@@ -343,10 +402,50 @@ export default function ShotDetailScreen() {
                     </Text>
                     <Text style={[styles.customizeText, { color: palette.cobaltPrimary }]}>
                       {devices.imu
-                        ? `${shot.strikeLocation.toUpperCase()} (${shot.strikeOffsetMm >= 0 ? "+" : ""}${shot.strikeOffsetMm} mm)`
+                        ? `${shot.strikeLocation === "center" ? "Centre" : shot.strikeLocation === "toe" ? "Pointe" : "Talon"} (${shot.strikeOffsetMm >= 0 ? "+" : ""}${shot.strikeOffsetMm} mm)`
                         : "Capteur requis"}
                     </Text>
                   </View>
+                  <Svg viewBox="0 0 320 64" width="100%" height={64} opacity={devices.imu ? 1 : 0.4}>
+                    <Rect
+                      x={64}
+                      y={6}
+                      width={192}
+                      height={52}
+                      rx={11}
+                      fill={isDark ? "#111318" : "#F1F5F9"}
+                      stroke={palette.hairlineStrong}
+                      strokeWidth={1.5}
+                    />
+                    <Line x1={84} y1={20} x2={236} y2={20} stroke={palette.hairline} />
+                    <Line x1={84} y1={32} x2={236} y2={32} stroke={palette.hairline} />
+                    <Line x1={84} y1={44} x2={236} y2={44} stroke={palette.hairline} />
+                    <Circle
+                      cx={160}
+                      cy={32}
+                      r={14}
+                      fill={palette.cobaltSurface}
+                      stroke={palette.cobaltPrimary}
+                      strokeWidth={1.5}
+                      strokeDasharray="3 3"
+                    />
+                    {devices.imu ? (
+                      <Circle
+                        cx={Math.max(82, Math.min(238, 160 + shot.strikeOffsetMm * 4.2))}
+                        cy={Math.max(14, Math.min(50, 32 - shot.strikeVerticalMm * 2.2))}
+                        r={6.5}
+                        fill="#FF5A1F"
+                        stroke="#FFFFFF"
+                        strokeWidth={2}
+                      />
+                    ) : null}
+                    <SvgText x={14} y={36} fill={palette.textSecondary} fontSize={9.5} fontWeight="700">
+                      TALON
+                    </SvgText>
+                    <SvgText x={264} y={36} fill={palette.textSecondary} fontSize={9.5} fontWeight="700">
+                      POINTE
+                    </SvgText>
+                  </Svg>
                 </KinetraCard>
               ) : null}
 
@@ -493,6 +592,14 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 14, fontWeight: "800" },
   angleBadge: { paddingHorizontal: 9, paddingVertical: 3 },
   angleBadgeText: { fontSize: 11, fontWeight: "800" },
+  stepPill: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   videoPreviewBox: {
     height: 196,
     backgroundColor: "#0B1120",

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -30,8 +30,14 @@ export default function CalibrateScreen() {
   const [rollDeg, setRollDeg] = useState<number>(0);
   const [pitchDeg, setPitchDeg] = useState<number>(0);
   const [torchFlash, setTorchFlash] = useState<boolean>(false);
+  const [sensorAvailable, setSensorAvailable] = useState<boolean>(Platform.OS !== "web");
+
+  const smoothedRollRef = useRef<number>(0);
+  const smoothedPitchRef = useRef<number>(0);
   const wasLevelRef = useRef<boolean>(false);
   const askedOnceRef = useRef<boolean>(false);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeClub =
     KINETRA_BAG_14_CLUBS.find((c) => c.slotId === activeClubSlot) ?? KINETRA_BAG_14_CLUBS[6];
@@ -39,7 +45,6 @@ export default function CalibrateScreen() {
   const facing = isRear ? "back" : "front";
   const isDtl = detectedAngle === "dtl";
 
-  // Release/rebind CameraX cleanly on Android when navigating away/back
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
@@ -47,11 +52,13 @@ export default function CalibrateScreen() {
       return () => {
         setIsFocused(false);
         setCameraReady(false);
+        if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+        if (startTimerRef.current) clearTimeout(startTimerRef.current);
       };
     }, [])
   );
 
-  // Auto-request camera permission immediately on screen entry
+  // Auto-request camera permission on mount
   useEffect(() => {
     if (permission && !permission.granted && permission.canAskAgain && !askedOnceRef.current) {
       askedOnceRef.current = true;
@@ -59,59 +66,100 @@ export default function CalibrateScreen() {
     }
   }, [permission, requestPermission]);
 
-  // Switching facing on the SAME CameraView instance is handled natively by CameraX
-  // (never remount with key={facing}, otherwise old view unbindAll() kills the new preview!)
   useEffect(() => {
     setCameraError(null);
   }, [facing]);
 
-  // Real Pixel 9 Pro hardware accelerometer for tripod spirit level
+  // Real hardware accelerometer with low-pass smoothing + safe Web/sensorless guard
   useEffect(() => {
-    Accelerometer.setUpdateInterval(100);
-    const sub = Accelerometer.addListener(({ x, y, z }) => {
-      const roll = Math.atan2(x, Math.sqrt(y * y + z * z)) * (180 / Math.PI);
-      const pitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * (180 / Math.PI);
-      const rRounded = Number(roll.toFixed(1));
-      const pRounded = Number(pitch.toFixed(1));
-      setRollDeg(rRounded);
-      setPitchDeg(pRounded);
+    if (Platform.OS === "web") {
+      setSensorAvailable(false);
+      return;
+    }
+    let sub: { remove: () => void } | null = null;
+    let active = true;
 
-      const levelNow = Math.abs(rRounded) <= 3.0 && Math.abs(pRounded) <= 5.0;
-      if (levelNow && !wasLevelRef.current) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    (async () => {
+      try {
+        const ok = await Accelerometer.isAvailableAsync();
+        if (!active) return;
+        setSensorAvailable(ok);
+        if (!ok) return;
+
+        Accelerometer.setUpdateInterval(100);
+        sub = Accelerometer.addListener(({ x, y, z }) => {
+          const rawRoll = Math.atan2(x, Math.sqrt(y * y + z * z)) * (180 / Math.PI);
+          const rawPitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * (180 / Math.PI);
+          // Exponential low-pass filter (alpha = 0.25) to avoid noisy horizon jitter
+          smoothedRollRef.current = smoothedRollRef.current * 0.75 + rawRoll * 0.25;
+          smoothedPitchRef.current = smoothedPitchRef.current * 0.75 + rawPitch * 0.25;
+
+          const rRounded = Number(smoothedRollRef.current.toFixed(1));
+          const pRounded = Number(smoothedPitchRef.current.toFixed(1));
+          setRollDeg(rRounded);
+          setPitchDeg(pRounded);
+
+          // Hysteresis so haptic doesn't buzz repeatedly near the boundary
+          const enterLevel = Math.abs(rRounded) <= 2.5 && Math.abs(pRounded) <= 4.5;
+          const exitLevel = Math.abs(rRounded) > 3.6 || Math.abs(pRounded) > 5.8;
+          if (enterLevel && !wasLevelRef.current) {
+            wasLevelRef.current = true;
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+          } else if (exitLevel && wasLevelRef.current) {
+            wasLevelRef.current = false;
+          }
+        });
+      } catch {
+        if (active) setSensorAvailable(false);
       }
-      wasLevelRef.current = levelNow;
-    });
-    return () => sub.remove();
+    })();
+
+    return () => {
+      active = false;
+      sub?.remove();
+    };
   }, []);
 
-  const levelOk = Math.abs(rollDeg) <= 3.0 && Math.abs(pitchDeg) <= 5.0;
+  const levelOk = !sensorAvailable || (Math.abs(rollDeg) <= 3.0 && Math.abs(pitchDeg) <= 5.0);
   const colMain = levelOk ? "#38BDF8" : "#FF5A1F";
   const bubbleDx = Math.max(-18, Math.min(18, rollDeg * 1.8));
   const bubbleDy = Math.max(-18, Math.min(18, pitchDeg * 1.4));
 
   function triggerLedFlashTest() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
     setTorchFlash(true);
-    setTimeout(() => setTorchFlash(false), 320);
+    flashTimerRef.current = setTimeout(() => setTorchFlash(false), 300);
   }
 
   function handleStartSession() {
     triggerLedFlashTest();
     resumeSession();
-    router.replace("/session");
+    if (startTimerRef.current) clearTimeout(startTimerRef.current);
+    // Let the LED torch flash visibly before leaving CameraView
+    startTimerRef.current = setTimeout(() => {
+      router.replace("/session");
+    }, 240);
+  }
+
+  function handlePermissionPress() {
+    if (permission && !permission.canAskAgain) {
+      Linking.openSettings().catch(() => {});
+    } else {
+      requestPermission().catch(() => {});
+    }
   }
 
   return (
     <View style={styles.root}>
-      {/* Layer 1: Real Pixel 9 Pro CameraX Preview Surface (single stable instance — no key={facing}!) */}
+      {/* Layer 1: Single stable CameraX Preview Surface in video mode (16:9 matching capture) */}
       <View style={styles.cameraLayer}>
         {permission?.granted && isFocused ? (
           <CameraView
             style={styles.cameraFill}
             facing={facing}
-            mode="picture"
-            zoom={cameraLens === "1x" ? 0.04 : 0}
+            mode="video"
+            zoom={isRear && cameraLens === "1x" ? 0.04 : 0}
             enableTorch={isRear && torchFlash}
             onCameraReady={() => {
               setCameraReady(true);
@@ -134,10 +182,10 @@ export default function CalibrateScreen() {
             </Text>
             {permission && !permission.granted ? (
               <ActionButton
-                title="Autoriser la caméra"
+                title={permission.canAskAgain ? "Autoriser la caméra" : "Ouvrir les réglages Android"}
                 icon="camera"
                 variant="signal"
-                onPress={() => requestPermission()}
+                onPress={handlePermissionPress}
               />
             ) : null}
           </View>
@@ -156,8 +204,7 @@ export default function CalibrateScreen() {
             strokeWidth={1.5}
             strokeDasharray="7 6"
             opacity={0.75}
-            rotation={-rollDeg}
-            origin="195, 422"
+            transform={`rotate(${-rollDeg} 195 422)`}
           />
           <Line
             x1={isDtl ? 176 : 195}
@@ -262,20 +309,26 @@ export default function CalibrateScreen() {
               <Text style={styles.glassText}>{isDtl ? "Mode DTL" : "Mode Face-On"}</Text>
             </Pressable>
 
-            <View style={styles.lensGroup}>
-              {(["0.5x", "1x"] as const).map((lens) => (
-                <Pressable
-                  key={lens}
-                  onPress={() => setCameraLens(lens)}
-                  style={[styles.lensBtn, cameraLens === lens && { backgroundColor: "#2563EB" }]}
-                >
-                  <Text style={styles.glassText}>{lens}</Text>
-                </Pressable>
-              ))}
-            </View>
+            {isRear ? (
+              <View style={styles.lensGroup}>
+                {(
+                  [
+                    { id: "0.5x", label: "Large" },
+                    { id: "1x", label: "Zoom" },
+                  ] as const
+                ).map((lens) => (
+                  <Pressable
+                    key={lens.id}
+                    onPress={() => setCameraLens(lens.id)}
+                    style={[styles.lensBtn, cameraLens === lens.id && { backgroundColor: "#2563EB" }]}
+                  >
+                    <Text style={styles.glassText}>{lens.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
           </View>
 
-          {/* Live Camera Diagnostic Pill */}
           {cameraError ? (
             <View style={[styles.camDiagBanner, { borderColor: "#EF4444" }]}>
               <Text style={styles.camDiagText}>Caméra : {cameraError}</Text>
@@ -297,7 +350,6 @@ export default function CalibrateScreen() {
           ) : null}
         </View>
 
-        {/* Bottom Real Spirit Level + Start Card */}
         <View style={styles.bottomHud}>
           <View style={styles.levelRow}>
             <View style={[styles.bubbleArena, { borderColor: levelOk ? "#38BDF8" : "#FF5A1F" }]}>
@@ -317,9 +369,9 @@ export default function CalibrateScreen() {
                 {levelOk ? "Trépied de niveau" : "Redressez le trépied"}
               </Text>
               <Text style={styles.levelCoords}>
-                Roulis {rollDeg >= 0 ? "+" : ""}
-                {rollDeg}° · Inclinaison {pitchDeg >= 0 ? "+" : ""}
-                {pitchDeg}° (capteur réel)
+                {sensorAvailable
+                  ? `Roulis ${rollDeg >= 0 ? "+" : ""}${rollDeg}° · Inclinaison ${pitchDeg >= 0 ? "+" : ""}${pitchDeg}°`
+                  : "Niveau matériel disponible sur smartphone"}
               </Text>
             </View>
           </View>

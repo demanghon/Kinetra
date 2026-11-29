@@ -46,6 +46,12 @@ export default function AnalysisScreen() {
   );
   const avgTempo =
     shots.reduce((acc, s) => acc + s.tempoRatio, 0) / Math.max(1, shots.length);
+  const avgCarry = Math.round(
+    shots.reduce((acc, s) => acc + s.tourNormalizedCarryM, 0) / Math.max(1, shots.length)
+  );
+  const avgDispersion =
+    shots.reduce((acc, s) => acc + Math.abs(s.lateralDispersionM), 0) / Math.max(1, shots.length);
+  const dryCnt = summary.ignored_dry_swings;
 
   return (
     <ScrollView
@@ -56,7 +62,9 @@ export default function AnalysisScreen() {
         <View>
           <Text style={[styles.title, { color: palette.textPrimary }]}>Bilan de la séance</Text>
           <Text style={[styles.subText, { color: palette.textSecondary }]}>
-            {summary.total_ball_strikes} coups réels · {summary.ignored_dry_swings} essais exclus
+            {summary.total_ball_strikes} coup{summary.total_ball_strikes > 1 ? "s" : ""} réel
+            {summary.total_ball_strikes > 1 ? "s" : ""} · {dryCnt} essai{dryCnt > 1 ? "s" : ""} exclu
+            {dryCnt > 1 ? "s" : ""}
           </Text>
         </View>
       </View>
@@ -68,7 +76,7 @@ export default function AnalysisScreen() {
           setOpenQaIdx(null);
         }}
         options={[
-          { value: "v1", label: "V1 Causal (src/coach-engine)" },
+          { value: "v1", label: "V1 Causal" },
           { value: "v2", label: "V2 IA Local" },
         ]}
       />
@@ -91,20 +99,34 @@ export default function AnalysisScreen() {
         </View>
       ) : null}
 
-      {/* Top Session KPIs */}
+      {/* Full 2x2 Session KPIs matching validated prototype */}
       <View style={styles.gridWrap}>
         <MetricTile
           label="Frappes centrées"
           value={`${totalCenterPct}`}
           unit="%"
           sub="Cible > 65 %"
-          mode={devices.imu ? "precise" : "estimated"}
+          mode="estimated"
         />
         <MetricTile
           label="Tempo moyen"
           value={`${avgTempo.toFixed(1)}:1`}
           sub="Zone Tour 3.0:1"
           mode={devices.imu ? "precise" : "estimated"}
+        />
+        <MetricTile
+          label="Portée moy."
+          value={`${avgCarry}`}
+          unit="m"
+          sub="Tous clubs"
+          mode={devices.radar ? "precise" : "estimated"}
+        />
+        <MetricTile
+          label="Dispersion moy."
+          value={`±${avgDispersion.toFixed(1)}`}
+          unit="m"
+          sub="Écart latéral"
+          mode={devices.radar ? "precise" : "estimated"}
         />
       </View>
 

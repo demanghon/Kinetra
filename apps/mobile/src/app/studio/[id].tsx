@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -39,7 +39,6 @@ export default function StudioFullscreenScreen() {
   const shot = useMemo(() => shots.find((s) => s.id === id) ?? shots[0], [shots, id]);
   const isFace = shot?.cameraAngle === "face_on";
 
-  // Resolve real MediaPipe data (attached to imported shot OR fetched for built-in swing)
   const realMp = useMemo(() => {
     if (shot?.realMediaPipe) return shot.realMediaPipe;
     if (shot?.localVideoUri) return null;
@@ -66,18 +65,18 @@ export default function StudioFullscreenScreen() {
     ];
   }, [realMp]);
 
-  const initialAspect = useMemo(() => {
+  // Trust MediaPipe/ImagePicker post-rotation display dimensions first (avoids Android ExoPlayer unrotated codec bug)
+  const knownDisplayAspect = useMemo(() => {
     if (shot?.videoWidth && shot?.videoHeight) {
       return shot.videoWidth / shot.videoHeight;
     }
     if (realMp?.width && realMp?.height) {
       return realMp.width / realMp.height;
     }
-    // Built-in simulator clips are square (1:1)
-    return 1;
+    return null;
   }, [shot, realMp]);
 
-  const [videoAspect, setVideoAspect] = useState<number>(initialAspect);
+  const [videoAspect, setVideoAspect] = useState<number>(knownDisplayAspect ?? 1);
   const [vpSize, setVpSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [phase, setPhase] = useState<number>(7);
   const [currentTime, setCurrentTime] = useState<number>(swingPhases[3].t);
@@ -85,52 +84,100 @@ export default function StudioFullscreenScreen() {
   const [playing, setPlaying] = useState<boolean>(false);
   const [marksSheetOpen, setMarksSheetOpen] = useState<boolean>(false);
   const [newPresetName, setNewPresetName] = useState<string>("");
+  const didInitialSeekRef = useRef<boolean>(false);
 
   useEffect(() => {
-    setVideoAspect(initialAspect);
-  }, [initialAspect]);
+    if (knownDisplayAspect) {
+      setVideoAspect(knownDisplayAspect);
+    }
+  }, [knownDisplayAspect]);
 
-  // Stream either local imported video URI on Pixel 9 Pro or real swing video from Tailscale companion server
   const videoSource = useMemo(() => {
     if (shot?.localVideoUri) return shot.localVideoUri;
     const base = companionUrl.replace(/\/$/, "");
     return `${base}/api/video/${isFace ? "face_on" : "dtl"}`;
   }, [shot, companionUrl, isFace]);
 
+  useEffect(() => {
+    didInitialSeekRef.current = false;
+  }, [videoSource]);
+
   const player = useVideoPlayer(videoSource, (p) => {
     p.loop = true;
     p.muted = true;
     p.playbackRate = 0.5;
     p.timeUpdateEventInterval = 0.05;
-    p.currentTime = swingPhases[3].t;
   });
 
-  // Read exact video natural dimensions from ExoPlayer & sync real-time playhead for MediaPipe marks
+  // Reliable P7 initial seek once ExoPlayer/Web is actually ready + real-time playhead tracking
   useEffect(() => {
-    const subLoad = player.addListener("sourceLoad", ({ availableVideoTracks }) => {
-      const track = availableVideoTracks?.[0];
-      if (track?.size?.width && track?.size?.height) {
-        setVideoAspect(track.size.width / track.size.height);
+    const impactTime = swingPhases[3].t;
+
+    const tryInitialSeek = () => {
+      if (didInitialSeekRef.current) return;
+      didInitialSeekRef.current = true;
+      try {
+        player.currentTime = impactTime;
+        setCurrentTime(impactTime);
+        setPhase(7);
+      } catch {
+        // ignore
+      }
+    };
+
+    const subStatus = player.addListener("statusChange", ({ status }) => {
+      if (status === "readyToPlay") {
+        tryInitialSeek();
       }
     });
-    const subTrack = player.addListener("videoTrackChange", ({ videoTrack }) => {
-      if (videoTrack?.size?.width && videoTrack?.size?.height) {
-        setVideoAspect(videoTrack.size.width / videoTrack.size.height);
+    const subLoad = player.addListener("sourceLoad", ({ availableVideoTracks }) => {
+      tryInitialSeek();
+      // Only use track.size when we don't already have reliable post-rotation display dimensions
+      if (!knownDisplayAspect) {
+        const track = availableVideoTracks?.[0];
+        if (track?.size?.width && track?.size?.height) {
+          setVideoAspect(track.size.width / track.size.height);
+        }
       }
     });
     const subTime = player.addListener("timeUpdate", ({ currentTime: ct }) => {
       setCurrentTime(ct);
+      // Dynamically highlight nearest phase pill instead of freezing on P7
+      let bestP = swingPhases[0].p;
+      let bestD = Math.abs(ct - swingPhases[0].t);
+      for (let i = 1; i < swingPhases.length; i++) {
+        const d = Math.abs(ct - swingPhases[i].t);
+        if (d < bestD) {
+          bestD = d;
+          bestP = swingPhases[i].p;
+        }
+      }
+      setPhase(bestP);
     });
     const subPlay = player.addListener("playingChange", ({ isPlaying }) => {
       setPlaying(isPlaying);
     });
     return () => {
+      subStatus.remove();
       subLoad.remove();
-      subTrack.remove();
       subTime.remove();
       subPlay.remove();
     };
-  }, [player]);
+  }, [player, swingPhases, knownDisplayAspect]);
+
+  // If realMp resolves asynchronously while paused at start, align to real P7
+  useEffect(() => {
+    if (realMp && !playing) {
+      const impactT = swingPhases[3].t;
+      try {
+        player.currentTime = impactT;
+        setCurrentTime(impactT);
+        setPhase(7);
+      } catch {
+        // ignore
+      }
+    }
+  }, [realMp]);
 
   function onViewportLayout(e: LayoutChangeEvent) {
     const { width, height } = e.nativeEvent.layout;
@@ -139,7 +186,6 @@ export default function StudioFullscreenScreen() {
     }
   }
 
-  // Exact fitted video rectangle inside the viewport (0% letterbox overlap!)
   const fittedBox = useMemo(() => {
     if (vpSize.w <= 0 || vpSize.h <= 0) return { width: "100%" as const, height: "100%" as const };
     const safeAspect = Number.isFinite(videoAspect) && videoAspect > 0.25 && videoAspect < 4 ? videoAspect : 1;
@@ -158,7 +204,7 @@ export default function StudioFullscreenScreen() {
       setPlaying(false);
       player.currentTime = ph.t;
     } catch {
-      // Ignore if stream unavailable offline
+      // ignore
     }
   }
 
@@ -184,7 +230,7 @@ export default function StudioFullscreenScreen() {
     try {
       player.playbackRate = next;
     } catch {
-      // Ignore
+      // ignore
     }
   }
 
@@ -192,11 +238,20 @@ export default function StudioFullscreenScreen() {
     try {
       player.pause();
       setPlaying(false);
-      const nextT = Math.max(0, player.currentTime + delta * (1 / 30));
+      const fps = realMp?.fps && realMp.fps > 10 ? realMp.fps : 30;
+      const nextT = Math.max(0, player.currentTime + delta * (1 / fps));
       player.currentTime = nextT;
       setCurrentTime(nextT);
     } catch {
-      // Ignore
+      // ignore
+    }
+  }
+
+  function handleCloseStudio() {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/");
     }
   }
 
@@ -210,15 +265,26 @@ export default function StudioFullscreenScreen() {
   if (!shot) return null;
   const markItems = getMarkItemsForAngle(shot.cameraAngle);
   const activeCount = markItems.filter((item) => marks[item.key]).length;
+  const bottomTiles = isFace
+    ? [
+        { label: "TRANSFERT P7", val: `${shot.hipToLeadWallCm >= 0 ? "+" : ""}${shot.hipToLeadWallCm} cm`, sub: "Mur pied avant", warn: shot.hipToLeadWallCm < 0 },
+        { label: "SHAFT LEAN", val: `${shot.shaftLeanDeg >= 0 ? "+" : ""}${shot.shaftLeanDeg}°`, sub: "Impact P7", warn: shot.shaftLeanDeg > 0 },
+        { label: "TEMPO", val: `${shot.tempoRatio.toFixed(1)}:1`, sub: "Arc bicolore", warn: false },
+      ]
+    : [
+        { label: "BASSIN P7", val: `+${shot.earlyExtensionCm} cm`, sub: "Ligne fessière", warn: shot.earlyExtensionCm > 2.8 },
+        { label: "PLAN CLUB", val: `${shot.clubPathDeg >= 0 ? "+" : ""}${shot.clubPathDeg.toFixed(1)}°`, sub: shot.clubPathDeg >= 0 ? "Int. → Ext." : "Ext. → Int.", warn: false },
+        { label: "TÊTE P4", val: `${shot.headStabilityCm} cm`, sub: "Stabilité", warn: shot.headStabilityCm > 3.0 },
+      ];
 
   return (
     <View style={styles.root}>
-      {/* Centered Viewport — Video & 2D SVG Marks share the EXACT fitted video box (ZERO distortion!) */}
+      {/* Centered Viewport — Video & 2D SVG Marks share the EXACT fitted box (width/height 100%, ZERO crop/distortion) */}
       <View style={styles.viewport} onLayout={onViewportLayout}>
         <View style={[styles.fittedMediaBox, fittedBox]}>
           <VideoView
             player={player}
-            style={StyleSheet.absoluteFill}
+            style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]}
             contentFit="contain"
             surfaceType="textureView"
             nativeControls={false}
@@ -231,6 +297,7 @@ export default function StudioFullscreenScreen() {
             currentTime={currentTime}
             aspectRatio={videoAspect}
             realMp={realMp}
+            shaftLeanDeg={shot.shaftLeanDeg}
           />
         </View>
       </View>
@@ -241,7 +308,7 @@ export default function StudioFullscreenScreen() {
           <View style={styles.rowGap}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.back()}
+              onPress={handleCloseStudio}
               style={styles.glassIcon}
             >
               <MaterialCommunityIcons name="close" size={20} color="#F8FAFC" />
@@ -289,9 +356,8 @@ export default function StudioFullscreenScreen() {
           </View>
         </View>
 
-        {/* Non-Destructive Marks & Unlimited Presets Popover */}
         {marksSheetOpen ? (
-          <View style={styles.popover}>
+          <ScrollView style={styles.popoverScroll} contentContainerStyle={styles.popover} keyboardShouldPersistTaps="handled">
             <View style={styles.rowBetween}>
               <Text style={styles.popTitle}>
                 Marques 2D ({isFace ? "Face-On" : "DTL"} · {activeCount}/{markItems.length})
@@ -365,11 +431,11 @@ export default function StudioFullscreenScreen() {
                 <Text style={styles.presetText}>+ Sauver</Text>
               </Pressable>
             </View>
-          </View>
+          </ScrollView>
         ) : null}
       </SafeAreaView>
 
-      {/* Bottom Floating Phase & Frame Deck */}
+      {/* Bottom Floating Deck (Phases + Playback + 3-Tile Telemetry Strip matching Prototype) */}
       <SafeAreaView edges={["bottom"]} style={styles.bottomDeck}>
         <View style={styles.phaseRow}>
           {swingPhases.map((ph) => {
@@ -403,13 +469,27 @@ export default function StudioFullscreenScreen() {
           <Pressable onPress={() => stepFrame(1)} style={styles.glassIcon}>
             <MaterialCommunityIcons name="step-forward" size={18} color="#F8FAFC" />
           </Pressable>
-          <View style={styles.infoStrip}>
-            <Text style={styles.infoText}>
-              {isFace
-                ? `Mur ${shot.hipToLeadWallCm} cm · Lean ${shot.shaftLeanDeg >= 0 ? "+" : ""}${shot.shaftLeanDeg}°`
-                : `Bassin +${shot.earlyExtensionCm} cm · Plan ${shot.clubPathDeg >= 0 ? "+" : ""}${shot.clubPathDeg}°`}
+          <View style={styles.timePill}>
+            <Text style={styles.timeText}>
+              {Math.abs(currentTime - swingPhases[3].t) < 0.04
+                ? "IMPACT"
+                : `${currentTime - swingPhases[3].t >= 0 ? "+" : ""}${(currentTime - swingPhases[3].t).toFixed(2)}s`}
             </Text>
           </View>
+        </View>
+
+        <View style={styles.trioRow}>
+          {bottomTiles.map((t) => (
+            <Pressable
+              key={t.label}
+              onPress={() => seekPhase(swingPhases[3])}
+              style={[styles.trioTile, t.warn && styles.trioTileWarn]}
+            >
+              <Text style={styles.trioLabel}>{t.label}</Text>
+              <Text style={[styles.trioVal, { color: t.warn ? "#FF7A45" : "#38BDF8" }]}>{t.val}</Text>
+              <Text style={styles.trioSub}>{t.sub}</Text>
+            </Pressable>
+          ))}
         </View>
       </SafeAreaView>
     </View>
@@ -464,6 +544,7 @@ const styles = StyleSheet.create({
   glassSignal: { backgroundColor: "#FF5A1F", borderColor: "#FF7A45" },
   glassText: { color: "#F8FAFC", fontSize: 12, fontWeight: "700" },
   mpBadge: { color: "#38BDF8", fontSize: 10.5, fontWeight: "800" },
+  popoverScroll: { maxHeight: 360 },
   popover: {
     backgroundColor: "rgba(11,15,25,0.94)",
     borderRadius: 18,
@@ -513,7 +594,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 10,
     paddingBottom: 12,
-    gap: 10,
+    gap: 9,
   },
   phaseRow: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
   phasePill: {
@@ -530,6 +611,30 @@ const styles = StyleSheet.create({
   phaseActive: { backgroundColor: "#FF5A1F", borderColor: "#FF7A45" },
   phaseText: { color: "#F8FAFC", fontSize: 12, fontWeight: "800" },
   scrubRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  infoStrip: { flex: 1, alignItems: "flex-end" },
-  infoText: { color: "#CBD5E1", fontSize: 11.5, fontWeight: "600" },
+  timePill: {
+    flex: 1,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: "rgba(15,23,42,0.88)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.15)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  timeText: { color: "#F8FAFC", fontSize: 12, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  trioRow: { flexDirection: "row", gap: 8 },
+  trioTile: {
+    flex: 1,
+    backgroundColor: "rgba(15,23,42,0.88)",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.14)",
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    alignItems: "center",
+  },
+  trioTileWarn: { borderColor: "rgba(255,90,31,0.55)" },
+  trioLabel: { color: "#94A3B8", fontSize: 9.5, fontWeight: "800" },
+  trioVal: { fontSize: 14, fontWeight: "800", marginTop: 2, fontVariant: ["tabular-nums"] },
+  trioSub: { color: "#64748B", fontSize: 9.5, fontWeight: "600", marginTop: 1 },
 });
