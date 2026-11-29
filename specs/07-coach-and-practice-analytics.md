@@ -20,6 +20,11 @@ Un golfeur amateur ne progresse pas en regardant 25 chiffres bruts après chaque
    - Sur une métrique `TOLERANT_ESTIMATED` (ex. angle de face IMU seul en Palier 2) $\implies$ diagnostic formulé en **tendance de séance** (moyenne sur $\ge 5$ coups) et jamais sur un coup isolé bruité.
 4. **Restitution 100 % Visuelle & Structurée** : fiches concises illustrées par les **arrêts sur image P1–P10 annotés du joueur**, schémas de cause $\rightarrow$ effet, exercices (*drills*) concrets avec critère de réussite mesurable. **Aucune synthèse vocale TTS.**
 
+### 1.2 Architecture Coach Hybride 100 % Locale (V1 Déterministe + Option V2 LLM Embarqué)
+Afin de garantir **zéro hallucination**, un fonctionnement **100 % hors-ligne** au practice et zéro coût d'abonnement :
+- **V1 — Moteur Causal Déterministe (`coach-engine`, défaut)** : calcule en $< 1\text{ ms}$ la cause racine prioritaire, l'effet observé et l'exercice ciblé pour **chaque coup individuel** (sur la Fiche Coup, avec lien direct vers la marque vidéo concernée à la bonne phase `P4`/`P6`/`P7`) ainsi que pour **l'ensemble de la séance** (*Bilan de séance* : max 2 priorités, synthèse par club, dérive fatigue début/fin de seau).
+- **V2 — Coach Narratif par Petit LLM Local *(Option activable 1-tap, 100 % on-device)*** : un petit modèle embarqué (ex. *Apple Foundation Models* sur iOS ou *Gemma / Qwen 1B–2B* sur Android `8 Go+`) reçoit **exclusivement le JSON factuel produit par le moteur V1** (il ne diagnostique jamais depuis les chiffres bruts) pour reformuler le diagnostic en français naturel et répondre à des questions rapides sur le coup ou la séance.
+
 ---
 
 ## 2. Moteur de Diagnostic Causal & Catalogue de Défauts Prioritaires

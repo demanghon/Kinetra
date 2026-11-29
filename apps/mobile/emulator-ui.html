@@ -1727,6 +1727,152 @@
       color: #94A3B8;
       margin-top: 1px;
     }
+
+    /* =====================================================================
+       COACH ENGINE V1 (CAUSAL LOCAL) + V2 (LLM LOCAL) & SESSION ANALYSIS
+       ===================================================================== */
+    .coach-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-card);
+    }
+    .coach-card.focus { border-left-color: var(--signal); }
+    .coach-mode-seg {
+      display: inline-flex;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .coach-mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-family: var(--font);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .coach-mode-btn.active {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+    .coach-chain {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: var(--bg-soft);
+      border-radius: 13px;
+      padding: 10px 12px;
+    }
+    .coach-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text);
+    }
+    .coach-step-tag {
+      flex-shrink: 0;
+      min-width: 62px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      text-align: center;
+      margin-top: 1px;
+    }
+    .coach-step-tag.cause { background: var(--signal-soft); color: var(--signal-text); }
+    .coach-step-tag.effect { background: var(--bg-card); color: var(--text-2); border: 1px solid var(--border); }
+    .coach-step-tag.drill { background: var(--accent-soft); color: var(--accent); }
+    .app-shell.dark .coach-step-tag.drill { color: var(--ice); }
+
+    .coach-v2-box {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .coach-v2-text {
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--text);
+    }
+    .coach-qa-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .coach-qa-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .app-shell.dark .coach-qa-btn.active { color: var(--ice); border-color: var(--ice); }
+    .coach-qa-answer {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text);
+      background: var(--bg-card);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .club-summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-card);
+    }
+    .club-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .club-kpi {
+      background: var(--bg-soft);
+      border-radius: 10px;
+      padding: 7px 8px;
+      text-align: center;
+    }
+    .club-kpi-val {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .club-kpi-lbl {
+      font-size: 10px;
+      color: var(--text-2);
+      margin-top: 2px;
+    }
     .metric-pick-row {
       display: flex;
       align-items: center;
@@ -1944,12 +2090,15 @@
       <section class="screen hidden" id="screen-history">
         <div id="history-auto-resume-bar"></div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">
-          <button class="cta-btn" style="min-height:42px;font-size:13px;padding:0 14px;" onclick="resumeFromHistory()">
-            ▶ Reprendre la séance
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:7px;flex-shrink:0;">
+          <button class="cta-btn" style="min-height:42px;font-size:12.5px;padding:0 12px;" onclick="resumeFromHistory()">
+            ▶ Reprendre
           </button>
-          <button class="icon-pill" style="height:42px;padding:0 13px;font-size:12px;" onclick="openMetricPicker('history')">
-            ⚙ Affichage (2)
+          <button class="cta-btn signal" style="min-height:42px;font-size:12.5px;padding:0 12px;" onclick="goScreen('analysis', 'history')">
+            📊 Bilan séance
+          </button>
+          <button class="icon-pill" style="height:42px;padding:0 11px;font-size:11.5px;" onclick="openMetricPicker('history')" title="Choisir les 2 métriques affichées">
+            ⚙ (2)
           </button>
         </div>
 
@@ -1960,18 +2109,24 @@
         <div id="history-dry-actions" class="hidden"></div>
 
         <div id="history-shots-list" style="display:flex;flex-direction:column;gap:9px;"></div>
-
-        <div style="font-size:11.5px;color:var(--text-3);text-align:center;padding:6px 8px 4px;line-height:1.4;">
-          Les statistiques agrégées sur un ensemble de coups disposeront d'un écran dédié.
-        </div>
       </section>
 
       <!-- ============================================================== -->
-      <!-- 3. FICHE COUP (Scroll métriques + vignette -> Plein écran)     -->
+      <!-- 2C. BILAN & ANALYSE DE LA SÉANCE (Ensemble des coups · V1/V2)  -->
+      <!-- ============================================================== -->
+      <section class="screen hidden" id="screen-analysis">
+        <div id="analysis-content" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </section>
+
+      <!-- ============================================================== -->
+      <!-- 3. FICHE COUP (Coach V1/V2 + Scroll métriques + Plein écran)   -->
       <!-- ============================================================== -->
       <section class="screen hidden" id="screen-studio">
         <!-- En-tête contexte + Vignette impact scrollable -->
         <div class="card" style="padding:13px;" id="studio-video-card"></div>
+
+        <!-- Analyse par ton Coach (V1 Causal local + option V2 LLM local) -->
+        <div id="studio-coach-card"></div>
 
         <!-- Toutes les métriques en scroll libre -->
         <div id="studio-metrics-scroll" style="display:flex;flex-direction:column;gap:12px;"></div>
@@ -2226,6 +2381,7 @@
       setup: "Mon sac",
       live: "Séance",
       history: "Historique",
+      analysis: "Bilan séance",
       studio: "Fiche coup",
       journal: "Carnet",
     };
@@ -2365,7 +2521,12 @@
       historyAngleFilter: "all", // all | dtl | face_on
       historyFavOnly: false,
 
-      // OnForm-Style Fullscreen Video Analyzer (Marks on Real Video — Zero 3D Skeleton)
+      // Coach Engine (V1 deterministic local + optional V2 local small LLM)
+      coachEngineMode: "v1", // v1 | v2
+      activeShotQaIdx: null,
+      activeSessionQaIdx: null,
+
+      // Fullscreen OnForm Video Analyzer
       fullscreenVideoOpen: false,
       playbackSpeed: 0.5, // 1 | 0.5 | 0.25 | 0.1
       videoCurrentTime: 4.23, // Synced to real swing clip (default P7 Impact)
@@ -2556,6 +2717,7 @@
         if (typeof savedPrefs.cueFlashEnabled === "boolean") state.cueFlashEnabled = savedPrefs.cueFlashEnabled;
         if (typeof savedPrefs.cueBeepEnabled === "boolean") state.cueBeepEnabled = savedPrefs.cueBeepEnabled;
         if (typeof savedPrefs.showDrySwingsInHud === "boolean") state.showDrySwingsInHud = savedPrefs.showDrySwingsInHud;
+        if (["v1", "v2"].includes(savedPrefs.coachEngineMode)) state.coachEngineMode = savedPrefs.coachEngineMode;
         if (Array.isArray(savedPrefs.hudMetrics) && savedPrefs.hudMetrics.length >= 2) state.hudMetrics = savedPrefs.hudMetrics;
         if (Array.isArray(savedPrefs.historyMetrics) && savedPrefs.historyMetrics.length >= 1) state.historyMetrics = savedPrefs.historyMetrics.slice(0, 2);
       }
@@ -2618,6 +2780,7 @@
       if (["split", "ghost"].includes(params.get("compare"))) state.compareMode = params.get("compare");
       if (params.get("draw") === "1") state.drawPaletteOpen = true;
       if (params.get("marksMenu") === "1") state.marksPopoverOpen = true;
+      if (["v1", "v2"].includes(params.get("coach"))) state.coachEngineMode = params.get("coach");
       if (params.get("dist")) state.estimatedDistanceM = Number(params.get("dist")) || 2.8;
       if (params.get("dark") === "1") state.darkMode = true;
       if (params.get("light") === "1") state.darkMode = false;
@@ -2663,6 +2826,7 @@
         cueFlashEnabled: state.cueFlashEnabled,
         cueBeepEnabled: state.cueBeepEnabled,
         showDrySwingsInHud: state.showDrySwingsInHud,
+        coachEngineMode: state.coachEngineMode,
         hudMetrics: state.hudMetrics,
         historyMetrics: state.historyMetrics,
       });
@@ -2892,16 +3056,16 @@
         state.arCalibOpen = false;
       }
       const prevScreen = state.screen;
-      // 1. Leaving live to inspect History / Shot Detail -> temporary browsing pause (unless already manually paused)
-      if (prevScreen === "live" && (target === "history" || target === "studio")) {
+      // 1. Leaving live to inspect History / Analysis / Shot Detail -> temporary browsing pause (unless already manually paused)
+      if (prevScreen === "live" && (target === "history" || target === "studio" || target === "analysis")) {
         if (!state.sessionPaused) {
           state.sessionPaused = true;
           state.pauseReason = "browsing";
         }
       }
-      // 2. Returning to live from History / Shot Detail -> AUTO-RESUME if tripod never moved & not manual pause!
+      // 2. Returning to live from History / Analysis / Shot Detail -> AUTO-RESUME if tripod never moved & not manual pause!
       let autoResumedNow = false;
-      if ((prevScreen === "history" || prevScreen === "studio") && target === "live") {
+      if ((prevScreen === "history" || prevScreen === "studio" || prevScreen === "analysis") && target === "live") {
         if (state.tripodMoved) {
           state.sessionPaused = true;
           state.pauseReason = "tripod_moved";
@@ -2918,12 +3082,14 @@
       } else if (target === "home") {
         state.backTarget = "home";
       }
-      ["home", "setup", "live", "history", "studio", "journal"].forEach((t) => {
+      ["home", "setup", "live", "history", "analysis", "studio", "journal"].forEach((t) => {
         const sc = document.getElementById("screen-" + t);
         if (sc) sc.classList.toggle("hidden", t !== target);
       });
       if (target !== "studio" && state.playing) togglePlay();
       if (target !== "studio") state.fullscreenVideoOpen = false;
+      state.activeShotQaIdx = null;
+      state.activeSessionQaIdx = null;
       render();
 
       if (autoResumedNow) {
@@ -2935,6 +3101,8 @@
 
     function goBack() {
       if (state.screen === "studio") {
+        goScreen(state.backTarget || "history", "live");
+      } else if (state.screen === "analysis") {
         goScreen(state.backTarget || "history", "live");
       } else if (state.screen === "history") {
         goScreen("live", "home");
@@ -4328,10 +4496,18 @@
           <button class="back-btn" onclick="goBack()">← Séance</button>
           <span class="topbar-context-title">Historique</span>
         `;
+      } else if (state.screen === "analysis") {
+        const backLbl = state.backTarget === "live" ? "← Séance" : "← Historique";
+        leftEl.innerHTML = `
+          <button class="back-btn" onclick="goBack()">${backLbl}</button>
+          <span class="topbar-context-title">Bilan séance</span>
+        `;
       } else if (state.screen === "studio") {
         const backLbl = state.backTarget === "journal"
           ? "← Carnet"
-          : state.backTarget === "live" ? "← Séance" : "← Historique";
+          : state.backTarget === "analysis"
+            ? "← Bilan"
+            : state.backTarget === "live" ? "← Séance" : "← Historique";
         const idx = state.shots.findIndex((s) => s.id === state.selectedShotId);
         const displayNum = idx >= 0 ? state.shots.length - idx : 1;
         leftEl.innerHTML = `
@@ -5114,13 +5290,10 @@
         <button class="cta-btn signal" style="width:100%;min-height:46px;margin-top:10px;font-size:13.5px;" onclick="openFullscreenVideo()">
           ▶ Analyser le swing en plein écran
         </button>
-
-        <div style="margin-top:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
-          <div style="font-size:12.5px;color:var(--text-2);line-height:1.4;">
-            <strong style="color:var(--text);">Aperçu analyse :</strong> ${previewCue}
-          </div>
-        </div>
       `;
+
+      // 1B. Per-Shot Coach Analysis Card (V1 Deterministic Causal + Optional V2 Local LLM)
+      renderShotCoachCard(shot);
 
       // 2. Full Scrollable Metrics Below Video Card (All 4 Groups, User-Selectable & Persisted)
       const hasImu = state.devices.imu;
@@ -5932,6 +6105,472 @@
       }
     }
 
+    /* ============ COACH ENGINE V1 (CAUSAL LOCAL) + V2 (LLM LOCAL) ============ */
+    function setCoachEngineMode(mode) {
+      state.coachEngineMode = mode;
+      state.activeShotQaIdx = null;
+      state.activeSessionQaIdx = null;
+      persistSetupPrefs();
+      render();
+      showToast(mode === "v2"
+        ? "Coach V2 (LLM local 1.5B sur JSON V1) activé"
+        : "Coach V1 (Moteur causal déterministe local) actif");
+    }
+
+    function openCoachMarkInVideo(phase, tileId) {
+      state.fullscreenVideoOpen = true;
+      state.marksVisible = true;
+      state.isolatedTileId = tileId || null;
+      state.marksPopoverOpen = false;
+      state.fsDomKey = "";
+      const ph = REAL_SWING_PHASES.find((x) => x.p === phase) || REAL_SWING_PHASES[3];
+      state.videoCurrentTime = ph.t;
+      state.phase = ph.p;
+      renderFullscreenVideo();
+    }
+
+    function toggleShotCoachQa(idx) {
+      state.activeShotQaIdx = state.activeShotQaIdx === idx ? null : idx;
+      const shot = getActiveShot();
+      if (shot) renderShotCoachCard(shot);
+    }
+
+    function toggleSessionCoachQa(idx) {
+      state.activeSessionQaIdx = state.activeSessionQaIdx === idx ? null : idx;
+      renderAnalysis();
+    }
+
+    function analyzeShotCoach(shot) {
+      const club = getClub(shot.clubSlotId) || { name: "Fer 7" };
+      const isFace = shot.cameraAngle === "face_on";
+      const hasRadar = state.devices.radar;
+      const carryVal = Math.round(state.ballType === "range_ball" ? shot.carryM : shot.rangeCarryM);
+
+      // 1. Face-On: Insufficient pelvic shift / scooping (matches real i7 front view diagnosis)
+      if (isFace && (shot.shaftLeanDeg >= 0 || shot.pelvicShiftCm < 5.2 || shot.smashFactor < 1.30)) {
+        return {
+          code: "FAULT_INSUFFICIENT_PELVIC_SHIFT",
+          severity: "focus",
+          title: "Transfert bassin incomplet à l'impact",
+          provenance: "Précis",
+          cause: `Hanche avant en retrait du mur pied avant à P7 (transfert +${shot.pelvicShiftCm.toFixed(1)} cm) avec appui conservé jambe arrière.`,
+          effect: `Désarmement précoce (Shaft Lean +${shot.shaftLeanDeg}°) → backspin élevé (${shot.backspinRpm} rpm) et Smash ${shot.smashFactor.toFixed(2)} (${carryVal} m).`,
+          drill: "Step-Through Drill (15 balles) — sentir le poids basculer sur l'avant du pied gauche avant P6.",
+          videoPhase: 7,
+          videoTileId: "fo_wall",
+          videoBtnLabel: "Voir le mur pied avant à P7 ›",
+          v2Summary: `Sur ce ${club.name}, ton rythme (${shot.tempoRatio.toFixed(1)}:1) est solide, mais ton bassin reste légèrement en arrière au moment de frapper. Pour compenser, tes mains se libèrent un peu tôt, ce qui ajoute du loft dynamique (${shot.dynamicLoftDeg.toFixed(1)}°) et te coûte ~6 à 9 m de portée.`,
+          v2Questions: [
+            {
+              q: "Pourquoi je perds de la distance sur ce coup ?",
+              a: `Ta vitesse de club (${shot.clubSpeedMph.toFixed(1)} mph) suffit pour ~${carryVal + 8} m, mais le Smash Factor à ${shot.smashFactor.toFixed(2)} et le spin (${shot.backspinRpm} rpm) dissipent l'énergie en hauteur plutôt qu'en portée.`,
+            },
+            {
+              q: "Quelle sensation simple garder au prochain swing ?",
+              a: "À la fin de la montée (P4), amorce la descente en poussant la hanche avant vers la cible avant de laisser tomber les bras : tes mains arriveront naturellement devant la balle.",
+            },
+          ],
+        };
+      }
+
+      // 2. DTL: Early Extension (hip forward > 2.8 cm)
+      if (!isFace && shot.earlyExtensionCm >= 3.0) {
+        return {
+          code: "FAULT_EARLY_EXTENSION",
+          severity: "focus",
+          title: "Avancée du bassin vers la balle (Early Extension)",
+          provenance: "Précis",
+          cause: `Le bassin avance de +${shot.earlyExtensionCm.toFixed(1)} cm devant la ligne fessière entre P1 et P7 (colonne ${shot.spineP1Deg}° → ${shot.spineP7Deg}°).`,
+          effect: `Moins d'espace pour passer les mains → contact ${shot.strikeLocation === "center" ? "limite" : shot.strikeLocation === "toe" ? "en pointe" : "au talon"} (${shot.strikeMm >= 0 ? "+" : ""}${shot.strikeMm} mm) et dispersion ${shot.lateralM >= 0 ? "+" : ""}${shot.lateralM.toFixed(1)} m.`,
+          drill: "Drill de la chaise (15 balles) — garder la fesse arrière collée au repère jusqu'à P7.",
+          videoPhase: 7,
+          videoTileId: "dtl_tush",
+          videoBtnLabel: "Voir la ligne fessière à P7 ›",
+          v2Summary: `Sur ce ${club.name}, ton chemin de club (${shot.clubPathDeg >= 0 ? "+" : ""}${shot.clubPathDeg.toFixed(1)}°) reste dans le bon couloir, mais ton bassin s'avance vers la balle pendant la descente. Garder ta posture 100 ms plus longtemps va immédiatement centrer ton impact.`,
+          v2Questions: [
+            {
+              q: "Est-ce que mon chemin de club est en cause ?",
+              a: `Non : ton chemin (${shot.clubPathDeg >= 0 ? "+" : ""}${shot.clubPathDeg.toFixed(1)}°) est cohérent. Le vrai levier ici est la stabilité du bassin devant la ligne fessière.`,
+            },
+            {
+              q: "Quel repère visuel surveiller sur la vidéo ?",
+              a: "Ouvre la ligne fessière à P7 : vise moins de 3,0 cm d'écart entre P1 et l'impact.",
+            },
+          ],
+        };
+      }
+
+      // 3. Off-center strike
+      if (shot.strikeLocation !== "center") {
+        const sideLbl = shot.strikeLocation === "toe" ? "en pointe" : "au talon";
+        return {
+          code: "FAULT_STRIKE_DISPERSION_OFFCENTER",
+          severity: "watch",
+          title: `Contact décentré ${sideLbl} (${shot.strikeMm >= 0 ? "+" : ""}${shot.strikeMm} mm)`,
+          provenance: hasRadar ? "Précis" : "Estimé",
+          cause: `Impact ${sideLbl} détecté sur la face (torsion axiale Δωz ${shot.axialGyroTwistDegS}°/s) — tendance à confirmer sur 5+ coups.`,
+          effect: `Effet de levier latéral (gear effect) : dispersion ${shot.lateralM >= 0 ? "+" : ""}${shot.lateralM.toFixed(1)} m et légère baisse de Smash (${shot.smashFactor.toFixed(2)}).`,
+          drill: "Gate Drill (2 tees encadrant la tête de club) — 10 balles à 80 % de vitesse.",
+          videoPhase: 6,
+          videoTileId: isFace ? "fo_arc" : "dtl_plane",
+          videoBtnLabel: "Voir le plan à P6 ›",
+          v2Summary: `Coup propre mécaniquement (tempo ${shot.tempoRatio.toFixed(1)}:1), simplement frappé un peu ${sideLbl}. Si cela se répète sur 5 balles, vérifie ta distance à la balle à P1.`,
+          v2Questions: [
+            {
+              q: "Dois-je changer mon swing sur ce seul coup ?",
+              a: "Non ! Conformément à la règle Kinetra, on ne corrige jamais sur un contact isolé : vérifie plutôt dans le Bilan de séance si le motif se répète.",
+            },
+            {
+              q: "Combien de mètres ce décentrage me coûte-t-il ?",
+              a: `Environ 4 à 6 m sur ce ${club.name} par rapport à un contact plein centre à vitesse identique.`,
+            },
+          ],
+        };
+      }
+
+      // 4. Clean reference shot!
+      return {
+        code: "SHOT_SOLID_REFERENCE",
+        severity: "good",
+        title: "Coup de référence solide — à garder en favori ★",
+        provenance: "Précis",
+        cause: `Posture tenue à P7 (+${shot.earlyExtensionCm.toFixed(1)} cm), tempo dans la zone Tour (${shot.tempoRatio.toFixed(1)}:1) et contact centré (${shot.strikeMm >= 0 ? "+" : ""}${shot.strikeMm} mm).`,
+        effect: `Trajectoire ${shot.shotShape.toLowerCase()} maîtrisée (${carryVal} m, dispersion ${shot.lateralM >= 0 ? "+" : ""}${shot.lateralM.toFixed(1)} m).`,
+        drill: "Épingle ce coup en ★ pour l'utiliser comme référence en comparaison Côte à côte / Ghost.",
+        videoPhase: 7,
+        videoTileId: isFace ? "fo_wall" : "dtl_plane",
+        videoBtnLabel: "Revoir cet impact sur la vidéo ›",
+        v2Summary: `Excellent ${club.name} ! Ton tempo (${shot.tempoRatio.toFixed(1)}:1), ton chemin (${shot.clubPathDeg >= 0 ? "+" : ""}${shot.clubPathDeg.toFixed(1)}°) et ton centrage sont alignés. C'est exactement le coup modèle à conserver pour comparer tes prochaines séances.`,
+        v2Questions: [
+          {
+            q: "Qu'est-ce qui a particulièrement bien fonctionné ?",
+            a: `La combinaison d'un tempo fluide (${shot.backswingMs} ms / ${shot.downswingMs} ms) et d'un contact centré (+${shot.strikeMm} mm), qui limite la dispersion à ${Math.abs(shot.lateralM).toFixed(1)} m.`,
+          },
+          {
+            q: "Comment m'en servir pour progresser ?",
+            a: "Ajoute-le aux favoris ★ : dans le Studio vidéo (⇄ Comparer), tu pourras le superposer en Ghost Overlay à tes futurs coups.",
+          },
+        ],
+      };
+    }
+
+    function renderShotCoachCard(shot) {
+      const slot = document.getElementById("studio-coach-card");
+      if (!slot || !shot) return;
+      const diag = analyzeShotCoach(shot);
+      const isV2 = state.coachEngineMode === "v2";
+
+      slot.innerHTML = `
+        <div class="coach-card ${diag.severity === "focus" ? "focus" : ""}">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-size:12px;font-weight:800;color:var(--text);">Analyse par ton Coach</span>
+              <span class="trust-pill ${diag.provenance === "Précis" ? "trust-precise" : "trust-estimated"}">${diag.provenance}</span>
+            </div>
+            <div class="coach-mode-seg">
+              <button class="coach-mode-btn ${!isV2 ? "active" : ""}" onclick="setCoachEngineMode('v1')">V1 Causal</button>
+              <button class="coach-mode-btn ${isV2 ? "active" : ""}" onclick="setCoachEngineMode('v2')">V2 IA Local</button>
+            </div>
+          </div>
+
+          <div style="font-size:14.5px;font-weight:800;color:var(--text);line-height:1.28;">
+            ${diag.title}
+          </div>
+
+          <div class="coach-chain">
+            <div class="coach-step">
+              <span class="coach-step-tag cause">Cause</span>
+              <span>${diag.cause}</span>
+            </div>
+            <div class="coach-step">
+              <span class="coach-step-tag effect">Effet</span>
+              <span>${diag.effect}</span>
+            </div>
+            <div class="coach-step">
+              <span class="coach-step-tag drill">Drill</span>
+              <span><strong>${diag.drill}</strong></span>
+            </div>
+          </div>
+
+          ${isV2 ? `
+            <div class="coach-v2-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:800;color:var(--accent);">
+                <span>✦ Synthèse Coach V2 (LLM local 1.5B · Sur JSON V1)</span>
+                <span>Hors-ligne</span>
+              </div>
+              <div class="coach-v2-text">${diag.v2Summary}</div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                ${diag.v2Questions.map((qa, idx) => `
+                  <button class="coach-qa-btn ${state.activeShotQaIdx === idx ? "active" : ""}" onclick="toggleShotCoachQa(${idx})">
+                    💬 ${qa.q}
+                  </button>
+                  ${state.activeShotQaIdx === idx ? `<div class="coach-qa-answer">${qa.a}</div>` : ""}
+                `).join("")}
+              </div>
+            </div>` : ""}
+
+          <button class="soft-btn selected" style="width:100%;min-height:40px;font-size:12.5px;" onclick="openCoachMarkInVideo(${diag.videoPhase}, '${diag.videoTileId}')">
+            ${diag.videoBtnLabel}
+          </button>
+        </div>
+      `;
+    }
+
+    function analyzeSessionCoach(shots) {
+      const list = shots || [];
+      const count = list.length;
+      if (!count) return null;
+
+      const avg = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
+      const meanTempo = avg(list.map((s) => s.tempoRatio));
+      const tempoStd = Math.sqrt(avg(list.map((s) => Math.pow(s.tempoRatio - meanTempo, 2))));
+      const meanCarry = avg(list.map((s) => (state.ballType === "range_ball" ? s.carryM : s.rangeCarryM)));
+      const centerPct = Math.round((list.filter((s) => s.strikeLocation === "center").length / count) * 100);
+      const meanAbsLat = avg(list.map((s) => Math.abs(s.lateralM)));
+
+      // Aggregate per-shot V1 diagnoses to find top 1..2 session priorities (REQ-COACH-002)
+      const faultCounts = {};
+      list.forEach((s) => {
+        const d = analyzeShotCoach(s);
+        if (d.code === "SHOT_SOLID_REFERENCE") return;
+        if (!faultCounts[d.code]) faultCounts[d.code] = { diag: d, count: 0, sampleShot: s };
+        faultCounts[d.code].count += 1;
+      });
+      const rankedFaults = Object.values(faultCounts).sort((a, b) => b.count - a.count).slice(0, 2);
+
+      // Per-club breakdown
+      const clubMap = new Map();
+      list.forEach((s) => {
+        if (!clubMap.has(s.clubSlotId)) clubMap.set(s.clubSlotId, []);
+        clubMap.get(s.clubSlotId).push(s);
+      });
+      const clubsSummary = [...clubMap.entries()].map(([slotId, cShots]) => {
+        const c = getClub(slotId) || { name: "Fer 7" };
+        const cCarry = Math.round(avg(cShots.map((x) => (state.ballType === "range_ball" ? x.carryM : x.rangeCarryM))));
+        const cTempo = avg(cShots.map((x) => x.tempoRatio)).toFixed(1);
+        const cCenter = Math.round((cShots.filter((x) => x.strikeLocation === "center").length / cShots.length) * 100);
+        const dtlCnt = cShots.filter((x) => x.cameraAngle !== "face_on").length;
+        const foCnt = cShots.length - dtlCnt;
+        return { slotId, name: c.name, count: cShots.length, carry: cCarry, tempo: cTempo, centerPct: cCenter, dtlCnt, foCnt };
+      });
+
+      // Fatigue drift: chronological first half vs second half (state.shots is newest-first)
+      const chrono = [...list].reverse();
+      const mid = Math.max(1, Math.floor(chrono.length / 2));
+      const firstHalf = chrono.slice(0, mid);
+      const secondHalf = chrono.slice(mid);
+      const eeStart = avg(firstHalf.map((s) => s.earlyExtensionCm));
+      const eeEnd = secondHalf.length ? avg(secondHalf.map((s) => s.earlyExtensionCm)) : eeStart;
+      const tempoStart = avg(firstHalf.map((s) => s.tempoRatio));
+      const tempoEnd = secondHalf.length ? avg(secondHalf.map((s) => s.tempoRatio)) : tempoStart;
+      const driftStatus = Math.abs(eeEnd - eeStart) > 0.8 || Math.abs(tempoEnd - tempoStart) > 0.25
+        ? "Légère dérive en fin de séance"
+        : "Régularité stable sur tout le seau";
+
+      const topFault = rankedFaults[0] ? rankedFaults[0].diag : null;
+      const v2SessionNarrative = topFault
+        ? `Sur tes ${count} coups réels (${state.drySwings.length} essais exclus), ton tempo reste régulier (${meanTempo.toFixed(1)}:1 ± ${tempoStd.toFixed(2)}), avec ${centerPct}% de frappes centrées. Le plus gros gain immédiat est sur « ${topFault.title} » (observé sur ${rankedFaults[0].count}/${count} coups). Concentre tes 15 prochaines balles uniquement sur ce point.`
+        : `Très belle séance sur ${count} coups réels : ${centerPct}% de contacts centrés, tempo stable à ${meanTempo.toFixed(1)}:1 et dispersion moyenne de ±${meanAbsLat.toFixed(1)} m. Tu peux augmenter légèrement l'exigence de cible.`;
+
+      return {
+        count,
+        isShortSession: count < 5,
+        meanTempo,
+        tempoStd,
+        meanCarry: Math.round(meanCarry),
+        centerPct,
+        meanAbsLat,
+        rankedFaults,
+        clubsSummary,
+        eeStart,
+        eeEnd,
+        tempoStart,
+        tempoEnd,
+        driftStatus,
+        v2SessionNarrative,
+        v2Questions: [
+          {
+            q: "Quel exercice faire sur les 15 prochaines balles ?",
+            a: topFault
+              ? `Priorité unique : ${topFault.drill}`
+              : "Fais un jeu de cible alterné (changement de club tous les 3 coups) pour transférer ta régularité sur le parcours.",
+          },
+          {
+            q: "Est-ce que la fatigue impacte ma fin de séance ?",
+            a: `Début de séance : Tempo ${tempoStart.toFixed(1)}:1 · Bassin +${eeStart.toFixed(1)} cm. Fin de séance : Tempo ${tempoEnd.toFixed(1)}:1 · Bassin +${eeEnd.toFixed(1)} cm (${driftStatus.toLowerCase()}).`,
+          },
+        ],
+      };
+    }
+
+    function archiveSessionFromAnalysis() {
+      const report = analyzeSessionCoach(state.shots);
+      if (!report) return;
+      const clubsStr = report.clubsSummary.map((c) => c.name).join(", ");
+      const focusNote = report.rankedFaults[0]
+        ? `Focus #1 : ${report.rankedFaults[0].diag.title} (${report.centerPct}% centré, tempo ${report.meanTempo.toFixed(1)}:1).`
+        : `Séance solide (${report.centerPct}% centré, tempo ${report.meanTempo.toFixed(1)}:1).`;
+      state.history.unshift({
+        id: `h-${Date.now()}`,
+        date: "Aujourd'hui",
+        title: `Bilan Practice — ${clubsStr}`,
+        clubs: clubsStr,
+        shots: report.count,
+        tempo: `${report.meanTempo.toFixed(1)}:1`,
+        note: focusNote,
+      });
+      saveStorage(KEY_HISTORY, state.history);
+      renderJournal();
+      renderHome();
+      showToast("Bilan archivé dans ton Carnet ✓");
+      goScreen("journal", "home");
+    }
+
+    function renderAnalysis() {
+      const el = document.getElementById("analysis-content");
+      if (!el) return;
+      const report = analyzeSessionCoach(state.shots);
+      if (!report) {
+        el.innerHTML = `<div class="card" style="text-align:center;color:var(--text-2);padding:26px;">Enregistrez des coups pour afficher l'analyse de la séance.</div>`;
+        return;
+      }
+
+      const isV2 = state.coachEngineMode === "v2";
+      const prioritiesHtml = report.rankedFaults.length
+        ? report.rankedFaults.map((entry, idx) => {
+            const d = entry.diag;
+            const sNum = state.shots.length - state.shots.findIndex((x) => x.id === entry.sampleShot.id);
+            return `
+              <div class="coach-card ${idx === 0 ? "focus" : ""}">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;color:${idx === 0 ? "var(--signal-text)" : "var(--accent)"};">
+                    ${idx === 0 ? "Priorité #1 de la séance" : "Priorité #2 (secondaire)"} · ${entry.count}/${report.count} coups
+                  </span>
+                  <span class="trust-pill ${d.provenance === "Précis" ? "trust-precise" : "trust-estimated"}">${d.provenance}</span>
+                </div>
+                <div style="font-size:15px;font-weight:800;color:var(--text);">${d.title}</div>
+                <div class="coach-chain">
+                  <div class="coach-step"><span class="coach-step-tag cause">Cause</span><span>${d.cause}</span></div>
+                  <div class="coach-step"><span class="coach-step-tag effect">Effet</span><span>${d.effect}</span></div>
+                  <div class="coach-step"><span class="coach-step-tag drill">Drill</span><span><strong>${d.drill}</strong></span></div>
+                </div>
+                <button class="soft-btn selected" style="width:100%;min-height:40px;font-size:12.5px;" onclick="openShotDetail('${entry.sampleShot.id}', 'analysis')">
+                  Voir le coup illustratif #${sNum} ›
+                </button>
+              </div>`;
+          }).join("")
+        : `
+          <div class="coach-card">
+            <div style="font-size:14.5px;font-weight:800;color:var(--text);">✓ Aucun défaut majeur détecté sur cette séance</div>
+            <div style="font-size:12.5px;color:var(--text-2);line-height:1.45;">
+              Régularité de contact (${report.centerPct}%) et tempo (${report.meanTempo.toFixed(1)}:1) dans la zone cible.
+            </div>
+          </div>`;
+
+      el.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div>
+            <div style="font-size:15px;font-weight:800;color:var(--text);">Analyse de la séance</div>
+            <div style="font-size:11.5px;color:var(--text-2);">${report.count} coups réels analysés · ${state.drySwings.length} essais exclus</div>
+          </div>
+          <div class="coach-mode-seg">
+            <button class="coach-mode-btn ${!isV2 ? "active" : ""}" onclick="setCoachEngineMode('v1')">V1 Causal</button>
+            <button class="coach-mode-btn ${isV2 ? "active" : ""}" onclick="setCoachEngineMode('v2')">V2 IA Local</button>
+          </div>
+        </div>
+
+        ${report.isShortSession ? `
+          <div class="live-status-pill warn" style="font-size:11.5px;padding:9px 12px;">
+            <span>⚠ Séance courte (${report.count} coups) · Tendances « Estimé » fiables dès 5 coups.</span>
+          </div>` : ""}
+
+        <div class="cross-grid">
+          <div class="cross-cell">
+            <div class="cross-head"><span class="cross-label">Frappes centrées</span><span class="trust-pill trust-estimated">Estimé</span></div>
+            <div class="cross-val">${report.centerPct}<span class="cross-unit"> %</span></div>
+            <div class="cross-sub">Cible : &gt; 65 %</div>
+          </div>
+          <div class="cross-cell">
+            <div class="cross-head"><span class="cross-label">Tempo moyen</span><span class="trust-pill trust-precise">Précis</span></div>
+            <div class="cross-val">${report.meanTempo.toFixed(1)}:1</div>
+            <div class="cross-sub accent">Écart-type ±${report.tempoStd.toFixed(2)}</div>
+          </div>
+          <div class="cross-cell">
+            <div class="cross-head"><span class="cross-label">Portée moy.</span><span class="trust-pill ${state.devices.radar ? "trust-precise" : "trust-estimated"}">${state.devices.radar ? "Précis" : "Estimé"}</span></div>
+            <div class="cross-val">${report.meanCarry}<span class="cross-unit"> m</span></div>
+            <div class="cross-sub">Tous clubs confondus</div>
+          </div>
+          <div class="cross-cell">
+            <div class="cross-head"><span class="cross-label">Dispersion moy.</span><span class="trust-pill ${state.devices.radar ? "trust-precise" : "trust-estimated"}">${state.devices.radar ? "Précis" : "Estimé"}</span></div>
+            <div class="cross-val">±${report.meanAbsLat.toFixed(1)}<span class="cross-unit"> m</span></div>
+            <div class="cross-sub">Écart latéral moyen</div>
+          </div>
+        </div>
+
+        ${isV2 ? `
+          <div class="coach-v2-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:800;color:var(--accent);">
+              <span>✦ Débrief Coach V2 (LLM local 1.5B · Sur bilan V1)</span>
+              <span>100 % Hors-ligne</span>
+            </div>
+            <div class="coach-v2-text">${report.v2SessionNarrative}</div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              ${report.v2Questions.map((qa, idx) => `
+                <button class="coach-qa-btn ${state.activeSessionQaIdx === idx ? "active" : ""}" onclick="toggleSessionCoachQa(${idx})">
+                  💬 ${qa.q}
+                </button>
+                ${state.activeSessionQaIdx === idx ? `<div class="coach-qa-answer">${qa.a}</div>` : ""}
+              `).join("")}
+            </div>
+          </div>` : ""}
+
+        <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-2);padding:2px 2px 0;">
+          Priorités Coach (Max 2 chantiers)
+        </div>
+        ${prioritiesHtml}
+
+        <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-2);padding:2px 2px 0;">
+          Synthèse par club joué (${report.clubsSummary.length})
+        </div>
+        ${report.clubsSummary.map((c) => `
+          <div class="club-summary-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <strong style="font-size:14.5px;color:var(--text);">${c.name}</strong>
+              <span style="font-size:11.5px;color:var(--text-2);font-weight:700;">${c.count} coup${c.count > 1 ? "s" : ""} · ${c.dtlCnt ? `${c.dtlCnt} DTL` : ""}${c.dtlCnt && c.foCnt ? " / " : ""}${c.foCnt ? `${c.foCnt} FO` : ""}</span>
+            </div>
+            <div class="club-kpi-row">
+              <div class="club-kpi"><div class="club-kpi-val">${c.carry} m</div><div class="club-kpi-lbl">Portée moy.</div></div>
+              <div class="club-kpi"><div class="club-kpi-val">${c.tempo}:1</div><div class="club-kpi-lbl">Tempo</div></div>
+              <div class="club-kpi"><div class="club-kpi-val">${c.centerPct}%</div><div class="club-kpi-lbl">Centré</div></div>
+            </div>
+          </div>`).join("")}
+
+        <div class="card">
+          <div class="section-label" style="margin-bottom:6px;">
+            <span>Analyse fatigue (Début vs Fin de seau)</span>
+            <span class="trust-pill trust-precise">Précis</span>
+          </div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;">${report.driftStatus}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="club-kpi" style="text-align:left;padding:9px 11px;">
+              <div class="club-kpi-lbl" style="margin-top:0;margin-bottom:3px;">1re moitié</div>
+              <div style="font-family:var(--mono);font-size:12.5px;font-weight:700;">Tempo ${report.tempoStart.toFixed(1)}:1</div>
+              <div style="font-size:11px;color:var(--text-2);">Bassin +${report.eeStart.toFixed(1)} cm</div>
+            </div>
+            <div class="club-kpi" style="text-align:left;padding:9px 11px;">
+              <div class="club-kpi-lbl" style="margin-top:0;margin-bottom:3px;">2e moitié</div>
+              <div style="font-family:var(--mono);font-size:12.5px;font-weight:700;">Tempo ${report.tempoEnd.toFixed(1)}:1</div>
+              <div style="font-size:11px;color:var(--text-2);">Bassin +${report.eeEnd.toFixed(1)} cm</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="cta-btn" style="min-height:48px;font-size:14px;" onclick="archiveSessionFromAnalysis()">
+          Enregistrer ce bilan dans mon Carnet
+        </button>
+      `;
+    }
+
     function renderJournal() {
       document.getElementById("journal-today-count").textContent = `${state.shots.length} balles`;
       document.getElementById("history-total").textContent = `${state.history.length} séances`;
@@ -5959,6 +6598,7 @@
       renderLive();
       renderBlackout();
       renderHistory();
+      renderAnalysis();
       renderStudio();
       renderFullscreenVideo();
       renderJournal();
