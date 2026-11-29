@@ -2525,6 +2525,7 @@
       coachEngineMode: "v1", // v1 | v2
       activeShotQaIdx: null,
       activeSessionQaIdx: null,
+      realAi: { mediapipe: null, coachV1: null, coachV2: null },
 
       // Fullscreen OnForm Video Analyzer
       fullscreenVideoOpen: false,
@@ -2746,6 +2747,14 @@
       ];
       state.selectedShotId = state.shots[0].id;
       state.lastHudEvent = { type: "ball_strike", shotId: state.shots[0].id };
+
+      // Load real on-device MediaPipe Pose Full + Coach V1/V2 benchmark output if served locally
+      try {
+        const aiRes = await fetch("/api/real-ai-analysis");
+        if (aiRes.ok) {
+          state.realAi = await aiRes.json();
+        }
+      } catch { /* fallback to built-in calibration when opened via file:// */ }
 
       const params = new URLSearchParams(window.location.search);
       if (params.get("emptyClub") === "1") state.activeClubSlot = null;
@@ -5496,9 +5505,34 @@
       return Boolean(state.marks[key]);
     }
 
+    function getRealMpVideo(angle) {
+      if (!state.realAi || !state.realAi.mediapipe || !state.realAi.mediapipe.videos) return null;
+      return state.realAi.mediapipe.videos[angle === "face_on" ? "face_on" : "dtl"] || null;
+    }
+
+    function getNearestRealFrame(mpVid, t) {
+      if (!mpVid || !mpVid.frames || !mpVid.frames.length) return null;
+      let best = mpVid.frames[0];
+      let minD = Math.abs(best.t - t);
+      for (let i = 1; i < mpVid.frames.length; i++) {
+        const d = Math.abs(mpVid.frames[i].t - t);
+        if (d < minD) { minD = d; best = mpVid.frames[i]; }
+      }
+      return best;
+    }
+
+    function polylinePath(pts) {
+      if (!pts || pts.length < 2) return "";
+      return pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0]} ${p[1]}`).join(" ");
+    }
+
     function buildOnFormMarksSvg(angle, t) {
       if (!state.marksVisible) return "";
       const isFace = angle === "face_on";
+      const mpVid = getRealMpVideo(angle);
+      const rf = getNearestRealFrame(mpVid, t);
+      const anc = mpVid ? mpVid.anchors : null;
+
       // Normalized progress through backswing (0..1) and downswing (0..1)
       const backProg = Math.max(0, Math.min(1, (t - 2.20) / (3.60 - 2.20)));
       const downProg = Math.max(0, Math.min(1, (t - 3.65) / (4.45 - 3.65)));
@@ -5517,21 +5551,23 @@
         </defs>`;
 
       if (!isFace) {
-        // Real coordinates calibrated to i7 back view.mov (720x720 DTL)
+        // Real coordinates driven frame-by-frame by MediaPipe Pose Full (with static fallback)
         const parts = [defs];
 
-        // 1. Tush Line (Ligne fessière à P1 x=22%, shift ~+1.5% at P7)
+        // 1. Tush Line (real MediaPipe anchor + live hip_mid dot)
         if (isMarkEnabled("tushLine")) {
-          const hipNowX = t >= 3.85 ? 23.6 : 22.0;
+          const tx = anc ? anc.tush_line_x : 22;
+          const hipNowX = rf ? Math.min(rf.l_hip[0], rf.r_hip[0]) - 4.5 : (t >= 3.85 ? 23.6 : 22.0);
+          const hipNowY = rf ? rf.hip_mid[1] : 44;
           parts.push(`
-            <line x1="22" y1="27" x2="22" y2="87" stroke="#38BDF8" stroke-width="0.9" stroke-dasharray="2.4 2" opacity="0.92" filter="url(#of-glow-ice)"/>
-            <circle cx="${hipNowX}" cy="44" r="1.4" fill="${t >= 3.85 ? "#FF5A1F" : "#38BDF8"}" stroke="#FFFFFF" stroke-width="0.45"/>
-            <rect x="6" y="25" width="14.5" height="5.2" rx="1.6" fill="rgba(7,10,16,0.78)" stroke="rgba(56,189,248,0.55)" stroke-width="0.35"/>
-            <text x="13.2" y="28.6" text-anchor="middle" fill="#E0F2FE" font-size="2.6" font-weight="700" font-family="Plus Jakarta Sans">Bassin</text>
+            <line x1="${tx}" y1="27" x2="${tx}" y2="87" stroke="#38BDF8" stroke-width="0.9" stroke-dasharray="2.4 2" opacity="0.92" filter="url(#of-glow-ice)"/>
+            <circle cx="${hipNowX.toFixed(1)}" cy="${hipNowY.toFixed(1)}" r="1.45" fill="${t >= 3.85 ? "#FF5A1F" : "#38BDF8"}" stroke="#FFFFFF" stroke-width="0.45"/>
+            <rect x="4" y="25" width="16.5" height="5.2" rx="1.6" fill="rgba(7,10,16,0.78)" stroke="rgba(56,189,248,0.55)" stroke-width="0.35"/>
+            <text x="12.2" y="28.6" text-anchor="middle" fill="#E0F2FE" font-size="2.55" font-weight="700" font-family="Plus Jakarta Sans">Bassin</text>
           `);
         }
 
-        // 2. Shaft Plane & Shoulder Corridor (from ball (64.5, 88.5) through grip (46, 54))
+        // 2. Shaft Plane & Shoulder Corridor
         if (isMarkEnabled("shaftPlane")) {
           parts.push(`
             <polygon points="64.5,88.5 25,14.5 39,14.5" fill="rgba(56,189,248,0.09)"/>
@@ -5540,7 +5576,7 @@
           `);
         }
 
-        // 3. Bicolor Clubhead Arc (OnForm-style luminous backswing Ice Blue -> downswing Signal Orange)
+        // 3. Bicolor Clubhead Arc
         if (isMarkEnabled("clubArc")) {
           parts.push(`
             <path d="M 64.5 88.5 Q 46 60 35 35 Q 29 18 26 5"
@@ -5557,54 +5593,64 @@
           `);
         }
 
-        // 4. Head Circle (cx=52.5, cy=11, r=8.2)
+        // 4. Head Circle (real P1 reference + live MediaPipe head center!)
         if (isMarkEnabled("headCircle")) {
+          const hx0 = anc ? anc.head_p1[0] : 52.5;
+          const hy0 = anc ? anc.head_p1[1] : 11.2;
+          const hxNow = rf ? rf.head[0] : hx0;
+          const hyNow = rf ? rf.head[1] : hy0;
           parts.push(`
-            <circle cx="52.5" cy="11.2" r="8.0" fill="none" stroke="#38BDF8" stroke-width="0.95" opacity="0.92" filter="url(#of-glow-ice)"/>
-            <circle cx="52.5" cy="11.2" r="0.9" fill="#38BDF8"/>
+            <circle cx="${hx0}" cy="${hy0}" r="8.0" fill="none" stroke="#38BDF8" stroke-width="0.95" opacity="0.92" filter="url(#of-glow-ice)"/>
+            <circle cx="${hxNow}" cy="${hyNow}" r="1.25" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="0.35"/>
           `);
         }
 
-        // 5. Spine Tilt Line with live angle readout (P1 38° -> P7 34°)
+        // 5. Spine Tilt Line with LIVE MediaPipe angle readout!
         if (isMarkEnabled("spineLine")) {
-          const sx = t >= 3.85 ? 30.5 : 29.0;
-          const degVal = t >= 3.85 ? "34°" : "38°";
+          const hx = rf ? rf.hip_mid[0] : (t >= 3.85 ? 30.5 : 29.0);
+          const hy = rf ? rf.hip_mid[1] : 38.5;
+          const sx = rf ? rf.sh_mid[0] : 45;
+          const sy = rf ? rf.sh_mid[1] : 14;
+          const liveDeg = Math.round(Math.abs((Math.atan2(sx - hx, Math.max(1, hy - sy)) * 180) / Math.PI));
           parts.push(`
-            <line x1="${sx}" y1="38.5" x2="45" y2="14" stroke="#F8FAFC" stroke-width="1.05" stroke-linecap="round" opacity="0.94"/>
-            <circle cx="${sx}" cy="38.5" r="1.2" fill="#38BDF8"/>
-            <circle cx="45" cy="14" r="1.2" fill="#38BDF8"/>
-            <rect x="33" y="21.5" width="9.5" height="4.8" rx="1.4" fill="rgba(7,10,16,0.82)" stroke="rgba(248,250,252,0.5)" stroke-width="0.35"/>
-            <text x="37.7" y="24.9" text-anchor="middle" fill="#F8FAFC" font-size="2.6" font-weight="700" font-family="JetBrains Mono">${degVal}</text>
+            <line x1="${hx}" y1="${hy}" x2="${sx}" y2="${sy}" stroke="#F8FAFC" stroke-width="1.1" stroke-linecap="round" opacity="0.95"/>
+            <circle cx="${hx}" cy="${hy}" r="1.25" fill="#38BDF8"/>
+            <circle cx="${sx}" cy="${sy}" r="1.25" fill="#38BDF8"/>
+            <rect x="${((hx + sx) / 2 - 5).toFixed(1)}" y="${((hy + sy) / 2 - 4).toFixed(1)}" width="10" height="4.8" rx="1.4" fill="rgba(7,10,16,0.84)" stroke="rgba(248,250,252,0.5)" stroke-width="0.35"/>
+            <text x="${((hx + sx) / 2).toFixed(1)}" y="${((hy + sy) / 2 - 0.6).toFixed(1)}" text-anchor="middle" fill="#F8FAFC" font-size="2.6" font-weight="700" font-family="JetBrains Mono">${liveDeg}°</text>
           `);
         }
 
-        // 6. Hand Path (Chemin des mains — distinct du club!)
+        // 6. Real MediaPipe Hand Path (Backswing + Downswing polylines + live hands dot!)
         if (isMarkEnabled("handPath")) {
+          const backD = mpVid ? polylinePath(mpVid.hand_path_back) : "M 46 54 Q 36 45 31 28 Q 29 18 32 10";
+          const downD = mpVid ? polylinePath(mpVid.hand_path_down) : "M 32 10 Q 37 28 45 48 Q 49 54 53 47";
           parts.push(`
-            <path d="M 46 54 Q 36 45 31 28 Q 29 18 32 10"
-              fill="none" stroke="#93C5FD" stroke-width="0.95" stroke-dasharray="2.4 1.6" stroke-linecap="round" opacity="0.9"/>
-            ${downProg > 0.02 ? `
-              <path d="M 32 10 Q 37 28 45 48 Q 49 54 53 47"
-                fill="none" stroke="#FDBA74" stroke-width="1.05" stroke-dasharray="2.4 1.4" stroke-linecap="round" opacity="0.92"/>
-            ` : ""}
-            <rect x="49" y="45" width="17.5" height="4.8" rx="1.4" fill="rgba(7,10,16,0.78)" stroke="#FDBA74" stroke-width="0.35"/>
-            <text x="57.7" y="48.3" text-anchor="middle" fill="#FFEDD5" font-size="2.4" font-weight="700" font-family="Plus Jakarta Sans">Mains</text>
+            <path d="${backD}" fill="none" stroke="#93C5FD" stroke-width="1.0" stroke-dasharray="2.4 1.5" stroke-linecap="round" opacity="0.92"/>
+            ${downProg > 0.02 || mpVid ? `<path d="${downD}" fill="none" stroke="#FDBA74" stroke-width="1.15" stroke-linecap="round" opacity="0.94"/>` : ""}
+            ${rf ? `<circle cx="${rf.hands[0]}" cy="${rf.hands[1]}" r="1.5" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="0.45"/>` : ""}
           `);
         }
 
-        // 7. Vertical Hand Line at Address (P1 x=46%)
+        // 7. Vertical Hand Line at Address (real MediaPipe P1 hands X)
         if (isMarkEnabled("handLineP1")) {
+          const h1x = anc ? anc.hands_p1[0] : 46;
+          const h1y = anc ? anc.hands_p1[1] : 54;
           parts.push(`
-            <line x1="46" y1="22" x2="46" y2="85" stroke="#CBD5E1" stroke-width="0.7" stroke-dasharray="1.8 2" opacity="0.82"/>
-            <circle cx="46" cy="54" r="1.3" fill="none" stroke="#CBD5E1" stroke-width="0.6"/>
+            <line x1="${h1x}" y1="20" x2="${h1x}" y2="85" stroke="#CBD5E1" stroke-width="0.75" stroke-dasharray="1.8 2" opacity="0.85"/>
+            <circle cx="${h1x}" cy="${h1y}" r="1.4" fill="none" stroke="#CBD5E1" stroke-width="0.65"/>
           `);
         }
 
-        // 8. Feet & Shoulders Alignment at Address (P1)
+        // 8. Feet & Shoulders Alignment at Address (real MediaPipe P1 anchors)
         if (isMarkEnabled("alignmentP1")) {
+          const f0 = anc ? anc.feet_p1[0] : [25, 86];
+          const f1 = anc ? anc.feet_p1[1] : [46, 77];
+          const s0 = anc ? anc.shoulders_p1[0] : [36, 21];
+          const s1 = anc ? anc.shoulders_p1[1] : [50, 17];
           parts.push(`
-            <line x1="25" y1="86" x2="46" y2="77" stroke="#38BDF8" stroke-width="1.05" stroke-linecap="round" opacity="0.9"/>
-            <line x1="36" y1="21" x2="50" y2="17" stroke="#38BDF8" stroke-width="0.95" stroke-dasharray="2 1.5" opacity="0.88"/>
+            <line x1="${f0[0]}" y1="${f0[1]}" x2="${f1[0]}" y2="${f1[1]}" stroke="#38BDF8" stroke-width="1.1" stroke-linecap="round" opacity="0.92"/>
+            <line x1="${s0[0]}" y1="${s0[1]}" x2="${s1[0]}" y2="${s1[1]}" stroke="#38BDF8" stroke-width="1.0" stroke-dasharray="2 1.5" opacity="0.9"/>
             <rect x="24" y="88" width="22" height="4.8" rx="1.4" fill="rgba(7,10,16,0.8)" stroke="rgba(56,189,248,0.55)" stroke-width="0.35"/>
             <text x="35" y="91.3" text-anchor="middle" fill="#E0F2FE" font-size="2.4" font-weight="700" font-family="Plus Jakarta Sans">Alignement P1</text>
           `);
@@ -5613,28 +5659,32 @@
         return parts.join("");
       }
 
-      // Real coordinates calibrated to i7 front view.mov (720x720 Face-On)
+      // Face-On: Real MediaPipe Pose Full frame-by-frame coordinates (with static fallback)
       const parts = [defs];
 
-      // 1. Lead Ankle Wall (x=63%) or Double Sway Box (Trail hip x=42% + Lead foot x=63%)
+      // 1. Lead Ankle Wall & Sway Box (real anchors + live MediaPipe lead hip dot!)
       if (isMarkEnabled("leadWall") || isMarkEnabled("swayBox")) {
-        const hipEdgeX = atImpact ? 60.2 : t >= 3.5 && t <= 3.9 ? 55.5 : 59.0;
+        const lwX = anc ? anc.lead_wall_x : 63;
+        const hipEdgeX = rf ? rf.l_hip[0] : (atImpact ? 60.2 : 59.0);
+        const hipEdgeY = rf ? rf.l_hip[1] : 49;
         parts.push(`
-          <line x1="63" y1="20" x2="63" y2="89" stroke="#38BDF8" stroke-width="0.95" stroke-dasharray="2.4 2" opacity="0.94" filter="url(#of-glow-ice)"/>
-          <line x1="${hipEdgeX}" y1="49" x2="63" y2="49" stroke="#FF5A1F" stroke-width="1.1"/>
-          <circle cx="${hipEdgeX}" cy="49" r="1.4" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="0.45"/>
-          <rect x="65" y="21" width="23" height="5.2" rx="1.6" fill="rgba(7,10,16,0.78)" stroke="rgba(56,189,248,0.55)" stroke-width="0.35"/>
-          <text x="76.5" y="24.6" text-anchor="middle" fill="#E0F2FE" font-size="2.5" font-weight="700" font-family="Plus Jakarta Sans">${isMarkEnabled("swayBox") ? "Sway Box" : "Mur pied avant"}</text>
+          <line x1="${lwX}" y1="20" x2="${lwX}" y2="89" stroke="#38BDF8" stroke-width="0.95" stroke-dasharray="2.4 2" opacity="0.94" filter="url(#of-glow-ice)"/>
+          <line x1="${hipEdgeX}" y1="${hipEdgeY}" x2="${lwX}" y2="${hipEdgeY}" stroke="#FF5A1F" stroke-width="1.15"/>
+          <circle cx="${hipEdgeX}" cy="${hipEdgeY}" r="1.45" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="0.45"/>
+          <rect x="${Math.min(75, lwX + 2).toFixed(1)}" y="21" width="23" height="5.2" rx="1.6" fill="rgba(7,10,16,0.78)" stroke="rgba(56,189,248,0.55)" stroke-width="0.35"/>
+          <text x="${(Math.min(75, lwX + 2) + 11.5).toFixed(1)}" y="24.6" text-anchor="middle" fill="#E0F2FE" font-size="2.5" font-weight="700" font-family="Plus Jakarta Sans">${isMarkEnabled("swayBox") ? "Sway Box" : "Mur pied avant"}</text>
         `);
       }
       if (isMarkEnabled("swayBox")) {
+        const thX = anc ? anc.trail_hip_x : 42;
+        const lwX = anc ? anc.lead_wall_x : 63;
         parts.push(`
-          <rect x="42" y="20" width="21" height="69" fill="rgba(56,189,248,0.06)"/>
-          <line x1="42" y1="20" x2="42" y2="89" stroke="#38BDF8" stroke-width="0.9" stroke-dasharray="2.4 2" opacity="0.9"/>
+          <rect x="${Math.min(thX, lwX)}" y="20" width="${Math.abs(lwX - thX).toFixed(1)}" height="69" fill="rgba(56,189,248,0.06)"/>
+          <line x1="${thX}" y1="20" x2="${thX}" y2="89" stroke="#38BDF8" stroke-width="0.9" stroke-dasharray="2.4 2" opacity="0.9"/>
         `);
       }
 
-      // 2. Bicolor Sweeping Club Arc (OnForm style!)
+      // 2. Bicolor Club / Hands Arc
       if (isMarkEnabled("clubArc")) {
         parts.push(`
           <path d="M 53 93 Q 18 80 15 44 Q 18 14 54 11 Q 72 10 83 12"
@@ -5650,50 +5700,58 @@
         `);
       }
 
-      // 3. Shaft Lean at Impact (P7) — real shaft vs ideal lean dashed reference
+      // 3. Shaft Lean at Impact (P7)
       if (isMarkEnabled("shaftLean")) {
+        const hx = rf ? rf.hands[0] : 58.5;
+        const hy = rf ? rf.hands[1] : 49;
         parts.push(`
-          <line x1="58.5" y1="49" x2="62.2" y2="86.5" stroke="#FF5A1F" stroke-width="1.25" stroke-linecap="round" opacity="${atImpact ? "0.98" : "0.45"}" filter="url(#of-glow-sig)"/>
-          <line x1="58.5" y1="49" x2="53.5" y2="86.5" stroke="#38BDF8" stroke-width="0.85" stroke-dasharray="2 2" opacity="${atImpact ? "0.9" : "0.35"}"/>
+          <line x1="${hx}" y1="${hy}" x2="${(hx + 3.7).toFixed(1)}" y2="86.5" stroke="#FF5A1F" stroke-width="1.25" stroke-linecap="round" opacity="${atImpact ? "0.98" : "0.45"}" filter="url(#of-glow-sig)"/>
+          <line x1="${hx}" y1="${hy}" x2="${(hx - 4.8).toFixed(1)}" y2="86.5" stroke="#38BDF8" stroke-width="0.85" stroke-dasharray="2 2" opacity="${atImpact ? "0.9" : "0.35"}"/>
           ${atImpact ? `
-            <rect x="64" y="65" width="22" height="5.2" rx="1.6" fill="rgba(7,10,16,0.82)" stroke="#FF5A1F" stroke-width="0.4"/>
-            <text x="75" y="68.5" text-anchor="middle" fill="#FFEDD5" font-size="2.5" font-weight="700" font-family="Plus Jakarta Sans">Shaft Lean +2°</text>
+            <rect x="${Math.min(76, hx + 5.5).toFixed(1)}" y="65" width="22" height="5.2" rx="1.6" fill="rgba(7,10,16,0.82)" stroke="#FF5A1F" stroke-width="0.4"/>
+            <text x="${(Math.min(76, hx + 5.5) + 11).toFixed(1)}" y="68.5" text-anchor="middle" fill="#FFEDD5" font-size="2.5" font-weight="700" font-family="Plus Jakarta Sans">Shaft Lean +2°</text>
           ` : ""}
         `);
       }
 
-      // 4. Head Circle
+      // 4. Head Circle (real P1 reference + live MediaPipe head center!)
       if (isMarkEnabled("headCircle")) {
+        const hx0 = anc ? anc.head_p1[0] : 51;
+        const hy0 = anc ? anc.head_p1[1] : 13;
+        const hxNow = rf ? rf.head[0] : hx0;
+        const hyNow = rf ? rf.head[1] : hy0;
         parts.push(`
-          <circle cx="51" cy="13" r="8.0" fill="none" stroke="#38BDF8" stroke-width="0.95" opacity="0.92" filter="url(#of-glow-ice)"/>
-          <circle cx="51" cy="13" r="0.9" fill="#38BDF8"/>
+          <circle cx="${hx0}" cy="${hy0}" r="8.0" fill="none" stroke="#38BDF8" stroke-width="0.95" opacity="0.92" filter="url(#of-glow-ice)"/>
+          <circle cx="${hxNow}" cy="${hyNow}" r="1.25" fill="#FF5A1F" stroke="#FFFFFF" stroke-width="0.35"/>
         `);
       }
 
-      // 5. Sternum / Spine Axis
+      // 5. Sternum / Spine Axis (real MediaPipe hip_mid -> sh_mid)
       if (isMarkEnabled("spineLine")) {
-        parts.push(`
-          <line x1="50.5" y1="43" x2="51.5" y2="20" stroke="#F8FAFC" stroke-width="1.0" stroke-linecap="round" opacity="0.9"/>
-        `);
+        const p1 = rf ? rf.hip_mid : [50.5, 43];
+        const p2 = rf ? rf.sh_mid : [51.5, 20];
+        parts.push(`<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#F8FAFC" stroke-width="1.05" stroke-linecap="round" opacity="0.92"/>`);
       }
 
-      // 6. Shoulder & Hip Tilt (Inclinaison épaules & hanches chiffrée °)
+      // 6. Shoulder & Hip Tilt (LIVE MediaPipe angles on every frame!)
       if (isMarkEnabled("shoulderHipTilt")) {
-        const shY1 = atImpact ? 25 : 22;
-        const shY2 = atImpact ? 19 : 22;
-        const hpY1 = atImpact ? 47 : 45;
-        const hpY2 = atImpact ? 42 : 45;
+        const rs = rf ? rf.r_sh : [41, 25];
+        const ls = rf ? rf.l_sh : [62, 19];
+        const rh = rf ? rf.r_hip : [44, 47];
+        const lh = rf ? rf.l_hip : [63, 42];
+        const shDeg = Math.round(Math.abs((Math.atan2(ls[1] - rs[1], Math.abs(ls[0] - rs[0]) + 1e-4) * 180) / Math.PI));
+        const hpDeg = Math.round(Math.abs((Math.atan2(lh[1] - rh[1], Math.abs(lh[0] - rh[0]) + 1e-4) * 180) / Math.PI));
         parts.push(`
-          <line x1="41" y1="${shY1}" x2="62" y2="${shY2}" stroke="#38BDF8" stroke-width="1.05" stroke-linecap="round" opacity="0.95"/>
-          <line x1="44" y1="${hpY1}" x2="63" y2="${hpY2}" stroke="#FDBA74" stroke-width="1.05" stroke-linecap="round" opacity="0.95"/>
-          <rect x="27" y="21" width="12" height="4.8" rx="1.4" fill="rgba(7,10,16,0.82)" stroke="#38BDF8" stroke-width="0.35"/>
-          <text x="33" y="24.3" text-anchor="middle" fill="#E0F2FE" font-size="2.5" font-weight="700" font-family="JetBrains Mono">${atImpact ? "Ép 16°" : "Ép 2°"}</text>
-          <rect x="27" y="43" width="12" height="4.8" rx="1.4" fill="rgba(7,10,16,0.82)" stroke="#FDBA74" stroke-width="0.35"/>
-          <text x="33" y="46.3" text-anchor="middle" fill="#FFEDD5" font-size="2.5" font-weight="700" font-family="JetBrains Mono">${atImpact ? "Ha 11°" : "Ha 1°"}</text>
+          <line x1="${rs[0]}" y1="${rs[1]}" x2="${ls[0]}" y2="${ls[1]}" stroke="#38BDF8" stroke-width="1.1" stroke-linecap="round" opacity="0.95"/>
+          <line x1="${rh[0]}" y1="${rh[1]}" x2="${lh[0]}" y2="${lh[1]}" stroke="#FDBA74" stroke-width="1.1" stroke-linecap="round" opacity="0.95"/>
+          <rect x="${Math.max(2, rs[0] - 14).toFixed(1)}" y="${(rs[1] - 2.5).toFixed(1)}" width="12.5" height="4.8" rx="1.4" fill="rgba(7,10,16,0.84)" stroke="#38BDF8" stroke-width="0.35"/>
+          <text x="${(Math.max(2, rs[0] - 14) + 6.2).toFixed(1)}" y="${(rs[1] + 0.8).toFixed(1)}" text-anchor="middle" fill="#E0F2FE" font-size="2.5" font-weight="700" font-family="JetBrains Mono">Ép ${shDeg}°</text>
+          <rect x="${Math.max(2, rh[0] - 14).toFixed(1)}" y="${(rh[1] - 2.5).toFixed(1)}" width="12.5" height="4.8" rx="1.4" fill="rgba(7,10,16,0.84)" stroke="#FDBA74" stroke-width="0.35"/>
+          <text x="${(Math.max(2, rh[0] - 14) + 6.2).toFixed(1)}" y="${(rh[1] + 0.8).toFixed(1)}" text-anchor="middle" fill="#FFEDD5" font-size="2.5" font-weight="700" font-family="JetBrains Mono">Ha ${hpDeg}°</text>
         `);
       }
 
-      // 7. Ball Vertical Line (Position balle à P1 x=53%)
+      // 7. Ball Vertical Line (P1)
       if (isMarkEnabled("ballLineP1")) {
         parts.push(`
           <line x1="53" y1="22" x2="53" y2="94" stroke="#F8FAFC" stroke-width="0.7" stroke-dasharray="1.8 2" opacity="0.82"/>
@@ -5701,25 +5759,30 @@
         `);
       }
 
-      // 8. Lag Angle (Bras avant / shaft P5-P7)
+      // 8. Lag Angle (Bras avant / shaft)
       if (isMarkEnabled("lagAngle")) {
+        const elb = rf ? rf.l_elb : [60, 36];
+        const wri = rf ? rf.l_wri : [58.5, 49];
         const lagText = t < 4.16 ? "Lag 94°" : "Lag 164°";
         parts.push(`
-          <path d="M 60 36 L 58.5 49 L 62.2 76" fill="none" stroke="#FDBA74" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" opacity="0.94"/>
-          <path d="M 55 46 A 5 5 0 0 0 59 54" fill="none" stroke="#FF5A1F" stroke-width="0.9"/>
-          <rect x="38" y="52" width="16.5" height="4.8" rx="1.4" fill="rgba(7,10,16,0.84)" stroke="#FDBA74" stroke-width="0.35"/>
-          <text x="46.2" y="55.3" text-anchor="middle" fill="#FFEDD5" font-size="2.45" font-weight="700" font-family="JetBrains Mono">${lagText}</text>
+          <path d="M ${elb[0]} ${elb[1]} L ${wri[0]} ${wri[1]} L ${(wri[0] + 4).toFixed(1)} ${(wri[1] + 24).toFixed(1)}" fill="none" stroke="#FDBA74" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" opacity="0.94"/>
+          <rect x="${Math.max(4, wri[0] - 19).toFixed(1)}" y="${(wri[1] + 2).toFixed(1)}" width="16.5" height="4.8" rx="1.4" fill="rgba(7,10,16,0.84)" stroke="#FDBA74" stroke-width="0.35"/>
+          <text x="${(Math.max(4, wri[0] - 19) + 8.2).toFixed(1)}" y="${(wri[1] + 5.3).toFixed(1)}" text-anchor="middle" fill="#FFEDD5" font-size="2.45" font-weight="700" font-family="JetBrains Mono">${lagText}</text>
         `);
       }
 
-      // 9. Lead Arm Extension (P8 — détection chicken wing)
+      // 9. Lead Arm Extension (LIVE MediaPipe shoulder -> elbow -> wrist angle!)
       if (isMarkEnabled("leadArmExt")) {
+        const sh = rf ? rf.l_sh : [60.5, 22];
+        const elb = rf ? rf.l_elb : [60.5, 36];
+        const wri = rf ? rf.l_wri : [58.5, 49];
+        const degArm = computeAngleDeg({ x: sh[0], y: sh[1] }, { x: elb[0], y: elb[1] }, { x: wri[0], y: wri[1] });
         parts.push(`
-          <line x1="60.5" y1="22" x2="60.5" y2="36" stroke="#38BDF8" stroke-width="1.15" stroke-linecap="round"/>
-          <line x1="60.5" y1="36" x2="58.5" y2="49" stroke="#38BDF8" stroke-width="1.15" stroke-linecap="round"/>
-          <circle cx="60.5" cy="36" r="1.4" fill="#38BDF8" stroke="#FFFFFF" stroke-width="0.45"/>
-          <rect x="64.5" y="33.5" width="19" height="4.8" rx="1.4" fill="rgba(7,10,16,0.82)" stroke="#38BDF8" stroke-width="0.35"/>
-          <text x="74" y="36.8" text-anchor="middle" fill="#E0F2FE" font-size="2.4" font-weight="700" font-family="JetBrains Mono">Coude 171°</text>
+          <line x1="${sh[0]}" y1="${sh[1]}" x2="${elb[0]}" y2="${elb[1]}" stroke="#38BDF8" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="${elb[0]}" y1="${elb[1]}" x2="${wri[0]}" y2="${wri[1]}" stroke="#38BDF8" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="${elb[0]}" cy="${elb[1]}" r="1.45" fill="#38BDF8" stroke="#FFFFFF" stroke-width="0.45"/>
+          <rect x="${Math.min(79, elb[0] + 3).toFixed(1)}" y="${(elb[1] - 2.4).toFixed(1)}" width="19" height="4.8" rx="1.4" fill="rgba(7,10,16,0.84)" stroke="#38BDF8" stroke-width="0.35"/>
+          <text x="${(Math.min(79, elb[0] + 3) + 9.5).toFixed(1)}" y="${(elb[1] + 0.9).toFixed(1)}" text-anchor="middle" fill="#E0F2FE" font-size="2.4" font-weight="700" font-family="JetBrains Mono">Coude ${degArm}°</text>
         `);
       }
 
@@ -5929,12 +5992,13 @@
 
       // 1. Top glass bar (OnForm-style)
       const topBar = document.getElementById("of-top-bar");
+      const mpLoaded = Boolean(getRealMpVideo(shot.cameraAngle));
       if (topBar) {
         topBar.innerHTML = `
           <div style="display:flex;align-items:center;gap:6px;">
             <button class="of-glass-btn" onclick="closeFullscreenVideo()" title="Fermer">✕</button>
-            <span class="of-glass-btn" style="cursor:default;font-size:11.5px;">
-              ${club ? club.name : "Fer 7"} · ${isFace ? "Face-On" : "DTL"}
+            <span class="of-glass-btn" style="cursor:default;font-size:11.5px;gap:5px;">
+              ${club ? club.name : "Fer 7"} · ${isFace ? "Face-On" : "DTL"}${mpLoaded ? ` <span style="color:#38BDF8;font-size:10px;font-weight:800;">● MediaPipe</span>` : ""}
             </span>
           </div>
           <div style="display:flex;align-items:center;gap:5px;">
@@ -6259,6 +6323,17 @@
       if (!slot || !shot) return;
       const diag = analyzeShotCoach(shot);
       const isV2 = state.coachEngineMode === "v2";
+      const realV2Key = shot.cameraAngle === "face_on" ? "face_on" : "dtl";
+      const realV2 = state.realAi && state.realAi.coachV2 && state.realAi.coachV2.shots
+        ? state.realAi.coachV2.shots[realV2Key]
+        : null;
+      const realV1Null = state.realAi && state.realAi.coachV1 && state.realAi.coachV1.per_shot_v1
+        && state.realAi.coachV1.per_shot_v1[realV2Key]
+        && !state.realAi.coachV1.per_shot_v1[realV2Key].primary_focus;
+      const v2Text = realV2 ? realV2.text : diag.v2Summary;
+      const v2Header = realV2
+        ? `✦ Sortie réelle Qwen2.5-1.5B Q4 (${realV2.elapsed_s}s CPU · ${realV2.tok_per_s} tok/s)`
+        : "✦ Synthèse Coach V2 (LLM local 1.5B · Sur JSON V1)";
 
       slot.innerHTML = `
         <div class="coach-card ${diag.severity === "focus" ? "focus" : ""}">
@@ -6294,11 +6369,15 @@
 
           ${isV2 ? `
             <div class="coach-v2-box">
-              <div style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:800;color:var(--accent);">
-                <span>✦ Synthèse Coach V2 (LLM local 1.5B · Sur JSON V1)</span>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10.5px;font-weight:800;color:var(--accent);flex-wrap:wrap;">
+                <span>${v2Header}</span>
                 <span>Hors-ligne</span>
               </div>
-              <div class="coach-v2-text">${diag.v2Summary}</div>
+              <div class="coach-v2-text">${v2Text}</div>
+              ${realV2 && realV1Null ? `
+                <div style="font-size:11px;color:var(--signal-text);background:var(--signal-soft);border:1px solid var(--signal);border-radius:10px;padding:7px 9px;line-height:1.35;">
+                  ⚠ <strong>Benchmark honnête :</strong> V1 n'avait aucun défaut sur ce DTL → Qwen 1.5B a inventé un texte générique. En prod Pixel 9 Pro : court-circuit si aucun défaut + Gemma 3 4B / Gemini Nano.
+                </div>` : ""}
               <div style="display:flex;flex-direction:column;gap:6px;">
                 ${diag.v2Questions.map((qa, idx) => `
                   <button class="coach-qa-btn ${state.activeShotQaIdx === idx ? "active" : ""}" onclick="toggleShotCoachQa(${idx})">
@@ -6507,13 +6586,19 @@
           </div>
         </div>
 
-        ${isV2 ? `
+        ${isV2 ? (() => {
+          const realSessV2 = state.realAi && state.realAi.coachV2 ? state.realAi.coachV2.session : null;
+          const sessV2Text = realSessV2 ? realSessV2.text : report.v2SessionNarrative;
+          const sessV2Header = realSessV2
+            ? `✦ Sortie réelle Qwen2.5-1.5B Q4 (${realSessV2.elapsed_s}s CPU · ${realSessV2.tok_per_s} tok/s)`
+            : "✦ Débrief Coach V2 (LLM local 1.5B · Sur bilan V1)";
+          return `
           <div class="coach-v2-box">
-            <div style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:800;color:var(--accent);">
-              <span>✦ Débrief Coach V2 (LLM local 1.5B · Sur bilan V1)</span>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10.5px;font-weight:800;color:var(--accent);flex-wrap:wrap;">
+              <span>${sessV2Header}</span>
               <span>100 % Hors-ligne</span>
             </div>
-            <div class="coach-v2-text">${report.v2SessionNarrative}</div>
+            <div class="coach-v2-text">${sessV2Text}</div>
             <div style="display:flex;flex-direction:column;gap:6px;">
               ${report.v2Questions.map((qa, idx) => `
                 <button class="coach-qa-btn ${state.activeSessionQaIdx === idx ? "active" : ""}" onclick="toggleSessionCoachQa(${idx})">
@@ -6522,7 +6607,8 @@
                 ${state.activeSessionQaIdx === idx ? `<div class="coach-qa-answer">${qa.a}</div>` : ""}
               `).join("")}
             </div>
-          </div>` : ""}
+          </div>`;
+        })() : ""}
 
         <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-2);padding:2px 2px 0;">
           Priorités Coach (Max 2 chantiers)

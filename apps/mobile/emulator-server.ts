@@ -167,6 +167,28 @@ export function createMobileEmulatorServer() {
       return;
     }
 
+    if (req.method === "GET" && url.pathname === "/api/real-ai-analysis") {
+      const analysisDir = path.join(videosDir, "analysis");
+      const readOpt = (fname: string) => {
+        const p = path.join(analysisDir, fname);
+        if (!fs.existsSync(p)) return null;
+        try {
+          return JSON.parse(fs.readFileSync(p, "utf-8"));
+        } catch {
+          return null;
+        }
+      };
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(
+        JSON.stringify({
+          mediapipe: readOpt("real_mediapipe_analysis.json"),
+          coachV1: readOpt("real_coach_v1_output.json"),
+          coachV2: readOpt("real_coach_v2_llm_output.json"),
+        })
+      );
+      return;
+    }
+
     if (req.method === "GET" && url.pathname === "/api/telemetry") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(

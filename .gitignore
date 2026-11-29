@@ -2,6 +2,7 @@ target/
 **/target/
 node_modules/
 .venv-cad/
+.venv-ai/
 **/__pycache__/
 *.pyc
 .DS_Store
