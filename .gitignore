@@ -2,6 +2,7 @@ target/
 **/target/
 node_modules/
 .expo/
+.agents/
 apps/mobile/dist/
 .venv-cad/
 .venv-ai/
