@@ -1,13 +1,13 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Pressable } from "react-native";
-import { Stack, router } from "expo-router";
+import { Stack, router, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { KinetraProvider, useKinetra } from "../state/kinetra-store.tsx";
 
 export const unstable_settings = {
-  initialRouteName: "index",
+  anchor: "index",
 };
 
 function HomeHeaderButton({ tint }: { tint: string }) {
@@ -32,6 +32,21 @@ function HomeHeaderButton({ tint }: { tint: string }) {
 function RootNavigator() {
   const { resolvedTheme } = useKinetra();
   const { palette, isDark } = resolvedTheme;
+  const pathname = usePathname();
+  const didBootRef = useRef(false);
+
+  // Guarantee cold boot / Expo Go Reload ALWAYS lands cleanly on Accueil ("/")
+  useEffect(() => {
+    if (didBootRef.current) return;
+    didBootRef.current = true;
+    console.log("[Kinetra] App mounted on route:", pathname);
+    if (pathname && pathname !== "/") {
+      if (router.canDismiss()) {
+        router.dismissAll();
+      }
+      router.replace("/");
+    }
+  }, [pathname]);
 
   return (
     <>
