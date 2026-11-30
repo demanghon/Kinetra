@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { router } from "expo-router";
 import { Gyroscope } from "expo-sensors";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { KINETRA_BAG_14_CLUBS } from "../data/telemetryPresets.ts";
 import { useKinetra } from "../state/kinetra-store.tsx";
@@ -22,8 +23,11 @@ export default function SessionScreen() {
     cameraPlacement,
     detectedAngle,
     setDetectedAngle,
+    calibrationTilt,
     screenDisplayMode,
     setScreenDisplayMode,
+    cueFlashEnabled,
+    setCueFlashEnabled,
     isBlackoutActive,
     sessionPaused,
     pauseReason,
@@ -122,6 +126,36 @@ export default function SessionScreen() {
               <Text style={styles.oledBtnText}>+ Coup d'essai</Text>
             </Pressable>
           </View>
+          <View style={styles.oledQuickRow}>
+            <Pressable
+              onPress={() => setScreenDisplayMode("on")}
+              style={[styles.oledActionBtn, { borderColor: "rgba(56,189,248,0.45)" }]}
+            >
+              <Text style={[styles.oledBtnText, { color: "#BAE6FD" }]}>
+                Garder écran allumé
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setCueFlashEnabled(!cueFlashEnabled)}
+              style={[
+                styles.oledActionBtn,
+                {
+                  borderColor: cueFlashEnabled
+                    ? "rgba(255,122,47,0.65)"
+                    : "rgba(255,255,255,0.18)",
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.oledBtnText,
+                  { color: cueFlashEnabled ? "#FDBA74" : "rgba(148,163,184,0.72)" },
+                ]}
+              >
+                Flash LED : {cueFlashEnabled ? "Activé" : "Coupé"}
+              </Text>
+            </Pressable>
+          </View>
           <Pressable
             onPress={() => pauseSession("manual")}
             style={[styles.oledActionBtn, { borderColor: "#38BDF8" }]}
@@ -202,7 +236,11 @@ export default function SessionScreen() {
             ]}
           />
           <Text style={[styles.statusText, { color: palette.textPrimary }]}>
-            {sessionPaused ? `En pause · ${shots.length} coups` : "Prêt · Auto-capture contact balle"}
+            {sessionPaused
+              ? `En pause · ${shots.length} coups`
+              : calibrationTilt.autoCorrected
+                ? "Prêt · Niveau auto-corrigé"
+                : "Prêt · Auto-capture contact balle"}
           </Text>
         </View>
         <Pressable
@@ -215,25 +253,63 @@ export default function SessionScreen() {
         </Pressable>
       </View>
 
-      {/* Screen Display Policy Override (Auto / On / Off) */}
+      {/* Screen Display & Silent LED Signal Policy (Auto / On / Off + Flash LED) */}
       <KinetraCard>
         <View style={styles.rowBetween}>
           <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>
-            ÉCRAN PENDANT LA CAPTURE
+            ÉCRAN &amp; SIGNAL PENDANT LA CAPTURE
           </Text>
           <Text style={[styles.statusMeta, { color: palette.cobaltPrimary }]}>
-            {cameraPlacement === "rear" ? "Arrière 120" : cameraPlacement === "front" ? "Miroir 60" : "IMU"}
+            {cameraPlacement === "rear" ? "Arrière 120" : cameraPlacement === "front" ? "Frontale 60" : "IMU"}
           </Text>
         </View>
         <SegmentedBar
           value={screenDisplayMode}
           onChange={setScreenDisplayMode}
           options={[
-            { value: "auto", label: cameraPlacement === "rear" ? "Auto (Noir)" : "Auto (HUD)" },
+            { value: "auto", label: cameraPlacement === "rear" ? "Auto (Noir)" : "Auto (Allumé)" },
             { value: "on", label: "Allumé" },
             { value: "off", label: "Noir OLED" },
           ]}
         />
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: cueFlashEnabled }}
+          onPress={() => setCueFlashEnabled(!cueFlashEnabled)}
+          style={({ pressed }) => [
+            styles.ledToggleRow,
+            {
+              backgroundColor: cueFlashEnabled ? palette.signalSurface : palette.panelElevated,
+              borderColor: cueFlashEnabled ? palette.signalAccent : palette.hairline,
+              borderRadius: radius.md,
+              opacity: pressed ? 0.8 : 1,
+            },
+          ]}
+        >
+          <View style={[styles.rowCenter, { flex: 1 }]}>
+            <MaterialCommunityIcons
+              name={cueFlashEnabled ? "flash" : "flash-off"}
+              size={18}
+              color={cueFlashEnabled ? palette.signalAccent : palette.textMuted}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.ledToggleTitle, { color: palette.textPrimary }]}>
+                Flash LED silencieux
+              </Text>
+              <Text style={[styles.ledToggleSub, { color: palette.textSecondary }]}>
+                Bref éclair de confirmation au départ et à l'impact
+              </Text>
+            </View>
+          </View>
+          <Text
+            style={[
+              styles.ledToggleState,
+              { color: cueFlashEnabled ? palette.signalText : palette.textMuted, flexShrink: 0 },
+            ]}
+          >
+            {cueFlashEnabled ? "Activé" : "Coupé"}
+          </Text>
+        </Pressable>
       </KinetraCard>
 
       {/* Latest Shot Hero HUD */}
@@ -430,5 +506,17 @@ const styles = StyleSheet.create({
   heroShape: { fontSize: 13, fontWeight: "700", marginLeft: 6 },
   gridWrap: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 10 },
   twoCol: { flexDirection: "row", gap: 10 },
+  ledToggleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    gap: 10,
+  },
+  ledToggleTitle: { fontSize: 13, fontWeight: "700" },
+  ledToggleSub: { fontSize: 11, marginTop: 1 },
+  ledToggleState: { fontSize: 12, fontWeight: "800" },
   hintFooter: { fontSize: 11.5, textAlign: "center" },
 });

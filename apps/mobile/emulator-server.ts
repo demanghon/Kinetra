@@ -309,7 +309,7 @@ export function createMobileEmulatorServer() {
       return;
     }
 
-    // Serve optimized golf tile & screen backdrop visuals
+    // Serve optimized golf tile, backdrop & silhouette visuals
     if (req.method === "GET" && url.pathname.startsWith("/assets/visuals/")) {
       const fname = path.basename(url.pathname);
       const allowed = new Set([
@@ -319,6 +319,10 @@ export function createMobileEmulatorServer() {
         "tile-journal.jpg",
         "bg-horizon-dawn.jpg",
         "bg-fairway-aerial.jpg",
+        "silhouette-dtl-orange.png",
+        "silhouette-dtl-cyan.png",
+        "silhouette-faceon-orange.png",
+        "silhouette-faceon-cyan.png",
       ]);
       const fullPath = path.join(__dirname, "assets", "visuals", fname);
       if (!allowed.has(fname) || !fs.existsSync(fullPath)) {
@@ -327,8 +331,9 @@ export function createMobileEmulatorServer() {
         return;
       }
       const stat = fs.statSync(fullPath);
+      const contentType = fname.endsWith(".png") ? "image/png" : "image/jpeg";
       res.writeHead(200, {
-        "Content-Type": "image/jpeg",
+        "Content-Type": contentType,
         "Content-Length": stat.size,
         "Cache-Control": "public, max-age=86400",
       });

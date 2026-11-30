@@ -13,7 +13,7 @@ const ROOT_DIR = path.resolve(import.meta.dirname, "../..");
 const SCHEMAS_DIR = path.join(ROOT_DIR, "schemas");
 
 describe("Ticket 05 — Single-Smartphone Video Session, Spatial Calibration & Millisecond Impact Sync Anchor (REQ-SYNC-001..006)", () => {
-  it("Seam 1: validates Spatial Calibration Frame and rejects tilted smartphone (>1° roll or >3° pitch) with ERR_CAMERA_TILT_OUT_OF_BOUNDS", () => {
+  it("Seam 1: validates Spatial Calibration Frame (level <=2.5°/4°, auto-compensated <=5°/10°) and rejects tilted smartphone (>5° roll or >10° pitch) with ERR_CAMERA_TILT_OUT_OF_BOUNDS", () => {
     const validCalib = validateSpatialCalibrationAndStreams(
       {
         virtual_spirit_level_roll_deg: 0.2,
@@ -26,10 +26,26 @@ describe("Ticket 05 — Single-Smartphone Video Session, Spatial Calibration & M
       [{ stream_id: "cam-dtl", role: "dtl", fps: 120, shutter_speed_inv_s: 1000, resolution: "1920x1080" }]
     );
     assert.equal(validCalib.valid, true);
+    assert.equal(validCalib.autoCompensated, false);
+
+    const autoCompCalib = validateSpatialCalibrationAndStreams(
+      {
+        virtual_spirit_level_roll_deg: -4.2,
+        virtual_spirit_level_pitch_deg: 7.5,
+        tilt_auto_compensated: true,
+        camera_to_ball_distance_m: 2.6,
+        camera_height_m: 1.02,
+        ground_target_line_locked: true,
+        calibration_valid: true,
+      },
+      [{ stream_id: "cam-dtl", role: "dtl", fps: 120, shutter_speed_inv_s: 1000, resolution: "1920x1080" }]
+    );
+    assert.equal(autoCompCalib.valid, true);
+    assert.equal(autoCompCalib.autoCompensated, true);
 
     const tilted = validateSpatialCalibrationAndStreams(
       {
-        virtual_spirit_level_roll_deg: 1.8, // > 1.0° limit
+        virtual_spirit_level_roll_deg: 5.8, // > 5.0° limit
         virtual_spirit_level_pitch_deg: -0.5,
         camera_to_ball_distance_m: 2.6,
         camera_height_m: 1.02,

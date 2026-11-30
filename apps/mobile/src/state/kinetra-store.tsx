@@ -19,6 +19,11 @@ import {
   type MarkPreset,
   type MarksState,
 } from "../domain/marks-catalog.ts";
+import {
+  compensateAngleForRoll,
+  compensateVerticalCmForPitch,
+  type TripodCalibrationSnapshot,
+} from "../domain/tripod-calibration.ts";
 import { useSystemResolvedTheme, type ThemeMode } from "../theme/use-kinetra-theme.ts";
 
 const STORAGE_KEY_PREFS = "kinetra.native.prefs.v1";
@@ -164,6 +169,8 @@ interface KinetraContextValue {
   setCameraLens: (l: "0.5x" | "1x") => void;
   detectedAngle: CameraAngle;
   setDetectedAngle: (a: CameraAngle) => void;
+  calibrationTilt: TripodCalibrationSnapshot;
+  setCalibrationTilt: (snap: TripodCalibrationSnapshot) => void;
   screenDisplayMode: ScreenDisplayMode;
   setScreenDisplayMode: (m: ScreenDisplayMode) => void;
   isBlackoutActive: boolean;
@@ -224,6 +231,13 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
   const [cameraPlacement, setCameraPlacementState] = useState<CameraPlacement>("rear");
   const [cameraLens, setCameraLensState] = useState<"0.5x" | "1x">("0.5x");
   const [detectedAngle, setDetectedAngleState] = useState<CameraAngle>("dtl");
+  const [calibrationTilt, setCalibrationTilt] = useState<TripodCalibrationSnapshot>({
+    rollDeg: 0,
+    pitchDeg: 0,
+    status: "level",
+    autoCorrected: false,
+    overridden: false,
+  });
   const [screenDisplayMode, setScreenDisplayModeState] = useState<ScreenDisplayMode>("auto");
   const [cueFlashEnabled, setCueFlashEnabled] = useState<boolean>(true);
   const [cueBeepEnabled, setCueBeepEnabled] = useState<boolean>(false);
@@ -285,6 +299,7 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
           if (p.cameraLens) setCameraLensState(p.cameraLens);
           if (p.detectedAngle) setDetectedAngleState(p.detectedAngle);
           if (p.screenDisplayMode) setScreenDisplayModeState(p.screenDisplayMode);
+          if (typeof p.cueFlashEnabled === "boolean") setCueFlashEnabled(p.cueFlashEnabled);
           if (p.coachEngineMode) setCoachEngineModeState(p.coachEngineMode);
           if (typeof p.companionUrl === "string") setCompanionUrl(p.companionUrl);
         }
@@ -319,6 +334,7 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
         cameraLens,
         detectedAngle,
         screenDisplayMode,
+        cueFlashEnabled,
         coachEngineMode,
         companionUrl,
       })
@@ -332,6 +348,7 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
     cameraLens,
     detectedAngle,
     screenDisplayMode,
+    cueFlashEnabled,
     coachEngineMode,
     companionUrl,
   ]);
@@ -440,12 +457,28 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
       isDrySwing: Boolean(opts.isDrySwing),
       telemetryMode: devices.radar ? "radar_live" : devices.imu ? "imu_live" : "video_only",
       localVideoUri: opts.localVideoUri,
-      earlyExtensionCm: isFace ? 1.8 : Number((1.9 + Math.random() * 2.1).toFixed(1)),
+      calibrationRollDeg: calibrationTilt.rollDeg,
+      calibrationPitchDeg: calibrationTilt.pitchDeg,
+      calibrationAutoCorrected: calibrationTilt.autoCorrected,
+      earlyExtensionCm: calibrationTilt.autoCorrected
+        ? compensateVerticalCmForPitch(
+            isFace ? 1.8 : Number((1.9 + Math.random() * 2.1).toFixed(1)),
+            calibrationTilt.pitchDeg
+          )
+        : isFace
+          ? 1.8
+          : Number((1.9 + Math.random() * 2.1).toFixed(1)),
       pelvicShiftCm: isFace ? Number((4.5 + Math.random() * 2.2).toFixed(1)) : 6.0,
       hipToLeadWallCm: isFace ? Number((-2.4 + Math.random() * 2.5).toFixed(1)) : 0.3,
-      spineP1Deg: 38,
-      spineP7Deg: 35,
-      headStabilityCm: 1.3,
+      spineP1Deg: calibrationTilt.autoCorrected
+        ? compensateAngleForRoll(38, calibrationTilt.rollDeg)
+        : 38,
+      spineP7Deg: calibrationTilt.autoCorrected
+        ? compensateAngleForRoll(35, calibrationTilt.rollDeg)
+        : 35,
+      headStabilityCm: calibrationTilt.autoCorrected
+        ? compensateVerticalCmForPitch(1.3, calibrationTilt.pitchDeg)
+        : 1.3,
       shaftLeanDeg: isFace ? (Math.random() > 0.5 ? 2 : -3) : -4,
       lagAngleDeg: 93,
       leadArmExtP8Deg: isFace ? 156 : 168,
@@ -697,6 +730,8 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
       hapticTick();
       setDetectedAngleState(a);
     },
+    calibrationTilt,
+    setCalibrationTilt,
     screenDisplayMode,
     setScreenDisplayMode: (m) => {
       hapticTick();

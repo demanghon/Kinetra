@@ -65,6 +65,10 @@ export interface MobileShot extends ShotTelemetry {
   videoWidth?: number;
   videoHeight?: number;
   realMediaPipe?: RealMediaPipeVideoData | null;
+  // Saved tripod tilt at session start for 2D roll/pitch geometric compensation
+  calibrationRollDeg?: number;
+  calibrationPitchDeg?: number;
+  calibrationAutoCorrected?: boolean;
   // Video 2D biomechanics (MediaPipe Pose Full)
   earlyExtensionCm: number;
   pelvicShiftCm: number;

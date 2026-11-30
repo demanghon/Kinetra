@@ -10,6 +10,10 @@ export const KINETRA_VISUALS = {
   tileJournal: require("../../assets/visuals/tile-journal.jpg"),
   bgHorizonDawn: require("../../assets/visuals/bg-horizon-dawn.jpg"),
   bgFairwayAerial: require("../../assets/visuals/bg-fairway-aerial.jpg"),
+  silDtlOrange: require("../../assets/visuals/silhouette-dtl-orange.png"),
+  silDtlCyan: require("../../assets/visuals/silhouette-dtl-cyan.png"),
+  silFaceOnOrange: require("../../assets/visuals/silhouette-faceon-orange.png"),
+  silFaceOnCyan: require("../../assets/visuals/silhouette-faceon-cyan.png"),
 } as const;
 
 /**

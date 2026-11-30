@@ -8,6 +8,7 @@ export type CameraRole = "dtl" | "face_on";
 export interface SpatialCalibrationFrame {
   virtual_spirit_level_roll_deg: number;
   virtual_spirit_level_pitch_deg: number;
+  tilt_auto_compensated?: boolean;
   camera_to_ball_distance_m: number;
   camera_height_m: number;
   ground_target_line_locked: boolean;
@@ -24,6 +25,7 @@ export interface CameraStreamSpec {
 
 export interface CalibrationValidationResult {
   valid: boolean;
+  autoCompensated?: boolean;
   errorCode?: "ERR_CAMERA_TILT_OUT_OF_BOUNDS" | "ERR_SCHEMA_VALIDATION_FAILED";
   reason?: string;
 }
@@ -32,16 +34,18 @@ export function validateSpatialCalibrationAndStreams(
   calibration: SpatialCalibrationFrame,
   streams: CameraStreamSpec[]
 ): CalibrationValidationResult {
-  if (
-    Math.abs(calibration.virtual_spirit_level_roll_deg) > 1.0 ||
-    Math.abs(calibration.virtual_spirit_level_pitch_deg) > 3.0
-  ) {
+  const absRoll = Math.abs(calibration.virtual_spirit_level_roll_deg);
+  const absPitch = Math.abs(calibration.virtual_spirit_level_pitch_deg);
+
+  if (absRoll > 5.0 || absPitch > 10.0) {
     return {
       valid: false,
       errorCode: "ERR_CAMERA_TILT_OUT_OF_BOUNDS",
-      reason: `Camera spirit level out of bounds: roll=${calibration.virtual_spirit_level_roll_deg}°, pitch=${calibration.virtual_spirit_level_pitch_deg}°`,
+      reason: `Camera spirit level out of bounds (>5° roll or >10° pitch): roll=${calibration.virtual_spirit_level_roll_deg}°, pitch=${calibration.virtual_spirit_level_pitch_deg}°`,
     };
   }
+
+  const autoCompensated = absRoll > 2.5 || absPitch > 4.0;
 
   if (
     !calibration.ground_target_line_locked ||
@@ -74,7 +78,7 @@ export function validateSpatialCalibrationAndStreams(
     }
   }
 
-  return { valid: true };
+  return { valid: true, autoCompensated };
 }
 
 export interface ComputeImpactSyncAnchorInput {
