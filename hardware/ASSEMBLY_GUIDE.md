@@ -39,6 +39,9 @@ Ce guide rassemble le schéma de câblage électronique, les consignes de sécur
 > [!IMPORTANT]
 > **Règle d'or avant toute soudure :** branche d'abord la XIAO **seule** en USB-C sur ton PC et flashe le firmware ([geotrick_xiao_nrf52840.ino](./firmware/geotrick_xiao_nrf52840/geotrick_xiao_nrf52840.ino)) qui verrouille le courant de charge du `BQ25101` à **`50 mA`** (`P0.13 = HIGH`). Cela protège durablement ta petite LiPo `85 mAh` ($\le 0,6\,\text{C}$).
 
+> [!TIP]
+> **Banc d'essai Palier 2 (`REQ-IMU-014`) :** pour les premiers swings de mesure (saturation gyro/accéléro, coup réel vs swing à vide), flashe plutôt le firmware d'acquisition [geotrick_bench](./firmware/geotrick_bench/README.md) (FIFO 1660 Hz, stockage flash KSW1, BLE `KinetraSwing`, export USB). Il force lui aussi la charge à `50 mA` dès le démarrage. Fixation provisoire au scotch, protocole 20 swings fer 7 + driver et analyse : voir son README.
+
 ---
 
 ## 4. Étape 1 — Soudures Alimentation LiPo + Interrupteur `ESP101` *(4 soudures)*
