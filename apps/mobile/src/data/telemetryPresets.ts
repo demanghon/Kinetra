@@ -11,6 +11,8 @@ export interface ShotTelemetry {
   badge: string;
   timestamp: string;
   clubSlotId: number;
+  /** Identity of the bag club that hit the shot (stable when a slot is reused by another club). */
+  clubId?: string;
   clubName: string;
   shaftModel: string;
   ballType: "range_ball" | "tour_ball";

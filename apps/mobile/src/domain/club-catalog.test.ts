@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildDefaultBagClubs,
+  withoutUntouchedDemoClubs,
   clampHeightCm,
   computeClubAverageMetrics,
   formatLoftDeg,
@@ -59,27 +60,32 @@ test("formatLoftDeg renders clean integer or 1-decimal loft labels", () => {
 
 test("computeClubAverageMetrics aggregates real shots and ignores dry swings & zero video-only carry", () => {
   const shots: MobileShot[] = [
-    makeShot({ id: "s1", clubSlotId: 7, carryDistanceM: 120, tourNormalizedCarryM: 126, clubSpeedMph: 77.0, tempoRatio: 3.4, lateralDispersionM: -4.0 }),
-    makeShot({ id: "s2", clubSlotId: 7, carryDistanceM: 122, tourNormalizedCarryM: 128, clubSpeedMph: 78.0, tempoRatio: 3.2, lateralDispersionM: 6.0 }),
-    makeShot({ id: "dry", clubSlotId: 7, isDrySwing: true, carryDistanceM: 200, tourNormalizedCarryM: 200 }),
-    makeShot({ id: "vid", clubSlotId: 6, telemetryMode: "video_only", carryDistanceM: 0, tourNormalizedCarryM: 0, clubSpeedMph: 0, tempoRatio: 2.9 }),
+    makeShot({ id: "s1", clubSlotId: 7, clubId: "c7", carryDistanceM: 120, tourNormalizedCarryM: 126, clubSpeedMph: 77.0, tempoRatio: 3.4, lateralDispersionM: -4.0 }),
+    makeShot({ id: "s2", clubSlotId: 7, clubId: "c7", carryDistanceM: 122, tourNormalizedCarryM: 128, clubSpeedMph: 78.0, tempoRatio: 3.2, lateralDispersionM: 6.0 }),
+    makeShot({ id: "dry", clubSlotId: 7, clubId: "c7", isDrySwing: true, carryDistanceM: 200, tourNormalizedCarryM: 200 }),
+    makeShot({ id: "vid", clubSlotId: 6, clubId: "c6", telemetryMode: "video_only", carryDistanceM: 0, tourNormalizedCarryM: 0, clubSpeedMph: 0, tempoRatio: 2.9 }),
   ];
 
-  const fer7 = computeClubAverageMetrics(7, shots);
+  const fer7 = computeClubAverageMetrics({ slotId: 7, clubId: "c7" }, shots);
   assert.equal(fer7.shotCount, 2);
   assert.equal(fer7.avgCarryM, 127);
   assert.equal(fer7.avgClubSpeedMph, 77.5);
   assert.equal(fer7.avgTempoRatio, 3.3);
   assert.equal(fer7.dispersionM, 5);
 
-  const fer6 = computeClubAverageMetrics(6, shots);
+  const fer6 = computeClubAverageMetrics({ slotId: 6, clubId: "c6" }, shots);
   assert.equal(fer6.shotCount, 1);
   assert.equal(fer6.avgCarryM, null);
   assert.equal(fer6.avgTempoRatio, 2.9);
 
-  const driver = computeClubAverageMetrics(1, shots);
+  const driver = computeClubAverageMetrics({ slotId: 1, clubId: "c1" }, shots);
   assert.equal(driver.shotCount, 0);
   assert.equal(driver.avgCarryM, null);
+
+  // A new club reusing slot 7 never inherits the previous club's shots (bug seen 2026-12-01:
+  // a gap wedge showed the old 7-iron's 147 m). Shots without identity are never attributed.
+  assert.equal(computeClubAverageMetrics({ slotId: 7, clubId: "gw" }, shots).shotCount, 0);
+  assert.equal(computeClubAverageMetrics({ slotId: 7 }, [makeShot({ id: "old", clubSlotId: 7, carryDistanceM: 150 })]).shotCount, 0);
 });
 
 test("embedded catalog covers the major brands with complete, plausible specs", () => {
@@ -100,7 +106,7 @@ test("embedded catalog covers the major brands with complete, plausible specs", 
 
 test("iron sets have strictly increasing lofts and decreasing lengths", () => {
   const t100 = OFFLINE_CLUB_CATALOG.filter((p) => p.familyId === "titleist-t100-2023");
-  assert.deepEqual(t100.map((p) => p.code), ["4i", "5i", "6i", "7i", "8i", "9i", "PW"]);
+  assert.deepEqual(t100.map((p) => p.code), ["3i", "4i", "5i", "6i", "7i", "8i", "9i", "PW", "AW"]);
   for (let i = 1; i < t100.length; i += 1) {
     assert.ok(t100[i].loftDeg > t100[i - 1].loftDeg);
     assert.ok(t100[i].lengthIn < t100[i - 1].lengthIn);
@@ -111,6 +117,17 @@ test("iron sets have strictly increasing lofts and decreasing lengths", () => {
   assert.equal(seven.lieDeg, 63);
   assert.equal(seven.name, "Fer 7");
   assert.equal(t100.find((p) => p.code === "PW")!.category, "wedge");
+});
+
+test("every verified iron set: lofts strictly increase and lengths never increase down the set", () => {
+  const families = new Set(OFFLINE_CLUB_CATALOG.filter((p) => p.category === "iron").map((p) => p.familyId));
+  for (const id of families) {
+    const set = OFFLINE_CLUB_CATALOG.filter((p) => p.familyId === id);
+    for (let i = 1; i < set.length; i += 1) {
+      assert.ok(set[i].loftDeg > set[i - 1].loftDeg, `${id}: ${set[i - 1].code} ${set[i - 1].loftDeg}° → ${set[i].code} ${set[i].loftDeg}°`);
+      assert.ok(set[i].lengthIn <= set[i - 1].lengthIn, `${id}: ${set[i - 1].code} ${set[i - 1].lengthIn}″ → ${set[i].code} ${set[i].lengthIn}″`);
+    }
+  }
 });
 
 test("clubNameForCode and standardLengthLie follow the standard tables", () => {
@@ -129,4 +146,12 @@ test("catalog search tolerates typos and covers the Mizuno range", () => {
   assert.ok(jpx.some((p) => p.familyId === "mizuno-jpx923-hot-metal" && p.code === "7i"));
   assert.ok(CATALOG_BRANDS.includes("Mizuno"));
   assert.deepEqual(searchCatalog("   "), []);
+});
+
+test("stored bag: untouched demo clubs are dropped, scanned or edited clubs are kept", () => {
+  const demo = buildDefaultBagClubs();
+  const edited = { ...demo[5], brand: "Mizuno", model: "Pro 245" };
+  const kept = withoutUntouchedDemoClubs([...demo.slice(0, 5), edited]);
+  assert.deepEqual(kept, [edited]);
+  assert.deepEqual(withoutUntouchedDemoClubs([]), []);
 });

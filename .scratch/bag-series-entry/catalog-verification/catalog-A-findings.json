@@ -1,0 +1,697 @@
+[
+ {
+  "id": "titleist-gt2-dr",
+  "status": "corrected",
+  "source": "https://mediacenter.titleist.com/en-US/239661-titleist-introduces-all-new-gt-driver-line/",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 8,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 11,
+    "lengthIn": 45.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts and year OK. Standard length is 45.5 in, not 45.75."
+ },
+ {
+  "id": "titleist-gt3-dr",
+  "status": "corrected",
+  "source": "https://mediacenter.titleist.com/en-US/239661-titleist-introduces-all-new-gt-driver-line/",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 8,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 11,
+    "lengthIn": 45.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts and year OK. Standard length is 45.5 in, not 45.75."
+ },
+ {
+  "id": "titleist-gt4-dr",
+  "status": "corrected",
+  "source": "https://mediacenter.titleist.com/en-US/239661-titleist-introduces-all-new-gt-driver-line/",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 8,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10,
+    "lengthIn": 45.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts and year OK (8/9/10 only). Standard length is 45.5 in, not 45.75."
+ },
+ {
+  "id": "titleist-tsr2-dr",
+  "status": "corrected",
+  "source": "https://mediacenter.titleist.com/en-US/217752-titleist-introduces-major-champion-validated-tsr-drivers/",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 8,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 11,
+    "lengthIn": 45.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "DR",
+    "loftDeg": 8,
+    "lengthIn": 45.5
+   }
+  ],
+  "extra_heads": [],
+  "notes": "8 deg also offered (RH). Standard length 45.5 in, not 45.75. Year 2022 (retail Sept/Oct 2022) OK."
+ },
+ {
+  "id": "titleist-tsr3-dr",
+  "status": "corrected",
+  "source": "https://mediacenter.titleist.com/en-US/217752-titleist-introduces-major-champion-validated-tsr-drivers/",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 8,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 11,
+    "lengthIn": 45.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts OK. Standard length 45.5 in, not 45.75."
+ },
+ {
+  "id": "titleist-tsr4-dr",
+  "status": "corrected",
+  "source": "https://mediacenter.titleist.com/en-US/217752-titleist-introduces-major-champion-validated-tsr-drivers/",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 8,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10,
+    "lengthIn": 45.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts OK. Standard length 45.5 in, not 45.75."
+ },
+ {
+  "id": "titleist-gt2-fw",
+  "status": "corrected",
+  "source": "https://mediacenter.titleist.com/en-US/239660-titleist-launches-new-gt-fairway-metals/",
+  "heads": [
+   {
+    "code": "3W",
+    "loftDeg": 13.5,
+    "lengthIn": 43
+   },
+   {
+    "code": "3W",
+    "loftDeg": 15,
+    "lengthIn": 43
+   },
+   {
+    "code": "3W",
+    "loftDeg": 16.5,
+    "lengthIn": 43
+   },
+   {
+    "code": "5W",
+    "loftDeg": 18,
+    "lengthIn": 42
+   },
+   {
+    "code": "7W",
+    "loftDeg": 21,
+    "lengthIn": 41.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [
+   "3W 13°"
+  ],
+  "notes": "Lowest loft is 13.5 not 13. All lengths 0.25-0.5 in shorter than listed: 43/43/43/42/41.5. 16.5 deg is usually labelled 4W. Year 2024 OK."
+ },
+ {
+  "id": "titleist-tsr2-fw",
+  "status": "corrected",
+  "source": "https://www.golfdigest.com/hot-list/golf-clubs/fairway-woods/titleist-tsr1-tsr2-tsr2-tsr3",
+  "heads": [
+   {
+    "code": "3W",
+    "loftDeg": 15,
+    "lengthIn": 43
+   },
+   {
+    "code": "3W",
+    "loftDeg": 16.5,
+    "lengthIn": 43
+   },
+   {
+    "code": "5W",
+    "loftDeg": 18,
+    "lengthIn": 42
+   },
+   {
+    "code": "7W",
+    "loftDeg": 21,
+    "lengthIn": 41.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [
+   "3W 13°"
+  ],
+  "notes": "TSR2 fairway lofts are 15/16.5/18/21 (13.5 exists only on TSR2+ / TSR3). Lengths 43/43/42/41.5 (ours 0.25-0.5 in too long). Year 2022 OK."
+ },
+ {
+  "id": "titleist-gt2-hy",
+  "status": "corrected",
+  "source": "https://titleist.ca/product/gt2-hybrid/675C.html",
+  "heads": [
+   {
+    "code": "3H",
+    "loftDeg": 18,
+    "lengthIn": 40.5
+   },
+   {
+    "code": "4H",
+    "loftDeg": 21,
+    "lengthIn": 40
+   },
+   {
+    "code": "5H",
+    "loftDeg": 24,
+    "lengthIn": 39.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [
+   "6H"
+  ],
+  "notes": "GT2 hybrid offered in 18/21/24 only (28 deg / 6H does not exist; GT1 has 20-29). Lengths 40.5/40/39.5 (ours 0.25 in short). GT hybrids launched Jan/Feb 2025, not 2024."
+ },
+ {
+  "id": "titleist-tsr2-hy",
+  "status": "corrected",
+  "source": "https://mediacenter.titleist.com/en-US/221494-titleist-introduces-new-tsr2-tsr3-hybrids",
+  "heads": [
+   {
+    "code": "3H",
+    "loftDeg": 18,
+    "lengthIn": 40.5
+   },
+   {
+    "code": "4H",
+    "loftDeg": 21,
+    "lengthIn": 40
+   },
+   {
+    "code": "5H",
+    "loftDeg": 24,
+    "lengthIn": 39.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts OK. Lengths 40.5/40/39.5 (ours 0.25 in short). TSR2/TSR3 hybrids released Feb 2023, not 2022."
+ },
+ {
+  "id": "titleist-t100-2023",
+  "status": "corrected",
+  "source": "https://golfbox.com.au/golf-blog/new-titleist-tseries-irons-2023",
+  "heads": [
+   {
+    "code": "3i",
+    "loftDeg": 21,
+    "lengthIn": 39
+   },
+   {
+    "code": "4i",
+    "loftDeg": 24,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 27,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 30,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 34,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 38,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 42,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 46,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "AW",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "3i",
+    "loftDeg": 21,
+    "lengthIn": 39
+   },
+   {
+    "code": "AW",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Listed 4i-PW lofts and lengths correct. Missing 3i (21) and W/gap wedge (50). Year 2023 OK (retail Aug 2023)."
+ },
+ {
+  "id": "titleist-t150-2023",
+  "status": "corrected",
+  "source": "https://golfbox.com.au/clubs/titleist-t150-iron-steel-shaft",
+  "heads": [
+   {
+    "code": "3i",
+    "loftDeg": 19,
+    "lengthIn": 39
+   },
+   {
+    "code": "4i",
+    "loftDeg": 22,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 25,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 28,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 32,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 36,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 40,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 44,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "AW",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "3i",
+    "loftDeg": 19,
+    "lengthIn": 39
+   },
+   {
+    "code": "AW",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   }
+  ],
+  "extra_heads": [],
+  "notes": "All lofts were ~1 deg too weak: OEM 4i 22, 5i 25, 6i 28, 7i 32, 8i 36, 9i 40, PW 44 (2 deg stronger than T100; same as old T100S). Missing 3i (19) and W (48). Lengths OK."
+ },
+ {
+  "id": "titleist-t200-2023",
+  "status": "corrected",
+  "source": "https://golfbox.com.au/golf-blog/new-titleist-tseries-irons-2023",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 21,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 24,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 27,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 30.5,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 34.5,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 38.5,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 43,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "AW",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts 4i-PW were 0.5-1 deg too weak: OEM 4i 21, 5i 24, 6i 27, 7i 30.5, 8i 34.5, 9i 38.5, PW 43; W 48 OK. Lengths OK."
+ },
+ {
+  "id": "titleist-t350-2023",
+  "status": "corrected",
+  "source": "https://golfbox.com.au/golf-blog/new-titleist-tseries-irons-2023",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 20,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 23,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 26,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 29,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 33,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 38,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 43,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "AW",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "53°",
+    "loftDeg": 53,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "53°",
+    "loftDeg": 53,
+    "lengthIn": 35.5
+   }
+  ],
+  "extra_heads": [],
+  "notes": "9i 38 (not 37.5), PW 43 (not 42), W 48 (not 47). OEM lengths are standard (4i 38.5 ... PW 35.75, W 35.5), ours were +0.25 in throughout. A second wedge W2 53 deg (35.5 in) is offered."
+ },
+ {
+  "id": "titleist-vokey-sm10",
+  "status": "corrected",
+  "source": "https://vokey.com/NAV/SM10.aspx",
+  "heads": [
+   {
+    "code": "46°",
+    "loftDeg": 46,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "48°",
+    "loftDeg": 48,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "50°",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "52°",
+    "loftDeg": 52,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "56°",
+    "loftDeg": 56,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 35.0
+   },
+   {
+    "code": "60°",
+    "loftDeg": 60,
+    "lengthIn": 35.0
+   },
+   {
+    "code": "62°",
+    "loftDeg": 62,
+    "lengthIn": 35.0
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts OK. Vokey lengths: 46-48 = 35.75, 50-52 = 35.5, 54-56 = 35.25, 58-62 = 35.0. Ours wrong for 46,48,52,56 (0.25 in). Year 2024 OK."
+ },
+ {
+  "id": "titleist-vokey-sm9",
+  "status": "corrected",
+  "source": "https://vokey.com/NAV/SM10.aspx",
+  "heads": [
+   {
+    "code": "46°",
+    "loftDeg": 46,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "48°",
+    "loftDeg": 48,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "50°",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "52°",
+    "loftDeg": 52,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "56°",
+    "loftDeg": 56,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 35.0
+   },
+   {
+    "code": "60°",
+    "loftDeg": 60,
+    "lengthIn": 35.0
+   },
+   {
+    "code": "62°",
+    "loftDeg": 62,
+    "lengthIn": 35.0
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts OK, year 2022 OK. Same Vokey standard length scheme as SM10 assumed (46-48 35.75, 50-52 35.5, 54-56 35.25, 58-62 35); not separately fetched for SM9."
+ },
+ {
+  "id": "scotty-newport2-ss",
+  "status": "ok",
+  "source": "https://www.scottycameron.com/archives/putters/2023/super-select/newport-2/",
+  "heads": [
+   {
+    "code": "PT",
+    "loftDeg": 3.5,
+    "lengthIn": 34
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "3.5 deg loft, 70 deg lie; offered in 33/34/35 in. Super Select launched 2023."
+ },
+ {
+  "id": "scotty-phantom-5",
+  "status": "ok",
+  "source": "https://development-na.titleist.com/product/phantom-5/748C%3ACP-A748.html",
+  "heads": [
+   {
+    "code": "PT",
+    "loftDeg": 3.5,
+    "lengthIn": 34
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "2024 Phantom line: 3.5 deg loft, offered 33/34/35 in."
+ },
+ {
+  "id": "scotty-phantom-11",
+  "status": "ok",
+  "source": "https://www.titleist.ca/product/phantom-11/748C%3ACP-G748.html",
+  "heads": [
+   {
+    "code": "PT",
+    "loftDeg": 3.5,
+    "lengthIn": 34
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "2024 Phantom 11 (available May 2024): 3.5 deg loft, 33/34/35 in."
+ }
+]

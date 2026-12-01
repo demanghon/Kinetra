@@ -20,11 +20,7 @@ import {
 import { useKinetra } from "../state/kinetra-store.tsx";
 import { ActionButton, KinetraCard, SegmentedBar } from "../components/kinetra-ui.tsx";
 import { KINETRA_VISUALS, KinetraScreenBackdrop } from "../components/screen-backdrop.tsx";
-import {
-  ClubEditorModal,
-  getClubCategoryImage,
-  type ClubFormValues,
-} from "../components/club-editor-modal.tsx";
+import { getClubCategoryImage } from "../components/club-editor-modal.tsx";
 
 type BagTab = "clubs" | "profil";
 
@@ -36,7 +32,6 @@ export default function BagScreen() {
     activeClubSlot,
     setActiveClubSlot,
     bagClubs,
-    addBagClub,
     resetBagToDefault,
     golferProfile,
     updateGolferProfile,
@@ -56,7 +51,6 @@ export default function BagScreen() {
   // The bag always opens on the clubs list; the profile is one tap away.
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const [activeTab, setActiveTab] = useState<BagTab>(tab === "profil" ? "profil" : "clubs");
-  const [addModalOpen, setAddModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const visibleClubs = useMemo(
@@ -67,24 +61,14 @@ export default function BagScreen() {
   const averagesBySlot = useMemo(() => {
     const map = new Map<number, ReturnType<typeof computeClubAverageMetrics>>();
     for (const club of visibleClubs) {
-      map.set(club.slotId, computeClubAverageMetrics(club.slotId, shots));
+      map.set(club.slotId, computeClubAverageMetrics(club, shots));
     }
     return map;
   }, [visibleClubs, shots]);
 
-  function handleAddClub(values: ClubFormValues) {
-    if (visibleClubs.length >= 14) {
-      Alert.alert(
-        "Limite de 14 clubs atteinte",
-        "La règle golf autorise 14 clubs maximum dans le sac. Retirez un club avant d’en ajouter un nouveau."
-      );
-      return;
-    }
-    const created = addBagClub(values);
-    setAddModalOpen(false);
-    setActiveTab("clubs");
-    router.push({ pathname: "/club/[slotId]", params: { slotId: String(created.slotId) } });
-  }
+
+  // Bag entry by series (REQ-BAG-009, ADR-0010).
+  const openAddSeries = () => router.push("/bag-add");
 
   const headerBg = isDark ? "rgba(13, 21, 18, 0.86)" : "rgba(255, 255, 255, 0.78)";
   const cardBg = isDark ? "rgba(19, 28, 43, 0.88)" : "rgba(255, 255, 255, 0.88)";
@@ -121,17 +105,7 @@ export default function BagScreen() {
           </View>
 
           <View style={styles.headerRight}>
-            {activeTab === "clubs" ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Ajouter un club"
-                hitSlop={8}
-                onPress={() => setAddModalOpen(true)}
-                style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.6 : 1 }]}
-              >
-                <MaterialCommunityIcons name="plus" size={24} color={palette.textPrimary} />
-              </Pressable>
-            ) : null}
+
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Capteurs et réglages"
@@ -189,6 +163,24 @@ export default function BagScreen() {
             contentContainerStyle={styles.cardsScrollContent}
             showsVerticalScrollIndicator={false}
           >
+            {visibleClubs.length === 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={openAddSeries}
+                style={[styles.emptyBag, { borderColor: palette.hairline }]}
+              >
+                <MaterialCommunityIcons name="golf" size={34} color={palette.cobaltPrimary} />
+                <Text style={[styles.emptyTitle, { color: palette.textPrimary }]}>Votre sac est vide</Text>
+                <Text style={[styles.emptySub, { color: palette.textSecondary }]}>
+                  Ajoutez vos clubs par série : tous les fers d’un coup, puis les wedges, le driver… Chaque
+                  série validée est enregistrée sur ce téléphone.
+                </Text>
+                <View style={[styles.emptyBtn, { backgroundColor: palette.cobaltPrimary }]}>
+                  <MaterialCommunityIcons name="plus" size={18} color="#FFFFFF" />
+                  <Text style={styles.emptyBtnText}>Ajouter des clubs</Text>
+                </View>
+              </Pressable>
+            ) : null}
             <View style={styles.cardsGrid}>
               {visibleClubs.map((club) => {
                 const isSelected = club.slotId === activeClubSlot;
@@ -272,16 +264,26 @@ export default function BagScreen() {
                         {hasCarry ? `${Math.round(avg!.avgCarryM!)} m` : "—"}
                       </Text>
                     </View>
+                    <View style={styles.clubCardMeta}>
+                      <Text style={[styles.clubMeta, { color: palette.textSecondary, flex: 1 }]} numberOfLines={1}>
+                        {club.model || club.brand || " "}
+                      </Text>
+                      {avg?.avgClubSpeedMph != null ? (
+                        <Text style={[styles.clubMeta, { color: palette.textSecondary }]}>
+                          {Math.round(avg.avgClubSpeedMph)} mph
+                        </Text>
+                      ) : null}
+                    </View>
                   </Pressable>
                 );
               })}
 
               {/* Discreet Add Card when < 14 clubs */}
-              {visibleClubs.length < 14 ? (
+              {visibleClubs.length > 0 && visibleClubs.length < 14 ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Ajouter un club au sac"
-                  onPress={() => setAddModalOpen(true)}
+                  accessibilityLabel="Ajouter des clubs au sac"
+                  onPress={openAddSeries}
                   style={({ pressed }) => [
                     styles.clubCard,
                     styles.addCard,
@@ -307,7 +309,7 @@ export default function BagScreen() {
                     />
                   </View>
                   <Text style={[styles.addCardLabel, { color: palette.textSecondary }]}>
-                    Ajouter un club
+                    Ajouter des clubs
                   </Text>
                 </Pressable>
               ) : null}
@@ -561,14 +563,6 @@ export default function BagScreen() {
         )}
       </SafeAreaView>
 
-      {/* Add Club Modal (Manual + Offline Catalog + Video Scan) */}
-      <ClubEditorModal
-        visible={addModalOpen}
-        mode="add"
-        initialTab="manual"
-        onClose={() => setAddModalOpen(false)}
-        onSave={handleAddClub}
-      />
 
       {/* Capteurs & Réglages Modal (accessible via Gear icon without cluttering Mon sac) */}
       <Modal
@@ -713,18 +707,37 @@ export default function BagScreen() {
               />
             </KinetraCard>
 
+            <KinetraCard>
+              <Text style={[styles.settingsSection, { color: palette.textPrimary }]}>
+                Mode test (développeur)
+              </Text>
+              <Text style={{ color: palette.textSecondary, fontSize: 13 }}>
+                Désactivé par défaut. Une fois activé, chaque swing (capteur brut + vidéo + contexte) est envoyé
+                au serveur compagnon Tailscale, avec les coups Trackman de référence. Rien n’est envoyé sinon.
+              </Text>
+              <ActionButton
+                title="Ouvrir le mode test"
+                icon="flask-outline"
+                variant="secondary"
+                onPress={() => {
+                  setSettingsOpen(false);
+                  router.push("/test-capture");
+                }}
+              />
+            </KinetraCard>
+
             <ActionButton
-              title="Réinitialiser le sac par défaut"
+              title="Vider le sac"
               icon="restore"
               variant="secondary"
               onPress={() => {
                 Alert.alert(
-                  "Réinitialiser le sac ?",
-                  "Restaure la configuration de départ (11 clubs).",
+                  "Vider le sac ?",
+                  "Tous les clubs enregistrés sur ce téléphone seront supprimés.",
                   [
                     { text: "Annuler", style: "cancel" },
                     {
-                      text: "Réinitialiser",
+                      text: "Vider",
                       style: "destructive",
                       onPress: () => {
                         resetBagToDefault();
@@ -743,6 +756,11 @@ export default function BagScreen() {
 }
 
 const styles = StyleSheet.create({
+  emptyBag: { alignItems: "center", gap: 8, padding: 24, borderWidth: 1.5, borderStyle: "dashed", borderRadius: 18, marginBottom: 12 },
+  emptyTitle: { fontSize: 17, fontWeight: "800" },
+  emptySub: { fontSize: 13.5, lineHeight: 19, textAlign: "center" },
+  emptyBtn: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 16, marginTop: 6 },
+  emptyBtnText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
   root: { flex: 1 },
   safe: { flex: 1, backgroundColor: "transparent" },
   header: {
@@ -827,6 +845,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 6,
   },
+  clubCardMeta: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: -6 },
+  clubMeta: { fontSize: 11.5, fontWeight: "500" },
   clubName: {
     flex: 1,
     fontSize: 15,

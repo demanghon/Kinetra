@@ -1,0 +1,961 @@
+[
+ {
+  "id": "tm-qi35-dr",
+  "status": "ok",
+  "source": "https://golf.com/clubpage/taylormade-qi35-drivers-reviews-player-testing-2025/",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "9/10.5/12, 45.75 in. A separate Qi35 Max Lite (10.5/12) also exists."
+ },
+ {
+  "id": "tm-qi35-ls-dr",
+  "status": "ok",
+  "source": "https://www.dickssportinggoods.com/p/TaylorMade%20Qi35%20LS%20Driver-24TYMMNVLSDVRKLBLDRV/24TYMMNVLSDVRKLBLDRV",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 8,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "8/9/10.5, 45.75 in."
+ },
+ {
+  "id": "tm-qi35-max-dr",
+  "status": "ok",
+  "source": "https://www.scheels.com/p/19237191917/",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "9/10.5/12, 45.75 in."
+ },
+ {
+  "id": "tm-qi10-dr",
+  "status": "ok",
+  "source": "https://www.scheels.com/p/19237181248/",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "9/10.5/12, 45.75 in. Golfbox lists 9.5 deg instead of 9 for some markets."
+ },
+ {
+  "id": "tm-qi10-ls-dr",
+  "status": "ok",
+  "source": "https://www.golfonline.co.uk/taylormade-qi10-ls-driver",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 8,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "8/9/10.5, 45.75 in."
+ },
+ {
+  "id": "tm-qi10-max-dr",
+  "status": "ok",
+  "source": "https://irishgolfer.ie/gear/2024/01/09/taylormade-unveils-2024-qi10-max-qi10-ls-and-qi10-drivers/",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "9/10.5/12, 45.75 in."
+ },
+ {
+  "id": "tm-stealth2-dr",
+  "status": "ok",
+  "source": "https://golf.com/clubpage/taylormade-stealth-2-drivers",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "9/10.5/12, 45.75 in."
+ },
+ {
+  "id": "tm-stealth2-plus-dr",
+  "status": "ok",
+  "source": "https://www.globalgolf.com/golf-clubs/1064917-taylormade-stealth-2-plus-driver/?styp=230",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 8,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "8 (RH only)/9/10.5, 45.75 in."
+ },
+ {
+  "id": "tm-qi10-fw",
+  "status": "corrected",
+  "source": "https://www.scheels.com/ca/p/19237176395",
+  "heads": [
+   {
+    "code": "3W",
+    "loftDeg": 15,
+    "lengthIn": 43.25
+   },
+   {
+    "code": "3W",
+    "loftDeg": 16.5,
+    "lengthIn": 43.25
+   },
+   {
+    "code": "5W",
+    "loftDeg": 18,
+    "lengthIn": 42.25
+   },
+   {
+    "code": "7W",
+    "loftDeg": 21,
+    "lengthIn": 41.75
+   },
+   {
+    "code": "9W",
+    "loftDeg": 24,
+    "lengthIn": 41.25
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "9W",
+    "loftDeg": 24,
+    "lengthIn": 41.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "5W length 42.25 (we have 42.5), 7W 41.75 (we have 42). 16.5 deg head is the 3HL. 9W 24 deg also offered."
+ },
+ {
+  "id": "tm-qi35-fw",
+  "status": "corrected",
+  "source": "https://www.dickssportinggoods.com/p/TaylorMade%20Qi35%20Fairway%20Wood-24TYMMNVFWYVNTBLSFWY/24TYMMNVFWYVNTBLSFWY",
+  "heads": [
+   {
+    "code": "3W",
+    "loftDeg": 15,
+    "lengthIn": 43.25
+   },
+   {
+    "code": "3W",
+    "loftDeg": 16.5,
+    "lengthIn": 43.25
+   },
+   {
+    "code": "5W",
+    "loftDeg": 18,
+    "lengthIn": 42.25
+   },
+   {
+    "code": "7W",
+    "loftDeg": 21,
+    "lengthIn": 41.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "5W length 42.25 (we have 42.5), 7W 41.75 (we have 42). 16.5 deg = 3HL. (Qi35 Max fairway differs: 15.5/18.5/21.5/24.5.)"
+ },
+ {
+  "id": "tm-stealth2-fw",
+  "status": "corrected",
+  "source": "https://www.golfdigest.com/hot-list-2023/golf-clubs/fairway-woods/taylormade-stealth-2-stealth-2-hd",
+  "heads": [
+   {
+    "code": "3W",
+    "loftDeg": 15,
+    "lengthIn": 43.25
+   },
+   {
+    "code": "3W",
+    "loftDeg": 16.5,
+    "lengthIn": 43.25
+   },
+   {
+    "code": "5W",
+    "loftDeg": 18,
+    "lengthIn": 42.25
+   },
+   {
+    "code": "7W",
+    "loftDeg": 21,
+    "lengthIn": 41.75
+   },
+   {
+    "code": "9W",
+    "loftDeg": 24,
+    "lengthIn": 41.25
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "9W",
+    "loftDeg": 24,
+    "lengthIn": 41.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "5W length 42.25 (we have 42.5), 7W 41.75 (we have 42). 9W 24 deg also offered."
+ },
+ {
+  "id": "tm-qi10-rescue",
+  "status": "corrected",
+  "source": "https://www.golfbox.com.au/clubs/taylormade-qi10-rescue/",
+  "heads": [
+   {
+    "code": "3H",
+    "loftDeg": 19,
+    "lengthIn": 40.75
+   },
+   {
+    "code": "4H",
+    "loftDeg": 22,
+    "lengthIn": 40.25
+   },
+   {
+    "code": "5H",
+    "loftDeg": 25,
+    "lengthIn": 39.75
+   },
+   {
+    "code": "6H",
+    "loftDeg": 28,
+    "lengthIn": 39.25
+   },
+   {
+    "code": "7H",
+    "loftDeg": 31,
+    "lengthIn": 38.75
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "7H",
+    "loftDeg": 31,
+    "lengthIn": 38.75
+   }
+  ],
+  "extra_heads": [
+   "2H"
+  ],
+  "notes": "All lengths 0.5 in longer than ours (3H 40.75 ... 6H 39.25). 2H 17 deg exists only in Qi10 Tour Rescue (whose 3H is 19.5). 7H 31 deg offered. Some retailers list 6H at 29 deg."
+ },
+ {
+  "id": "tm-stealth2-rescue",
+  "status": "corrected",
+  "source": "https://golfbox.com.au/clubs/taylormade-stealth-2-rescue",
+  "heads": [
+   {
+    "code": "3H",
+    "loftDeg": 19,
+    "lengthIn": 40.75
+   },
+   {
+    "code": "4H",
+    "loftDeg": 22,
+    "lengthIn": 40.25
+   },
+   {
+    "code": "5H",
+    "loftDeg": 25,
+    "lengthIn": 39.75
+   },
+   {
+    "code": "6H",
+    "loftDeg": 28,
+    "lengthIn": 39.25
+   },
+   {
+    "code": "7H",
+    "loftDeg": 31,
+    "lengthIn": 38.75
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "7H",
+    "loftDeg": 31,
+    "lengthIn": 38.75
+   }
+  ],
+  "extra_heads": [],
+  "notes": "All lengths 0.5 in longer than ours (3H 40.75, 4H 40.25, 5H 39.75, 6H 39.25). 7H 31 deg / 38.75 offered."
+ },
+ {
+  "id": "tm-p790-2023",
+  "status": "corrected",
+  "source": "https://hodsongolf.com/wp-content/uploads/p790-2023.pdf",
+  "heads": [
+   {
+    "code": "3i",
+    "loftDeg": 19,
+    "lengthIn": 39
+   },
+   {
+    "code": "4i",
+    "loftDeg": 21,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 23.5,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 26.5,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 30.5,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 35,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 40,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 45,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "AW",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "3i",
+    "loftDeg": 19,
+    "lengthIn": 39
+   }
+  ],
+  "extra_heads": [],
+  "notes": "5i loft 23.5 (we have 24), 6i 26.5 (we have 27). 3i 19 deg offered. Lengths match."
+ },
+ {
+  "id": "tm-p7mc-2023",
+  "status": "corrected",
+  "source": "https://www.carlsgolfland.com/taylormade-p-7mc-irons",
+  "heads": [
+   {
+    "code": "3i",
+    "loftDeg": 20,
+    "lengthIn": 39
+   },
+   {
+    "code": "4i",
+    "loftDeg": 23,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 26,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 30,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 34,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 38,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 42.5,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 47,
+    "lengthIn": 35.75
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "3i",
+    "loftDeg": 20,
+    "lengthIn": 39
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Lofts: 4i 23 (we 24), 5i 26 (we 27), 9i 42.5 (we 42), PW 47 (we 46). 3i 20 deg offered. No gap wedge in set (3-PW). Lengths match."
+ },
+ {
+  "id": "tm-qi-irons-2024",
+  "status": "corrected",
+  "source": "https://www.rockbottomgolf.com/golf-clubs/iron-sets/taylormade-golf-qi-irons-7-iron-set-1",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 18.5,
+    "lengthIn": 39.125
+   },
+   {
+    "code": "5i",
+    "loftDeg": 21,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "6i",
+    "loftDeg": 24,
+    "lengthIn": 37.875
+   },
+   {
+    "code": "7i",
+    "loftDeg": 28,
+    "lengthIn": 37.25
+   },
+   {
+    "code": "8i",
+    "loftDeg": 32,
+    "lengthIn": 36.75
+   },
+   {
+    "code": "9i",
+    "loftDeg": 37,
+    "lengthIn": 36.25
+   },
+   {
+    "code": "PW",
+    "loftDeg": 43,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "AW",
+    "loftDeg": 49,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "SW",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "LW",
+    "loftDeg": 59,
+    "lengthIn": 35
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "SW",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "LW",
+    "loftDeg": 59,
+    "lengthIn": 35
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Lofts: 5i 21 (we 21.5), 6i 24 (we 25), 8i 32 (we 32.5), 9i 37 (we 37.5). Lengths: 4i 39.125 (we 38.75), 5i 38.5 (we 38.25), PW 35.75 (we 36), AW 35.5 (we 35.75). SW 54 and LW 59 offered. Retailer table (no OEM page reachable) is identical to the Stealth table; 7i 28 / 37.25 confirmed by Golf Monthly and Scheels."
+ },
+ {
+  "id": "tm-stealth-irons-2022",
+  "status": "corrected",
+  "source": "https://www.tgw.com/golf-guide/taylormade-stealth-irons-review/",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 18.5,
+    "lengthIn": 39.125
+   },
+   {
+    "code": "5i",
+    "loftDeg": 21,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "6i",
+    "loftDeg": 24,
+    "lengthIn": 37.875
+   },
+   {
+    "code": "7i",
+    "loftDeg": 28,
+    "lengthIn": 37.25
+   },
+   {
+    "code": "8i",
+    "loftDeg": 32,
+    "lengthIn": 36.75
+   },
+   {
+    "code": "9i",
+    "loftDeg": 37,
+    "lengthIn": 36.25
+   },
+   {
+    "code": "PW",
+    "loftDeg": 43,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "AW",
+    "loftDeg": 49,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "SW",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "LW",
+    "loftDeg": 59,
+    "lengthIn": 35
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "SW",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "LW",
+    "loftDeg": 59,
+    "lengthIn": 35
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Lofts: 4i 18.5 (we 19), 5i 21 (we 21.5), 6i 24 (we 25), 8i 32 (we 32.5), 9i 37 (we 37.5). Lengths: 4i 39.125 (we 38.75), 5i 38.5 (we 38.25), PW 35.75 (we 36), AW 35.5 (we 35.75). SW 54 and LW 59 offered."
+ },
+ {
+  "id": "tm-mg4",
+  "status": "corrected",
+  "source": "https://fairwayjockey.com/products/taylormade-milled-grind-4-custom-wedge",
+  "heads": [
+   {
+    "code": "46°",
+    "loftDeg": 46,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "48°",
+    "loftDeg": 48,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "50°",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "52°",
+    "loftDeg": 52,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "56°",
+    "loftDeg": 56,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 35
+   },
+   {
+    "code": "60°",
+    "loftDeg": 60,
+    "lengthIn": 35
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts 46-60 in 2 deg steps confirmed (golfbox). Lengths: 56 deg 35.25 (we 35) per Golfbox/Fairway Jockey; 46/48 35.75 and 52 35.5 inferred from the MG3 retailer table (MG4 per-loft table for 46-54 not found) - moderate confidence. Year 2023 (Aug 2023 launch) OK."
+ },
+ {
+  "id": "tm-mg3",
+  "status": "corrected",
+  "source": "https://golfbox.com.au/golf-blog/taylormade-milled-grind-3-wedges",
+  "heads": [
+   {
+    "code": "46°",
+    "loftDeg": 46,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "50°",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "52°",
+    "loftDeg": 52,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "56°",
+    "loftDeg": 56,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 35
+   },
+   {
+    "code": "60°",
+    "loftDeg": 60,
+    "lengthIn": 35
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [
+   "48°"
+  ],
+  "notes": "MG3 lofts: 46/50/52/54/56/58/60 (no 48). Retailer table: 46 = 35.75 (we 35.5), 50/52 = 35.5 (we 52 at 35.25), 54 = 35.25. 56 = 35.25 (we 35) inferred - moderate confidence. Year 2021 OK."
+ },
+ {
+  "id": "tm-spider-tour",
+  "status": "corrected",
+  "source": "https://www.pgatour.com/article/news/equipment-report/2023/09/19/taylormade-spider-putter-unveils-new-tour-series",
+  "heads": [
+   {
+    "code": "PT",
+    "loftDeg": 3,
+    "lengthIn": 34
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Spider Tour series launched Sept 2023 (year 2023, not 2024). Loft 3 deg; lengths 33/34/35 in (34 is fine as standard). Variants: Tour, Tour X, Tour Z, Tour V, Tour S."
+ },
+ {
+  "id": "cobra-ds-adapt-max-dr",
+  "status": "corrected",
+  "source": "https://www.golfdigest.com/story/cobra-ds-adapt-drivers--what-you-need-to-know",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "No 'DS-Adapt Max' model: it is DS-Adapt Max-K (9/10.5/12) and DS-Adapt Max-D (10.5/12 only). Heads listed are Max-K. Standard length 45.5 (X Tour Length is 44.5 = 1 in shorter than standard); we have 45.75. Year 2025 OK."
+ },
+ {
+  "id": "cobra-darkspeed-max-dr",
+  "status": "corrected",
+  "source": "https://2ndswing.com/golf-clubs/drivers/cobra-darkspeed-max-driver/dark-sp-max-new-dvr",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts OK; stock length 45.5 (we 45.75)."
+ },
+ {
+  "id": "cobra-darkspeed-ls-dr",
+  "status": "corrected",
+  "source": "https://www.cobragolf.com/en-au/products/darkspeed-ls-driver",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 8,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "DR",
+    "loftDeg": 8,
+    "lengthIn": 45.5
+   }
+  ],
+  "extra_heads": [],
+  "notes": "8 deg head also offered; stock length 45.5 (we 45.75)."
+ },
+ {
+  "id": "cobra-darkspeed-x-dr",
+  "status": "corrected",
+  "source": "https://www.golfgeardirect.co.uk/shop/golf-clubs/golf-drivers/cobra-darkspeed-x-driver-1650363.html",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.5
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts OK; length 45.5 (we 45.75)."
+ },
+ {
+  "id": "cobra-darkspeed-fw",
+  "status": "corrected",
+  "source": "https://www.scheels.com/p/cobra-darkspeed-x-fairway-wood/15313-F8211RGR3.html?cgid=all",
+  "heads": [
+   {
+    "code": "3W",
+    "loftDeg": 15,
+    "lengthIn": 43
+   },
+   {
+    "code": "5W",
+    "loftDeg": 18,
+    "lengthIn": 42.5
+   },
+   {
+    "code": "7W",
+    "loftDeg": 21,
+    "lengthIn": 42
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "No plain 'Darkspeed Fairway': X (15/18/21 - matches our lofts, rename to 'Darkspeed X Fairway'), Max (15.5/18.5/21.5 at 43/42.5/42) and LS (3+ 13, 3W 14.5, 5W 17.5). 3W length 43 (we 43.25). 7W for X not confirmed on a spec table - moderate confidence."
+ },
+ {
+  "id": "cobra-darkspeed-irons",
+  "status": "corrected",
+  "source": "https://cobragolf.com/en-uk/products/darkspeed-irons",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 18.5,
+    "lengthIn": 39.25
+   },
+   {
+    "code": "5i",
+    "loftDeg": 21,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "6i",
+    "loftDeg": 24,
+    "lengthIn": 37.75
+   },
+   {
+    "code": "7i",
+    "loftDeg": 27,
+    "lengthIn": 37.25
+   },
+   {
+    "code": "8i",
+    "loftDeg": 31.5,
+    "lengthIn": 36.75
+   },
+   {
+    "code": "9i",
+    "loftDeg": 36.5,
+    "lengthIn": 36.25
+   },
+   {
+    "code": "PW",
+    "loftDeg": 42,
+    "lengthIn": 36
+   },
+   {
+    "code": "GW",
+    "loftDeg": 47.5,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "SW",
+    "loftDeg": 54,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "SW",
+    "loftDeg": 54,
+    "lengthIn": 35.5
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Lofts: 4i 18.5 (we 19), 5i 21 (we 21.5), 6i 24 (we 24.5), 7i 27 (we 27.5), 8i 31.5 (we 32), 9i 36.5 (we 37), GW 47.5 (we 47). Lengths 6i-GW match; 4i 39.25 / 5i 38.5 per Cobra UK table (we 38.75/38.25) - low confidence, values only seen via summary. SW 54 / 35.5 offered."
+ }
+]

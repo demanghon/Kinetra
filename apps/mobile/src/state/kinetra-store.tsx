@@ -25,13 +25,15 @@ import {
   type TripodCalibrationSnapshot,
 } from "../domain/tripod-calibration.ts";
 import {
-  buildDefaultBagClubs,
   clampHeightCm,
   DEFAULT_GOLFER_PROFILE,
   formatGpioBits,
   getNextAvailableSlotId,
   type BagClubItem,
   type GolferProfile,
+  newClubId,
+  withClubIds,
+  withoutUntouchedDemoClubs,
 } from "../domain/club-catalog.ts";
 import { buildAnalysisQuery, buildVideoShot } from "../domain/video-analysis.ts";
 import { useSystemResolvedTheme, type ThemeMode } from "../theme/use-kinetra-theme.ts";
@@ -174,6 +176,11 @@ interface KinetraContextValue {
   addBagClub: (club: Omit<BagClubItem, "slotId" | "gpioBits" | "inBag">) => BagClubItem;
   updateBagClub: (slotId: number, patch: Partial<BagClubItem>) => void;
   removeBagClub: (slotId: number) => void;
+  /** Several slot updates + additions in one state change (iron set sync). */
+  applyBagChanges: (
+    updates: Array<{ slotId: number; patch: Partial<BagClubItem> }>,
+    adds: Array<Omit<BagClubItem, "slotId" | "gpioBits" | "inBag">>
+  ) => void;
   resetBagToDefault: () => void;
   golferProfile: GolferProfile;
   updateGolferProfile: (patch: Partial<GolferProfile>) => void;
@@ -208,7 +215,7 @@ interface KinetraContextValue {
   shots: MobileShot[];
   drySwings: MobileShot[];
   /** Records a real swing clip: the shot appears immediately ("ANALYSE…") and is filled by the local analysis. */
-  recordNewShot: (opts: { isDrySwing?: boolean; localVideoUri: string; videoWidth?: number; videoHeight?: number }) => Promise<MobileShot>;
+  recordNewShot: (opts: { isDrySwing?: boolean; localVideoUri: string; videoWidth?: number; videoHeight?: number; shotId?: string }) => Promise<MobileShot>;
   /** Golfer's own bag club currently selected for the session. */
   activeBagClub: BagClubItem | null;
   toggleFavoriteShot: (id: string) => void;
@@ -248,7 +255,7 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [themeMode, setThemeModeState] = useState<ThemeMode>("light");
   const [activeClubSlot, setActiveClubSlotState] = useState<number>(7);
-  const [bagClubs, setBagClubs] = useState<BagClubItem[]>(() => buildDefaultBagClubs());
+  const [bagClubs, setBagClubs] = useState<BagClubItem[]>([]);
   const [golferProfile, setGolferProfile] = useState<GolferProfile>(DEFAULT_GOLFER_PROFILE);
   const [ballType, setBallTypeState] = useState<"range_ball" | "tour_ball">("range_ball");
   // No BLE integration yet: sensors start disconnected (the toggles are demo switches only).
@@ -342,7 +349,9 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
         }
         if (rawBag) {
           const parsed = JSON.parse(rawBag);
-          if (Array.isArray(parsed) && parsed.length > 0) setBagClubs(parsed);
+          // The bag starts empty: demo clubs from earlier builds that the golfer never
+          // touched are dropped once; scanned / edited clubs are kept.
+          if (Array.isArray(parsed)) setBagClubs(withClubIds(withoutUntouchedDemoClubs(parsed)));
         }
         if (rawProfile) {
           const parsed = JSON.parse(rawProfile);
@@ -437,6 +446,7 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
     const slotId = getNextAvailableSlotId(bagClubs);
     const created: BagClubItem = {
       ...club,
+      clubId: newClubId(),
       slotId,
       gpioBits: formatGpioBits(slotId),
       inBag: true,
@@ -461,10 +471,27 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  function applyBagChanges(
+    updates: Array<{ slotId: number; patch: Partial<BagClubItem> }>,
+    adds: Array<Omit<BagClubItem, "slotId" | "gpioBits" | "inBag">>
+  ) {
+    hapticTick();
+    setBagClubs((prev) => {
+      let next = prev.map((c) => {
+        const u = updates.find((x) => x.slotId === c.slotId);
+        return u ? { ...c, ...u.patch } : c;
+      });
+      for (const club of adds) {
+        const slotId = getNextAvailableSlotId(next);
+        next = [...next, { clubId: newClubId(), ...club, slotId, gpioBits: formatGpioBits(slotId), inBag: true }];
+      }
+      return next.sort((a, b) => a.slotId - b.slotId);
+    });
+  }
+
   function resetBagToDefault() {
     hapticTick();
-    setBagClubs(buildDefaultBagClubs());
-    setActiveClubSlotState(7);
+    setBagClubs([]);
   }
 
   function updateGolferProfile(patch: Partial<GolferProfile>) {
@@ -512,11 +539,12 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
     localVideoUri: string;
     videoWidth?: number;
     videoHeight?: number;
+    shotId?: string;
   }): Promise<MobileShot> {
     const club = activeBagClub;
     if (!club) throw new Error("Aucun club dans le sac");
     const isDry = Boolean(opts.isDrySwing);
-    const id = `shot-${Date.now()}`;
+    const id = opts.shotId ?? `shot-${Date.now()}`;
     const angleLabel = detectedAngle === "face_on" ? "Face-On" : "DTL";
     const common = {
       base: INITIAL_SHOT_TELEMETRY[0] as MobileShot,
@@ -707,6 +735,7 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
     addBagClub,
     updateBagClub,
     removeBagClub,
+    applyBagChanges,
     resetBagToDefault,
     golferProfile,
     updateGolferProfile,

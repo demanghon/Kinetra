@@ -13,7 +13,7 @@ import type { CameraAngle, MobileShot, RealMediaPipeVideoData } from "./metric-c
 
 export interface AnalysisContext {
   profile: GolferProfile;
-  club: Pick<BagClubItem, "slotId" | "name" | "lengthIn" | "lieDeg" | "shaftModel">;
+  club: Pick<BagClubItem, "slotId" | "clubId" | "name" | "lengthIn" | "lieDeg" | "shaftModel">;
 }
 
 /** Query string for `POST /api/analyze-video` (companion, local network only). */
@@ -101,6 +101,7 @@ export function buildVideoShot(opts: {
     badge: opts.badge,
     timestamp: opts.timestamp,
     clubSlotId: ctx.club.slotId,
+    clubId: ctx.club.clubId,
     clubName: ctx.club.name,
     shaftModel: ctx.club.shaftModel || "—",
     ballType: opts.ballType,

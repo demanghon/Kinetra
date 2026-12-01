@@ -1,0 +1,1218 @@
+[
+ {
+  "id": "mizuno-st-max-230-dr",
+  "status": "corrected",
+  "source": "https://golf.com/gear/mizuno-st-max-series-driver-woods/ ; https://www.carlsgolfland.com/mizuno-st-max-230-driver",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9.5,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45.75
+   }
+  ],
+  "extra_heads": [
+   "DR 9°"
+  ],
+  "notes": "Lofts are 9.5/10.5/12 (no 9°). Launched Jan 2024, so year should be 2024 not 2023."
+ },
+ {
+  "id": "mizuno-st-z-230-dr",
+  "status": "corrected",
+  "source": "https://scottsdalegolf.co.uk/shop/mizuno-st-z-230-golf-driver-mens-right-or-left-handed (spec via search snippets)",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9.5,
+    "lengthIn": 45
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [
+   "DR 9°"
+  ],
+  "notes": "Lofts 9.5/10.5 (not 9). Retailer tables list 45 in standard length (not 45.75); not confirmed on OEM site. Year 2023 ok."
+ },
+ {
+  "id": "mizuno-pro-241",
+  "status": "corrected",
+  "source": "https://www.carlsgolfland.com/mizuno-pro-241-irons",
+  "heads": [
+   {
+    "code": "3i",
+    "loftDeg": 21,
+    "lengthIn": 39.25
+   },
+   {
+    "code": "4i",
+    "loftDeg": 24,
+    "lengthIn": 38.75
+   },
+   {
+    "code": "5i",
+    "loftDeg": 27,
+    "lengthIn": 38.25
+   },
+   {
+    "code": "6i",
+    "loftDeg": 30,
+    "lengthIn": 37.75
+   },
+   {
+    "code": "7i",
+    "loftDeg": 34,
+    "lengthIn": 37.25
+   },
+   {
+    "code": "8i",
+    "loftDeg": 38,
+    "lengthIn": 36.75
+   },
+   {
+    "code": "9i",
+    "loftDeg": 42,
+    "lengthIn": 36.25
+   },
+   {
+    "code": "PW",
+    "loftDeg": 46,
+    "lengthIn": 35.75
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "3i",
+    "loftDeg": 21,
+    "lengthIn": 39.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Lofts all correct; set is 3-PW, no GW. Published lengths are 0.25 in longer than ours on 4i-9i (USGA method). Mizuno 2024+ US spec pages publish lengths by the USGA/R&A method (~0.25 in longer than Mizuno's older/traditional numbers for the same physical club); values here are as published. OEM page no longer online (replaced by Pro S-1)."
+ },
+ {
+  "id": "mizuno-pro-243",
+  "status": "corrected",
+  "source": "https://mizunogolf.com/us/golf-clubs/mp-series/mizuno-pro-243/club-specification/",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 22,
+    "lengthIn": 38.75
+   },
+   {
+    "code": "5i",
+    "loftDeg": 25,
+    "lengthIn": 38.25
+   },
+   {
+    "code": "6i",
+    "loftDeg": 28,
+    "lengthIn": 37.75
+   },
+   {
+    "code": "7i",
+    "loftDeg": 32,
+    "lengthIn": 37.25
+   },
+   {
+    "code": "8i",
+    "loftDeg": 36,
+    "lengthIn": 36.75
+   },
+   {
+    "code": "9i",
+    "loftDeg": 40,
+    "lengthIn": 36.25
+   },
+   {
+    "code": "PW",
+    "loftDeg": 44,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "GW",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "GW",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Every loft in our list is 1° too weak (7i is 32 not 33, PW 44 not 45). GW 48° offered. 4i-9i lengths +0.25 in vs ours. Mizuno 2024+ US spec pages publish lengths by the USGA/R&A method (~0.25 in longer than Mizuno's older/traditional numbers for the same physical club); values here are as published."
+ },
+ {
+  "id": "mizuno-pro-245",
+  "status": "corrected",
+  "source": "https://mizunogolf.com/us/golf-clubs/mp-series/mizuno-pro-245/club-specification/",
+  "heads": [
+   {
+    "code": "2i",
+    "loftDeg": 16.5,
+    "lengthIn": 39.75
+   },
+   {
+    "code": "3i",
+    "loftDeg": 19,
+    "lengthIn": 39.25
+   },
+   {
+    "code": "4i",
+    "loftDeg": 21.5,
+    "lengthIn": 38.75
+   },
+   {
+    "code": "5i",
+    "loftDeg": 24,
+    "lengthIn": 38.25
+   },
+   {
+    "code": "6i",
+    "loftDeg": 27,
+    "lengthIn": 37.75
+   },
+   {
+    "code": "7i",
+    "loftDeg": 30,
+    "lengthIn": 37.25
+   },
+   {
+    "code": "8i",
+    "loftDeg": 34,
+    "lengthIn": 36.75
+   },
+   {
+    "code": "9i",
+    "loftDeg": 38,
+    "lengthIn": 36.25
+   },
+   {
+    "code": "PW",
+    "loftDeg": 43,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "GW",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "2i",
+    "loftDeg": 16.5,
+    "lengthIn": 39.75
+   },
+   {
+    "code": "3i",
+    "loftDeg": 19,
+    "lengthIn": 39.25
+   },
+   {
+    "code": "GW",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   }
+  ],
+  "extra_heads": [],
+  "notes": "User's set. OEM: 4i 21.5 (ours 21), 9i 38 (ours 39), PW 43 (ours 44); 5i-8i correct. GW offered at 48°/35.5 in (RH 2-GW, LH 4-GW). Published lengths: 4i 38.75, 5i 38.25, 6i 37.75, 7i 37.25, 8i 36.75, 9i 36.25 (+0.25 vs ours), PW 35.75 (same). Mizuno 2024+ US spec pages publish lengths by the USGA/R&A method (~0.25 in longer than Mizuno's older/traditional numbers for the same physical club); values here are as published. Traditional-method equivalents are 38.5/38/37.5/37/36.5/36/35.5/35.25."
+ },
+ {
+  "id": "mizuno-jpx925-forged",
+  "status": "corrected",
+  "source": "https://mizunogolf.com/us/golf-clubs/jpx925-series/jpx925-forged/club-specification/",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 21,
+    "lengthIn": 38.75
+   },
+   {
+    "code": "5i",
+    "loftDeg": 24,
+    "lengthIn": 38.25
+   },
+   {
+    "code": "6i",
+    "loftDeg": 27,
+    "lengthIn": 37.75
+   },
+   {
+    "code": "7i",
+    "loftDeg": 30,
+    "lengthIn": 37.25
+   },
+   {
+    "code": "8i",
+    "loftDeg": 34,
+    "lengthIn": 36.75
+   },
+   {
+    "code": "9i",
+    "loftDeg": 38,
+    "lengthIn": 36.25
+   },
+   {
+    "code": "PW",
+    "loftDeg": 43,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "GW",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "GW",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   }
+  ],
+  "extra_heads": [],
+  "notes": "9i 38 (ours 39), PW 43 (ours 44); GW 48 offered. 4i-9i lengths +0.25 vs ours. Mizuno 2024+ US spec pages publish lengths by the USGA/R&A method (~0.25 in longer than Mizuno's older/traditional numbers for the same physical club); values here are as published. Launched autumn 2024 (2025 line); year 2024 acceptable."
+ },
+ {
+  "id": "mizuno-jpx925-hot-metal",
+  "status": "corrected",
+  "source": "https://mizunogolf.com/us/golf-clubs/jpx925-series/jpx925-hot-metals/club-specification/",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 19,
+    "lengthIn": 38.75
+   },
+   {
+    "code": "5i",
+    "loftDeg": 22,
+    "lengthIn": 38.25
+   },
+   {
+    "code": "6i",
+    "loftDeg": 25,
+    "lengthIn": 37.75
+   },
+   {
+    "code": "7i",
+    "loftDeg": 28,
+    "lengthIn": 37.25
+   },
+   {
+    "code": "8i",
+    "loftDeg": 32.5,
+    "lengthIn": 36.75
+   },
+   {
+    "code": "9i",
+    "loftDeg": 37,
+    "lengthIn": 36.25
+   },
+   {
+    "code": "PW",
+    "loftDeg": 42,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "GW",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "SW",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "GW",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "SW",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "7i 28 (ours 29), 8i 32.5 (33), 9i 37 (38), PW 42 (43); GW 48 and SW 54 offered. PW length 35.75 (ours 36). Mizuno 2024+ US spec pages publish lengths by the USGA/R&A method (~0.25 in longer than Mizuno's older/traditional numbers for the same physical club); values here are as published."
+ },
+ {
+  "id": "mizuno-st-max-230-fw",
+  "status": "corrected",
+  "source": "https://golfbox.com.au/clubs/mizuno-st-max-230-fairway-wood ; https://golf.com/gear/mizuno-st-max-series-driver-woods/",
+  "heads": [
+   {
+    "code": "3W",
+    "loftDeg": 15,
+    "lengthIn": 43.25
+   },
+   {
+    "code": "5W",
+    "loftDeg": 18,
+    "lengthIn": 42.75
+   },
+   {
+    "code": "7W",
+    "loftDeg": 21,
+    "lengthIn": 42.25
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts correct. Lengths at 60° lie: 5W 42.75 (ours 42.5), 7W 42.25 (ours 42); 3W 43.25 same (UK retailer lists 43/42.5/42 measured at standard lie). Launched Jan 2024: year should be 2024."
+ },
+ {
+  "id": "mizuno-st-z-220-dr",
+  "status": "corrected",
+  "source": "https://golf.com/gear/drivers/mizuno-new-st-x-and-st-z-220-drivers-fairways-hybrids-first-look/",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9.5,
+    "lengthIn": 45
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [
+   "DR 9°"
+  ],
+  "notes": "Lofts 9.5/10.5 (not 9). Standard length 45 in per retailers (45.75 was J-spec only). Year 2022 ok."
+ },
+ {
+  "id": "mizuno-st-x-220-dr",
+  "status": "corrected",
+  "source": "https://golfbox.com.au/golf-blog/mizuno-st-220-drivers-fairway-woods-and-hybrids",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts correct. Standard length 45 in (45.75 is J-Spec). Year 2022 ok."
+ },
+ {
+  "id": "mizuno-st-z-220-fw",
+  "status": "corrected",
+  "source": "https://www.2ndswing.com/mizuno/fairway-woods/st-z/",
+  "heads": [
+   {
+    "code": "3W",
+    "loftDeg": 15,
+    "lengthIn": 43
+   },
+   {
+    "code": "5W",
+    "loftDeg": 18,
+    "lengthIn": 42.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "No 'ST-Z 220' fairway exists. The 220 generation fairway is ST-X 220 (3W 16, 5W 18.5, 7W 21.5, 43.25 in 3W). The 15/18 lofts match the earlier 'ST-Z' fairway (2021 model, launched early 2021): rename to 'ST-Z Fairway' year 2021; 3W length 43 (ours 43.25)."
+ },
+ {
+  "id": "mizuno-clk-hybrid",
+  "status": "corrected",
+  "source": "https://2ndswing.com/golf-clubs/hybrids/mizuno-2020-clk-hybrid",
+  "heads": [
+   {
+    "code": "2H",
+    "loftDeg": 16,
+    "lengthIn": 41
+   },
+   {
+    "code": "3H",
+    "loftDeg": 19,
+    "lengthIn": 40.5
+   },
+   {
+    "code": "4H",
+    "loftDeg": 22,
+    "lengthIn": 40
+   },
+   {
+    "code": "5H",
+    "loftDeg": 25,
+    "lengthIn": 39.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts correct. Lengths are 0.25 in longer than ours on all heads. No 2022 CLK: original CLK 2017, refreshed 'CLK' (2020). Year should be 2020."
+ },
+ {
+  "id": "mizuno-pro-fli-hi",
+  "status": "corrected",
+  "source": "https://www.golfio.com/products/mizuno-pro-fli-hi-utility-iron-2022 ; https://mizunogolf.com/us/golf-clubs/mp-series/mizuno-pro-fli-hi/club-specification/",
+  "heads": [
+   {
+    "code": "2i",
+    "loftDeg": 16.5,
+    "lengthIn": 39.75
+   },
+   {
+    "code": "3i",
+    "loftDeg": 19,
+    "lengthIn": 39.25
+   },
+   {
+    "code": "4i",
+    "loftDeg": 21.5,
+    "lengthIn": 38.75
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "2i",
+    "loftDeg": 16.5,
+    "lengthIn": 39.75
+   }
+  ],
+  "extra_heads": [
+   "3H",
+   "4H",
+   "5H"
+  ],
+  "notes": "Pro Fli-Hi is a hollow utility/driving IRON (not a hybrid), numbered 2/3/4 at 16.5/19/21.5. Our 3H/4H/5H at 18/21/24 do not exist. Model generations: 2022 (launched with Pro 22x), 2024, and current 2026 version (lengths 40/39.5/39 on OEM page). Category should be iron/utility."
+ },
+ {
+  "id": "mizuno-pro-221",
+  "status": "corrected",
+  "source": "https://www.globalgolf.com/golf-clubs/1060670-mizuno-pro-221-iron-set",
+  "heads": [
+   {
+    "code": "3i",
+    "loftDeg": 21,
+    "lengthIn": 39
+   },
+   {
+    "code": "4i",
+    "loftDeg": 24,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 27,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 30,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 34,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 38,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 42,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 46,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "3i",
+    "loftDeg": 21,
+    "lengthIn": 39
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Lofts correct; 3i offered, no GW. PW length 35.5 (ours 35.75). Launched Sept 2021 as 2022 line; year ok."
+ },
+ {
+  "id": "mizuno-pro-223",
+  "status": "corrected",
+  "source": "https://www.globalgolf.com/golf-clubs/1060672-mizuno-pro-223-iron-set/",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 22,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 25,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 28,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 32,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 36,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 41,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 46,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "GW",
+    "loftDeg": 51,
+    "lengthIn": 35.25
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "GW",
+    "loftDeg": 51,
+    "lengthIn": 35.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "4i-8i lofts 1° stronger than ours (7i 32 not 33); 9i 41 ok; PW 46 (ours 45). GW 51 offered. PW length 35.5 (ours 35.75)."
+ },
+ {
+  "id": "mizuno-pro-225",
+  "status": "corrected",
+  "source": "https://www.globalgolf.com/golf-clubs/1060673-mizuno-pro-225-iron-set/",
+  "heads": [
+   {
+    "code": "2i",
+    "loftDeg": 16.5,
+    "lengthIn": 39.5
+   },
+   {
+    "code": "3i",
+    "loftDeg": 19,
+    "lengthIn": 39
+   },
+   {
+    "code": "4i",
+    "loftDeg": 21.5,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 24,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 27,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 30,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 34,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 39,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 44,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "GW",
+    "loftDeg": 49,
+    "lengthIn": 35.25
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "2i",
+    "loftDeg": 16.5,
+    "lengthIn": 39.5
+   },
+   {
+    "code": "3i",
+    "loftDeg": 19,
+    "lengthIn": 39
+   },
+   {
+    "code": "GW",
+    "loftDeg": 49,
+    "lengthIn": 35.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "4i 21.5 (ours 21); rest correct. GW 49 offered. PW length 35.5 (ours 35.75)."
+ },
+ {
+  "id": "mizuno-jpx923-tour",
+  "status": "corrected",
+  "source": "https://www.tgw.com/golf-guide/mizuno-jpx-923-tour-irons-review/",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 24,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 27,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 30,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 34,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 38,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 42,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 46,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "GW",
+    "loftDeg": 51,
+    "lengthIn": 35.25
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "GW",
+    "loftDeg": 51,
+    "lengthIn": 35.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "4i 24 (ours 23), 5i 27 (ours 26); 6i-PW correct. GW 51 offered. PW length 35.5 (ours 35.75). Launched Sept 2022; year ok."
+ },
+ {
+  "id": "mizuno-jpx923-forged",
+  "status": "corrected",
+  "source": "https://www.tgw.com/golf-guide/mizuno-jpx-923-forged-irons-review/",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 21,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 24,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 27,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 30,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 34,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 39,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 44,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "GW",
+    "loftDeg": 49,
+    "lengthIn": 35.25
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "GW",
+    "loftDeg": 49,
+    "lengthIn": 35.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "7i 30 (ours 30.5), 8i 34 (ours 34.5). GW 49 offered. PW length 35.5 (ours 35.75)."
+ },
+ {
+  "id": "mizuno-jpx923-hot-metal",
+  "status": "corrected",
+  "source": "https://www.tgw.com/golf-guide/mizuno-jpx-923-hot-metal-irons-review/",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 19,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 22,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 25,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 28.5,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 33,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 37.5,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 42.5,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "GW",
+    "loftDeg": 48,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "SW",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "LW",
+    "loftDeg": 60,
+    "lengthIn": 35.25
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "GW",
+    "loftDeg": 48,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "SW",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "LW",
+    "loftDeg": 60,
+    "lengthIn": 35.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Lofts 0.5° stronger than ours on 4i-7i/9i/PW (4i 19, 5i 22, 6i 25, 7i 28.5, 9i 37.5, PW 42.5); 8i 33 ok. Lengths 0.25 in shorter than ours on 4i-9i and 0.5 on PW (35.5 vs 36). GW/SW/LW offered."
+ },
+ {
+  "id": "mizuno-jpx921-forged",
+  "status": "corrected",
+  "source": "https://golfbox.com.au/clearance/mizuno-jpx921-forged-iron-steel-shaft",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 21,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 24,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 27,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 31,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 35,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 40,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 45,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "GW",
+    "loftDeg": 50,
+    "lengthIn": 35.25
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "GW",
+    "loftDeg": 50,
+    "lengthIn": 35.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "9i 40 (ours 39.5), PW 45 (ours 44). GW 50 offered (TGW lists 35.5 in, Golfbox 35.25). PW length 35.5 (ours 35.75). Launched Aug 2020; year ok."
+ },
+ {
+  "id": "mizuno-jpx921-hot-metal",
+  "status": "corrected",
+  "source": "https://www.tgw.com/golf-guide/mizuno-jpx-921-hot-metal-irons-review/",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 19,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 22,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 25,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 29,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 34,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 39,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 44,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "GW",
+    "loftDeg": 49,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "SW",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "LW",
+    "loftDeg": 59,
+    "lengthIn": 35.25
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "GW",
+    "loftDeg": 49,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "SW",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "LW",
+    "loftDeg": 59,
+    "lengthIn": 35.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "4i 19 (ours 20), 5i 22 (23), 6i 25 (26), 8i 34 (33), 9i 39 (38), PW 44 (43); 7i 29 ok (confirmed by Golfio, Golf Digest). Lengths 0.25 shorter than ours on 4i-9i, 0.5 on PW."
+ },
+ {
+  "id": "mizuno-mp20-mb",
+  "status": "corrected",
+  "source": "https://golfbox.com.au/golf-blog/mizuno-mp20-irons-review-mp20-mb-mp20-mmc-mp20-hmb",
+  "heads": [
+   {
+    "code": "3i",
+    "loftDeg": 21,
+    "lengthIn": 39
+   },
+   {
+    "code": "4i",
+    "loftDeg": 24,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 27,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 30,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 34,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 38,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 42,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 46,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "3i",
+    "loftDeg": 21,
+    "lengthIn": 39
+   }
+  ],
+  "extra_heads": [],
+  "notes": "6i-PW lofts 1° too weak in ours (6i 30, 7i 34, 8i 38, 9i 42, PW 46). Set is 3-PW. Lengths not on source; assumed Mizuno traditional standard (PW 35.5, unverified). Launched Sept 2019 (sold as 2020 line)."
+ },
+ {
+  "id": "mizuno-t22",
+  "status": "corrected",
+  "source": "https://golfbox.com.au/golf-blog/mizuno-t22-wedges",
+  "heads": [
+   {
+    "code": "46°",
+    "loftDeg": 46,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "48°",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "50°",
+    "loftDeg": 50,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "52°",
+    "loftDeg": 52,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "56°",
+    "loftDeg": 56,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "60°",
+    "loftDeg": 60,
+    "lengthIn": 35.25
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Stock RH lofts 46-60 (US custom range 45-62). Retail tables list 35.25 in for most grinds (S-grind low lofts 35.5); ours 35.0 for 56-60 and 35.5 for 50 differ by 0.25. Launched Sept 2021; year 2022 is borderline (2021 launch)."
+ },
+ {
+  "id": "mizuno-es21",
+  "status": "corrected",
+  "source": "https://www.golfmonthly.com/gear/gear-news/mizuno-es21-wedge-revealed-203022",
+  "heads": [
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "56°",
+    "loftDeg": 56,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "60°",
+    "loftDeg": 60,
+    "lengthIn": 35.25
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [
+   "46°",
+   "48°",
+   "50°",
+   "52°"
+  ],
+  "notes": "ES21 only offered 54-60° (standard or wide sole), RH only. Standard length 35.25 (ours 35.0 for 56-60). Launched Oct 2020: year should be 2020."
+ },
+ {
+  "id": "mizuno-t24",
+  "status": "corrected",
+  "source": "https://golfonline.co.uk/mizuno-t24-white-satin-wedge",
+  "heads": [
+   {
+    "code": "46°",
+    "loftDeg": 46,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "48°",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "50°",
+    "loftDeg": 50,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "52°",
+    "loftDeg": 52,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "56°",
+    "loftDeg": 56,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "60°",
+    "loftDeg": 60,
+    "lengthIn": 35.25
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts 46-60 correct. Lengths: 46/48 35.5, 50-60 35.25 (ours 50° 35.5 and 56-60° 35.0 differ by 0.25). Launched autumn 2023 (Hot List 2024); year 2024 acceptable."
+ }
+]

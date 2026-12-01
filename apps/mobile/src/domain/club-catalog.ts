@@ -16,6 +16,8 @@ export interface GolferProfile {
 
 export interface BagClubItem {
   slotId: number;
+  /** Stable identity of this physical club: shots are attributed by it, never by the reusable slot number. */
+  clubId?: string;
   gpioBits: string;
   code: string;
   name: string;
@@ -27,7 +29,13 @@ export interface BagClubItem {
   shaftFlex: ShaftFlex;
   shaftModel: string;
   lengthIn: number;
+  /** true once the golfer measured the club (flat method, REQ-IMU-012); otherwise catalog length. */
+  lengthMeasured?: boolean;
   lieDeg: number;
+  /** « Je ne sais pas » chosen for the flex (REQ-BAG-012): R stored, shown « à confirmer ». */
+  flexToConfirm?: boolean;
+  /** Loft is a typical value (free-text model or gap wedge missing from the catalog), not the spec sheet. */
+  loftTypical?: boolean;
   shaftEI: number;
   targetSmash: number;
   targetSpinRpm: number;
@@ -96,7 +104,9 @@ export function clubNameForCode(code: string): string {
   if (c === "AW" || c === "GW" || c === "UW") return "Gap Wedge";
   if (c === "SW") return "Sand Wedge";
   if (c === "LW") return "Lob Wedge";
-  let m = c.match(/^(\d)W$/);
+  if (c === "HW") return "Heavenwood";
+  if (c === "3HL") return "Bois 3 HL";
+  let m = c.match(/^(\d{1,2})W$/);
   if (m) return `Bois ${m[1]}`;
   m = c.match(/^(\d)H$/);
   if (m) return `Hybride ${m[1]}`;
@@ -108,10 +118,10 @@ export function clubNameForCode(code: string): string {
 }
 
 const IRON_STD_LENGTH_IN: Record<string, number> = {
-  "3I": 39, "4I": 38.5, "5I": 38, "6I": 37.5, "7I": 37, "8I": 36.5, "9I": 36, PW: 35.75, AW: 35.5, GW: 35.5, UW: 35.5,
+  "2I": 39.5, "3I": 39, "4I": 38.5, "5I": 38, "6I": 37.5, "7I": 37, "8I": 36.5, "9I": 36, PW: 35.75, AW: 35.5, GW: 35.5, UW: 35.5,
 };
 const IRON_LIE_STEP_FROM_7: Record<string, number> = {
-  "3I": -2, "4I": -1.5, "5I": -1, "6I": -0.5, "7I": 0, "8I": 0.5, "9I": 1, PW: 1.5, AW: 1.5, GW: 1.5, UW: 1.5,
+  "2I": -2.5, "3I": -2, "4I": -1.5, "5I": -1, "6I": -0.5, "7I": 0, "8I": 0.5, "9I": 1, PW: 1.5, AW: 1.5, GW: 1.5, UW: 1.5,
 };
 const FAIRWAY_STD: Record<string, [number, number]> = { "3W": [43.25, 57], "5W": [42.5, 57.5], "7W": [42, 58], "9W": [41.5, 58.5] };
 const HYBRID_STD: Record<string, [number, number]> = {
@@ -173,9 +183,11 @@ function presetCategory(family: ClubFamilySpec, code: string): ClubCategory {
  * family in `club-catalog-data.ts`.
  */
 export const OFFLINE_CLUB_CATALOG: OfflineClubPreset[] = CLUB_FAMILIES.flatMap((family) =>
-  family.heads.map(([code, loftDeg]) => {
+  family.heads.map(([code, loftDeg, oemLengthIn]) => {
     const category = presetCategory(family, code);
-    const { lengthIn, lieDeg } = standardLengthLie(category, code, loftDeg, family);
+    const std = standardLengthLie(category, code, loftDeg, family);
+    const lengthIn = oemLengthIn ?? std.lengthIn;
+    const lieDeg = std.lieDeg;
     return {
       id: `${family.id}-${code.replace("°", "deg").toLowerCase()}-${String(loftDeg).replace(".", "p")}`,
       familyId: family.id,
@@ -196,6 +208,16 @@ export const OFFLINE_CLUB_CATALOG: OfflineClubPreset[] = CLUB_FAMILIES.flatMap((
   })
 );
 
+/**
+ * The bag starts empty (clubs are only stored once the golfer validates them). Earlier builds
+ * seeded a demo bag: drops every stored club still identical to its demo entry, keeps the rest.
+ */
+export function withoutUntouchedDemoClubs(stored: BagClubItem[]): BagClubItem[] {
+  const demo = new Map(buildDefaultBagClubs().map((c) => [c.slotId, JSON.stringify(c)]));
+  return stored.filter((c) => demo.get(c.slotId) !== JSON.stringify(c));
+}
+
+/** Former demo bag (kept for tests and fixtures, never loaded as the golfer's bag). */
 export function buildDefaultBagClubs(): BagClubItem[] {
   return [
     {
@@ -445,11 +467,26 @@ export function formatGpioBits(slotId: number): string {
  * Computes real per-club averages strictly from recorded non-dry shots for that club slot.
  * Never fabricates ball-flight metrics for video-only shots (carryDistanceM === 0).
  */
+/** New random club identity (local only). */
+export function newClubId(): string {
+  return `club-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** Stored clubs from earlier builds get an identity once; their slot-only shots no longer attach to them. */
+export function withClubIds(clubs: BagClubItem[]): BagClubItem[] {
+  return clubs.map((c) => (c.clubId ? c : { ...c, clubId: newClubId() }));
+}
+
+/**
+ * Averages of the shots hit with this club. Shots are matched by `clubId`; a shot without one
+ * (recorded before club identities, or demo data) is never attributed to a club — slot numbers
+ * are reused when the bag changes, so matching on them showed another club's distances.
+ */
 export function computeClubAverageMetrics(
-  slotId: number,
+  club: Pick<BagClubItem, "slotId" | "clubId">,
   shots: MobileShot[]
 ): ClubAverageMetrics {
-  const matching = shots.filter((s) => !s.isDrySwing && s.clubSlotId === slotId);
+  const matching = shots.filter((s) => !s.isDrySwing && !!s.clubId && s.clubId === club.clubId);
   if (matching.length === 0) {
     return {
       shotCount: 0,

@@ -50,7 +50,7 @@ export default function ClubDetailScreen() {
   );
 
   const averages = useMemo(
-    () => (club ? computeClubAverageMetrics(club.slotId, shots) : null),
+    () => (club ? computeClubAverageMetrics(club, shots) : null),
     [club, shots]
   );
 
@@ -177,23 +177,16 @@ export default function ClubDetailScreen() {
                 {brandLine}
               </Text>
               <Text style={[styles.heroSub, { color: palette.textSecondary }]} numberOfLines={1}>
-                {club.shaftMaterial} · {SHAFT_FLEX_LABELS[club.shaftFlex]}
+                {[club.shaftModel, club.shaftMaterial, SHAFT_FLEX_LABELS[club.shaftFlex]].filter(Boolean).join(" · ")}
               </Text>
 
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setEditorTab("video");
-                  setEditorOpen(true);
-                }}
-                style={({ pressed }) => [
-                  styles.videoScanBtn,
-                  { backgroundColor: palette.cobaltPrimary, opacity: pressed ? 0.8 : 1 },
-                ]}
-              >
-                <MaterialCommunityIcons name="camera-outline" size={16} color="#FFFFFF" />
-                <Text style={styles.videoScanBtnText}>Mettre à jour par vidéo</Text>
-              </Pressable>
+              {club.flexToConfirm || club.loftTypical || !club.lengthMeasured ? (
+                <View style={styles.flagRow}>
+                  {!club.lengthMeasured ? <Flag text="Longueur à mesurer" /> : null}
+                  {club.flexToConfirm ? <Flag text="Flex à confirmer" /> : null}
+                  {club.loftTypical ? <Flag text="Loft typique" /> : null}
+                </View>
+              ) : null}
             </View>
           </View>
 
@@ -228,7 +221,7 @@ export default function ClubDetailScreen() {
                   Longueur · Lie
                 </Text>
                 <Text style={[styles.specVal, { color: palette.textPrimary }]}>
-                  {club.lengthIn}&quot; · {club.lieDeg}°
+                  {club.lengthIn}&quot;{club.lengthMeasured ? " (mesurée)" : " (catalogue)"} · {club.lieDeg}°
                 </Text>
               </View>
             </View>
@@ -371,6 +364,9 @@ export default function ClubDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  flagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
+  flag: { backgroundColor: "rgba(249,115,22,0.14)", paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  flagText: { color: "#C2410C", fontSize: 11.5, fontWeight: "700" },
   root: { flex: 1 },
   safe: { flex: 1, backgroundColor: "transparent" },
   header: {
@@ -515,3 +511,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 });
+
+/** Small orange tag for values still to check (REQ-BAG-012, REQ-IMU-012). */
+function Flag({ text }: { text: string }) {
+  return (
+    <View style={styles.flag}>
+      <Text style={styles.flagText}>{text}</Text>
+    </View>
+  );
+}

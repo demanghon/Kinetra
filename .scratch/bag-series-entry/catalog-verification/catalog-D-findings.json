@@ -1,0 +1,929 @@
+[
+ {
+  "id": "ping-g440-max-dr",
+  "status": "corrected",
+  "source": "https://ping.com/clubs/drivers/g440-max",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 46
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 46
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 46
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Standard length 46\" (ALTA CB Blue 50), not 45.75; 45.5\" with PING Tour 2.0/aftermarket shafts. Lofts OK."
+ },
+ {
+  "id": "ping-g440-lst-dr",
+  "status": "corrected",
+  "source": "https://eu.ping.com/en-gb/clubs/drivers/g440-lst",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 46
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 46
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Length 46\" (not 45.75). Lofts OK."
+ },
+ {
+  "id": "ping-g440-sft-dr",
+  "status": "corrected",
+  "source": "https://ca.ping.com/Clubs/Drivers/G440-SFT",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 46
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 46
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 46
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Length 46\" (not 45.75); 9.0° loft option also offered."
+ },
+ {
+  "id": "ping-g430-max-dr",
+  "status": "ok",
+  "source": "https://ping.com/en-us/clubs/drivers/g430-max",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "45.75\" with ALTA CB 55; 45.25\" with PING Tour/Kai'Li/HZRDUS."
+ },
+ {
+  "id": "ping-g430-max10k-dr",
+  "status": "ok",
+  "source": "https://ping.com/en-us/clubs/drivers/g430-max-10k",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 12,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Launched Jan 2024 (2024 OK)."
+ },
+ {
+  "id": "ping-g430-lst-dr",
+  "status": "ok",
+  "source": "https://ping.com/en-us/clubs/drivers/g430-lst",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9,
+    "lengthIn": 45.75
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "45.75\" with ALTA CB 55 Black."
+ },
+ {
+  "id": "ping-g430-sft-dr",
+  "status": "ok",
+  "source": "https://ping.com/en-us/clubs/drivers/g430-sft",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.75
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "10.5° only."
+ },
+ {
+  "id": "ping-g440-fw",
+  "status": "corrected",
+  "source": "https://ping.com/en-us/clubs/fairways/g440-max",
+  "heads": [
+   {
+    "code": "3W",
+    "loftDeg": 15,
+    "lengthIn": 43
+   },
+   {
+    "code": "4W",
+    "loftDeg": 17,
+    "lengthIn": 43
+   },
+   {
+    "code": "5W",
+    "loftDeg": 19,
+    "lengthIn": 42.5
+   },
+   {
+    "code": "7W",
+    "loftDeg": 21,
+    "lengthIn": 42
+   },
+   {
+    "code": "9W",
+    "loftDeg": 24,
+    "lengthIn": 41.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "4W",
+    "loftDeg": 17,
+    "lengthIn": 43
+   },
+   {
+    "code": "9W",
+    "loftDeg": 24,
+    "lengthIn": 41.5
+   }
+  ],
+  "extra_heads": [],
+  "notes": "5W is 19° (not 18); 3W length 43\" (not 43.25). 4W and 9W also offered."
+ },
+ {
+  "id": "ping-g430-fw",
+  "status": "corrected",
+  "source": "https://ping.com/en-us/clubs/fairways/g430-max",
+  "heads": [
+   {
+    "code": "3W",
+    "loftDeg": 15,
+    "lengthIn": 43
+   },
+   {
+    "code": "5W",
+    "loftDeg": 18,
+    "lengthIn": 42.5
+   },
+   {
+    "code": "7W",
+    "loftDeg": 21,
+    "lengthIn": 42
+   },
+   {
+    "code": "9W",
+    "loftDeg": 24,
+    "lengthIn": 41.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "9W",
+    "loftDeg": 24,
+    "lengthIn": 41.5
+   }
+  ],
+  "extra_heads": [],
+  "notes": "3W length 43\" (not 43.25). 9W also offered."
+ },
+ {
+  "id": "ping-g440-hy",
+  "status": "corrected",
+  "source": "https://ping.com/en-us/clubs/hybrids/g440",
+  "heads": [
+   {
+    "code": "2H",
+    "loftDeg": 17,
+    "lengthIn": 40.75
+   },
+   {
+    "code": "3H",
+    "loftDeg": 20,
+    "lengthIn": 40.25
+   },
+   {
+    "code": "4H",
+    "loftDeg": 23,
+    "lengthIn": 39.75
+   },
+   {
+    "code": "5H",
+    "loftDeg": 26,
+    "lengthIn": 39.25
+   },
+   {
+    "code": "6H",
+    "loftDeg": 30,
+    "lengthIn": 38.75
+   },
+   {
+    "code": "7H",
+    "loftDeg": 34,
+    "lengthIn": 38.25
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "6H",
+    "loftDeg": 30,
+    "lengthIn": 38.75
+   },
+   {
+    "code": "7H",
+    "loftDeg": 34,
+    "lengthIn": 38.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "3H is 20° (not 19), 4H 23° (not 22). Lengths OK. 6H/7H also offered."
+ },
+ {
+  "id": "ping-g430-hy",
+  "status": "ok",
+  "source": "https://ping.com/en-us/clubs/hybrids/g430",
+  "heads": [
+   {
+    "code": "2H",
+    "loftDeg": 17,
+    "lengthIn": 40.75
+   },
+   {
+    "code": "3H",
+    "loftDeg": 19,
+    "lengthIn": 40.25
+   },
+   {
+    "code": "4H",
+    "loftDeg": 22,
+    "lengthIn": 39.75
+   },
+   {
+    "code": "5H",
+    "loftDeg": 26,
+    "lengthIn": 39.25
+   },
+   {
+    "code": "6H",
+    "loftDeg": 30,
+    "lengthIn": 38.75
+   },
+   {
+    "code": "7H",
+    "loftDeg": 34,
+    "lengthIn": 38.25
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "6H",
+    "loftDeg": 30,
+    "lengthIn": 38.75
+   },
+   {
+    "code": "7H",
+    "loftDeg": 34,
+    "lengthIn": 38.25
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Listed heads match OEM; 6H/7H also offered."
+ },
+ {
+  "id": "ping-i230",
+  "status": "corrected",
+  "source": "https://ping.com/en-us/clubs/irons/i230",
+  "heads": [
+   {
+    "code": "3i",
+    "loftDeg": 19,
+    "lengthIn": 39
+   },
+   {
+    "code": "4i",
+    "loftDeg": 22.5,
+    "lengthIn": 38.875
+   },
+   {
+    "code": "5i",
+    "loftDeg": 26,
+    "lengthIn": 38.25
+   },
+   {
+    "code": "6i",
+    "loftDeg": 29.5,
+    "lengthIn": 37.625
+   },
+   {
+    "code": "7i",
+    "loftDeg": 33,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 37,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 41,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 45,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "UW",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "3i",
+    "loftDeg": 19,
+    "lengthIn": 39
+   }
+  ],
+  "extra_heads": [],
+  "notes": "4i loft 22.5 (not 23); PW 45° (not 45.5). Ping lengths: 4i 38 7/8, 5i 38 1/4, 6i 37 5/8, PW 35.5 (generic table off by 0.25-0.375). 3i also offered. Year 2022 OK."
+ },
+ {
+  "id": "ping-i530",
+  "status": "corrected",
+  "source": "https://ping.com/en-us/clubs/irons/i530",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 19,
+    "lengthIn": 38.875
+   },
+   {
+    "code": "5i",
+    "loftDeg": 22,
+    "lengthIn": 38.25
+   },
+   {
+    "code": "6i",
+    "loftDeg": 25.5,
+    "lengthIn": 37.625
+   },
+   {
+    "code": "7i",
+    "loftDeg": 29,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 33,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 37,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 42,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "UW",
+    "loftDeg": 47,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts: 4i 19 (not 19.5), 5i 22, 9i 37 (not 38), PW 42 (not 43), UW 47 (not 48). Lengths per Ping table (4i/5i/6i/PW differ). Announced 7 Mar 2024, year OK. Power/Retro loft options exist."
+ },
+ {
+  "id": "ping-g430-irons",
+  "status": "corrected",
+  "source": "https://ping.com/en-us/clubs/irons/g430",
+  "heads": [
+   {
+    "code": "4i",
+    "loftDeg": 19,
+    "lengthIn": 38.875
+   },
+   {
+    "code": "5i",
+    "loftDeg": 22,
+    "lengthIn": 38.25
+   },
+   {
+    "code": "6i",
+    "loftDeg": 25.5,
+    "lengthIn": 37.625
+   },
+   {
+    "code": "7i",
+    "loftDeg": 29,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 33,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 37,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 41,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "UW",
+    "loftDeg": 45.5,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "50°",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 35
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "50°",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 35
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Lofts wrong across set: 5i 22, 6i 25.5, 7i 29, 9i 37, PW 41, UW 45.5 (not 48). All lengths were +0.25..0.5 too long (7i 37\" not 37.25). Set also offers 50/54/58 matching wedges (50° = gap-wedge role)."
+ },
+ {
+  "id": "ping-s159",
+  "status": "corrected",
+  "source": "https://ping.com/en-us/clubs/wedges/s159",
+  "heads": [
+   {
+    "code": "46°",
+    "loftDeg": 46,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "48°",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "50°",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "52°",
+    "loftDeg": 52,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "56°",
+    "loftDeg": 56,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 35
+   },
+   {
+    "code": "60°",
+    "loftDeg": 60,
+    "lengthIn": 35
+   },
+   {
+    "code": "62°",
+    "loftDeg": 62,
+    "lengthIn": 35
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "52° length 35.5 (not 35.25), 56° 35.25 (not 35). Lofts OK; year 2024 OK."
+ },
+ {
+  "id": "ping-glide-4",
+  "status": "corrected",
+  "source": "https://www.golfbox.com.au/clubs/ping-glide-4-0-wedge-steel-shaft/",
+  "heads": [
+   {
+    "code": "46°",
+    "loftDeg": 46,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "50°",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "52°",
+    "loftDeg": 52,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "56°",
+    "loftDeg": 56,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 35
+   },
+   {
+    "code": "60°",
+    "loftDeg": 60,
+    "lengthIn": 35
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [
+   "48°"
+  ],
+  "notes": "No 48° in Glide 4.0 (lofts 46,50,52,54,56,58,60 per Ping launch specs). 56° confirmed 35.25\"; other lengths follow Ping wedge standard (same as s159), so 52° 35.5, 56° 35.25. Year 2022 OK."
+ },
+ {
+  "id": "ping-anser-2023",
+  "status": "corrected",
+  "source": "https://ping.com/en-us/golf-clubs/putters/2024-2023-anser-putter",
+  "heads": [
+   {
+    "code": "PT",
+    "loftDeg": 3,
+    "lengthIn": 35
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Ping lists standard length 35\" (not 34); loft 3° OK. Ping names it the '2023 Anser' (page '2024/2023 Anser')."
+ },
+ {
+  "id": "srixon-zx5-mk2-dr",
+  "status": "corrected",
+  "source": "https://www.golfgalaxy.com/p/srixon-zx5-mkii-driver-22srxmzx5mkrdrdxddrv/22srxmzx5mkrdrdxddrv",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9.5,
+    "lengthIn": 45.25
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.25
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts 9.5/10.5 (not 9); length 45.25\" (not 45.75). Some sources mention a 12° option. Launched late 2022 as 2023 model."
+ },
+ {
+  "id": "srixon-zx7-mk2-dr",
+  "status": "corrected",
+  "source": "https://www.todays-golfer.com/equipment/golf-clubs/drivers/srixon/zx-mk-ii/srixon-zx5-mk-ii-and-zx7-mk-ii-driver",
+  "heads": [
+   {
+    "code": "DR",
+    "loftDeg": 9.5,
+    "lengthIn": 45.25
+   },
+   {
+    "code": "DR",
+    "loftDeg": 10.5,
+    "lengthIn": 45.25
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts 9.5/10.5 (not 9); length 45.25\" (not 45.75)."
+ },
+ {
+  "id": "srixon-zx5-mk2-irons",
+  "status": "corrected",
+  "source": "https://us.dunlopsports.com/srixon/clubs/irons/iron-selector",
+  "heads": [
+   {
+    "code": "3i",
+    "loftDeg": 20,
+    "lengthIn": 39
+   },
+   {
+    "code": "4i",
+    "loftDeg": 22,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 24,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 27,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 31,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 35,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 39,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 44,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "AW",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "3i",
+    "loftDeg": 20,
+    "lengthIn": 39
+   }
+  ],
+  "extra_heads": [],
+  "notes": "5i 24 (not 25), 6i 27 (not 28), AW 50 (not 49); PW length 35.5 (not 35.75). 3i also offered."
+ },
+ {
+  "id": "srixon-zx7-mk2-irons",
+  "status": "corrected",
+  "source": "https://ca.dunlopsports.com/pages/srixon-find-your-iron",
+  "heads": [
+   {
+    "code": "3i",
+    "loftDeg": 20,
+    "lengthIn": 39
+   },
+   {
+    "code": "4i",
+    "loftDeg": 22,
+    "lengthIn": 38.5
+   },
+   {
+    "code": "5i",
+    "loftDeg": 25,
+    "lengthIn": 38
+   },
+   {
+    "code": "6i",
+    "loftDeg": 28,
+    "lengthIn": 37.5
+   },
+   {
+    "code": "7i",
+    "loftDeg": 32,
+    "lengthIn": 37
+   },
+   {
+    "code": "8i",
+    "loftDeg": 36,
+    "lengthIn": 36.5
+   },
+   {
+    "code": "9i",
+    "loftDeg": 41,
+    "lengthIn": 36
+   },
+   {
+    "code": "PW",
+    "loftDeg": 46,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "AW",
+    "loftDeg": 51,
+    "lengthIn": 35.5
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "3i",
+    "loftDeg": 20,
+    "lengthIn": 39
+   },
+   {
+    "code": "AW",
+    "loftDeg": 51,
+    "lengthIn": 35.5
+   }
+  ],
+  "extra_heads": [],
+  "notes": "4i 22 (not 23), 5i 25, 6i 28, 7i 32 (not 33), 8i 36 (not 37); PW length 35.5. AW 51° and 3i offered (AW length assumed 35.5 like ZX5)."
+ },
+ {
+  "id": "cleveland-rtx6-zipcore",
+  "status": "ok",
+  "source": "https://us.dunlopsports.com/cleveland-golf/clubs/wedges/rtx-6-zipcore/rtx-6-zipcore-tour-rack-%28raw%29-wedge/MRTX6ZCTR.html",
+  "heads": [
+   {
+    "code": "46°",
+    "loftDeg": 46,
+    "lengthIn": 35.625
+   },
+   {
+    "code": "48°",
+    "loftDeg": 48,
+    "lengthIn": 35.625
+   },
+   {
+    "code": "50°",
+    "loftDeg": 50,
+    "lengthIn": 35.375
+   },
+   {
+    "code": "52°",
+    "loftDeg": 52,
+    "lengthIn": 35.375
+   },
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.125
+   },
+   {
+    "code": "56°",
+    "loftDeg": 56,
+    "lengthIn": 35.125
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 34.875
+   },
+   {
+    "code": "60°",
+    "loftDeg": 60,
+    "lengthIn": 34.875
+   }
+  ],
+  "missing_heads": [],
+  "extra_heads": [],
+  "notes": "Lofts and year 2023 OK. Cleveland lengths use 1/8\" steps (46-48 35 5/8, 50-52 35 3/8, 54-56 35 1/8, 58-60 34 7/8); all differ from ours by only 0.125\" (below threshold)."
+ },
+ {
+  "id": "cleveland-cbx4-zipcore",
+  "status": "corrected",
+  "source": "https://www.golfbox.com.au/clubs/cleveland-cbx-4-zipcore-wedge",
+  "heads": [
+   {
+    "code": "44°",
+    "loftDeg": 44,
+    "lengthIn": 35.75
+   },
+   {
+    "code": "46°",
+    "loftDeg": 46,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "48°",
+    "loftDeg": 48,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "50°",
+    "loftDeg": 50,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "52°",
+    "loftDeg": 52,
+    "lengthIn": 35.5
+   },
+   {
+    "code": "54°",
+    "loftDeg": 54,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "56°",
+    "loftDeg": 56,
+    "lengthIn": 35.25
+   },
+   {
+    "code": "58°",
+    "loftDeg": 58,
+    "lengthIn": 35
+   },
+   {
+    "code": "60°",
+    "loftDeg": 60,
+    "lengthIn": 35
+   }
+  ],
+  "missing_heads": [
+   {
+    "code": "44°",
+    "loftDeg": 44,
+    "lengthIn": 35.75
+   }
+  ],
+  "extra_heads": [],
+  "notes": "Year is 2024 (announced 17 Jan 2024), not 2022; model name 'CBX 4 ZipCore'. 52° length 35.5 (not 35.25), 56° 35.25 (not 35). 44° also offered."
+ }
+]
