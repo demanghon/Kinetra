@@ -334,7 +334,7 @@ export function ClubEditorModal({
                 LECTURE CAMÉRA EN DIRECT · 100 % SUR L’APPAREIL
               </Text>
               <Text style={[styles.helperText, { color: palette.textSecondary }]}>
-                Visez la semelle du club (marque, modèle, numéro ou loft), puis l’étiquette du shaft.
+                Tournez lentement autour du club : dos de la tête, semelle, puis étiquette du shaft.
                 La lecture est automatique, sans bouton.
               </Text>
               <ClubScanCamera

@@ -9,6 +9,7 @@
  */
 import { BRAND_ALIASES, CLUB_FAMILIES, type ClubFamilySpec } from "./club-catalog-data.ts";
 import {
+  clubNameForCode,
   OFFLINE_CLUB_CATALOG,
   type ClubCategory,
   type OfflineClubPreset,
@@ -111,14 +112,26 @@ function keyMatch(tokens: Tokens, key: string): number {
 
 /* ───────────────────────────── field extractors ───────────────────────────── */
 
-function detectBrand(tokens: Tokens): { brand: string; score: number } | null {
-  let best: { brand: string; score: number } | null = null;
+/** Every brand read in the text (a sweep can pick up a stray brand word; none is dropped). */
+function detectBrands(tokens: Tokens): Map<string, number> {
+  const found = new Map<string, number>();
   for (const { brand, tokens: aliases } of BRAND_ALIASES) {
     for (const a of aliases) {
-      const s = keyMatch(tokens, a);
-      if (s > 0 && (!best || s > best.score)) best = { brand, score: s };
+      let s = keyMatch(tokens, a);
+      // Glued engravings ("MizunoPro", "TitleistT100"): brand as a token prefix.
+      if (s === 0 && a.length >= 4) {
+        const k = canonOcr(a);
+        for (const t of tokens.canon) if (t.length > k.length && t.startsWith(k)) s = 0.9;
+      }
+      if (s > (found.get(brand) ?? 0)) found.set(brand, s);
     }
   }
+  return found;
+}
+
+function bestBrand(found: Map<string, number>): { brand: string; score: number } | null {
+  let best: { brand: string; score: number } | null = null;
+  for (const [brand, score] of found) if (!best || score > best.score) best = { brand, score };
   return best;
 }
 
@@ -147,10 +160,12 @@ function readCodes(words: string[]): string[] {
     if (m) out.push(`${m[1]}H`);
     m = w.match(/^([3579])W$/);
     if (m) out.push(`${m[1]}W`);
-    if (w === "P" || w === "PW") out.push("PW");
-    if (w === "A" || w === "AW") out.push("AW");
-    if (w === "G" || w === "GW") out.push("GW");
-    if (w === "U" || w === "UW") out.push("UW");
+    // Lone letters (P, A, G, U) are not accepted: on-device OCR reads stray single letters from
+    // shaft labels and logos (a lone "A" on a Modus3 label became « AW », recording 2026-12-01).
+    if (w === "PW") out.push("PW");
+    if (w === "AW") out.push("AW");
+    if (w === "GW") out.push("GW");
+    if (w === "UW") out.push("UW");
   }
   return out;
 }
@@ -159,6 +174,8 @@ interface ShaftRead {
   model?: string;
   material?: ShaftMaterial;
   flex?: ShaftFlex;
+  /** Flex taken from a lone letter next to a recognised shaft label (less certain). */
+  flexLoneLetter?: boolean;
 }
 
 const STEEL_SHAFTS: Array<[RegExp, string]> = [
@@ -210,11 +227,35 @@ function readShaft(upper: string): ShaftRead {
       res.flex = w === "XSTIFF" || w === "EXTRASTIFF" || w === "TX" ? "X" : w === "STIFF" ? "S" : w === "REGULAR" ? "R" : w === "SENIOR" ? "A" : "L";
     }
   }
+  if (!res.flex) {
+    // "FLEX S", "FLEX: R", and how engraved/printed labels are actually read:
+    // "FIEX S", "FiexS", "RIEX S", "F1EX S", "1040FIEX S" (L↔I↔1, F↔R/P/E, E↔C).
+    const tagged = upper.match(/[FRPE]?[LI1|][EC]X\s*[:\-]?\s*([LARSX])(?![A-Z])/);
+    if (tagged) res.flex = tagged[1] as ShaftFlex;
+  }
+  if (!res.flex && res.model) {
+    // Modus / KBS / Dynamic Gold labels often print the flex as a lone letter. Only once a shaft
+    // label was recognised (a lone "S" on a bare head can be a Vokey grind), and only R/S/X
+    // (a lone "A" or "L" is also an approach-wedge or lob-wedge engraving).
+    if (/(^|\n)\s*[RSX]\s*(\n|$)/.test(upper)) {
+      const lone = upper.match(/(?:^|\n)\s*([RSX])\s*(?=\n|$)/);
+      if (lone) {
+        res.flex = lone[1] as ShaftFlex;
+        res.flexLoneLetter = true;
+      }
+    }
+  }
   if (!res.flex && res.material === "Graphite") {
     const g = upper.match(/\b[4-8]\d?\s*-?\s*([LARSX])\b/); // "6-S", "6S", "55 R", "60 X"
     if (g) res.flex = g[1] as ShaftFlex;
   }
   return res;
+}
+
+/** Shaft model / material / flex read from free text (typed shaft name or OCR), REQ-BAG-010. */
+export function readShaftText(text: string): { model?: string; material?: ShaftMaterial; flex?: ShaftFlex } {
+  const r = readShaft(text.toUpperCase());
+  return { model: r.model, material: r.material, flex: r.flex };
 }
 
 /* ───────────────────────────── family & head resolution ───────────────────────────── */
@@ -247,13 +288,34 @@ function resolveHead(heads: OfflineClubPreset[], codes: string[], lofts: number[
 }
 
 /**
+ * Club number read without a resolved catalog head (unknown model, or model not read yet):
+ * "6" on the sole still means « Fer 6 ». Kept below CONFIRM_THRESHOLD unless the editor is on
+ * an iron, so the golfer confirms it with one tap (REQ-BAG-004). Loft stays to be confirmed.
+ */
+function addCodeOnly(fields: ClubScanFields, codes: string[], categoryHint?: ClubCategory): void {
+  const code = codes[0];
+  if (!code || fields.code) return;
+  const category: ClubCategory = /^(PW|AW|GW|UW)$/.test(code)
+    ? "wedge"
+    : code.endsWith("H")
+      ? "wood"
+      : code.endsWith("W")
+        ? "wood"
+        : "iron";
+  const conf = categoryHint === category || (categoryHint === "iron" && category === "wedge") ? 0.88 : 0.8;
+  fields.code = { value: code, confidence: conf, source: "ocr" };
+  fields.name = { value: clubNameForCode(code), confidence: conf, source: "ocr" };
+  if (!fields.category || fields.category.confidence < conf) fields.category = { value: category, confidence: conf, source: "ocr" };
+}
+
+/**
  * Parses one OCR reading. `categoryHint` is the category currently selected in the editor
  * (used only to break ties between families sharing the same engraving, e.g. GT2 fairway vs hybrid).
  */
 export function matchClubFromOcr(lines: string[] | string, categoryHint?: ClubCategory): ClubScanResult {
   const rawText = Array.isArray(lines) ? lines.join("\n") : lines;
   const tokens = tokenize(rawText);
-  const brand = detectBrand(tokens);
+  const brands = detectBrands(tokens);
   const lofts = readLofts(tokens.upper);
   // Numbers that are lofts ("10.5°", "54.10", "56°") must not be re-read as iron numbers.
   const codes = readCodes(
@@ -267,20 +329,20 @@ export function matchClubFromOcr(lines: string[] | string, categoryHint?: ClubCa
 
   if (shaft.model) fields.shaftModel = { value: shaft.model, confidence: 0.9, source: "ocr" };
   if (shaft.material) fields.shaftMaterial = { value: shaft.material, confidence: 0.95, source: "ocr" };
-  if (shaft.flex) fields.shaftFlex = { value: shaft.flex, confidence: 0.9, source: "ocr" };
+  if (shaft.flex) fields.shaftFlex = { value: shaft.flex, confidence: shaft.flexLoneLetter ? 0.86 : 0.9, source: "ocr" };
   if (lofts.length > 0) fields.loftDeg = { value: lofts[0], confidence: 0.9, source: "ocr" };
 
   // Rank families: all OCR keys found; brand agreement and a resolvable head weigh in.
   const ranked = CLUB_FAMILIES.map((family) => {
     const keyScore = familyKeyScore(tokens, family);
     if (keyScore === 0) return null;
-    if (brand && brand.brand !== family.brand) return null;
+    if (brands.size > 0 && !brands.has(family.brand)) return null;
     const head = resolveHead(headsOf(family.id), codes, lofts);
     const score =
       keyScore * 2 +
       family.ocrKeys.length * 0.5 +
       (head ? 3 : 0) +
-      (brand ? 1 : 0) +
+      (brands.has(family.brand) ? 1 : 0) +
       (categoryHint && head?.category === categoryHint ? 1.5 : 0);
     return { family, head, keyScore, score };
   })
@@ -289,9 +351,12 @@ export function matchClubFromOcr(lines: string[] | string, categoryHint?: ClubCa
 
   const best = ranked[0];
   if (!best) {
+    const brand = bestBrand(brands);
     if (brand) fields.brand = { value: brand.brand, confidence: brand.score >= 1 ? 0.95 : 0.86, source: "ocr" };
+    addCodeOnly(fields, codes, categoryHint);
     return { rawText, matchKind: brand ? "brand_only" : "none", alternatives: [], fields };
   }
+  const brand = brands.has(best.family.brand) ? { brand: best.family.brand, score: brands.get(best.family.brand)! } : null;
 
   const modelConf = (best.keyScore >= 1 ? 0.95 : 0.87) * (brand ? 1 : 0.95);
   fields.brand = { value: best.family.brand, confidence: brand ? Math.max(0.9, modelConf) : modelConf, source: brand ? "ocr" : "catalog" };
@@ -320,6 +385,7 @@ export function matchClubFromOcr(lines: string[] | string, categoryHint?: ClubCa
     if (!fields.shaftMaterial) fields.shaftMaterial = { value: h.shaftMaterial, confidence: 0.7, source: "catalog_stock" };
   } else {
     fields.category = { value: best.family.category, confidence: 0.75, source: "catalog" };
+    addCodeOnly(fields, codes, categoryHint ?? best.family.category);
   }
 
   return {
@@ -330,6 +396,33 @@ export function matchClubFromOcr(lines: string[] | string, categoryHint?: ClubCa
     alternatives,
     fields,
   };
+}
+
+/** Heads of the recognised family (for the 1-tap number picker when the number is not read). */
+export function familyHeads(result: ClubScanResult | null): OfflineClubPreset[] {
+  return result?.familyId ? headsOf(result.familyId) : [];
+}
+
+/**
+ * The golfer picked the head (number) with one tap (REQ-BAG-004): fills the head fields from
+ * the catalog as confirmed values. On-device OCR does not read a lone engraved digit on the sole.
+ */
+export function applyHeadChoice(result: ClubScanResult, presetId: string): ClubScanResult {
+  const h = OFFLINE_CLUB_CATALOG.find((p) => p.id === presetId);
+  if (!h) return result;
+  const confirmed = 0.95;
+  const fields: ClubScanFields = {
+    ...result.fields,
+    category: { value: h.category, confidence: confirmed, source: "catalog" },
+    code: { value: h.code, confidence: confirmed, source: "catalog" },
+    name: { value: h.name, confidence: confirmed, source: "catalog" },
+    loftDeg: { value: h.loftDeg, confidence: confirmed, source: "catalog" },
+    lengthIn: { value: h.lengthIn, confidence: 0.9, source: "catalog" },
+    lieDeg: { value: h.lieDeg, confidence: 0.9, source: "catalog" },
+  };
+  if (!fields.shaftModel) fields.shaftModel = { value: h.shaftModel, confidence: 0.6, source: "catalog_stock" };
+  if (!fields.shaftMaterial) fields.shaftMaterial = { value: h.shaftMaterial, confidence: 0.7, source: "catalog_stock" };
+  return { ...result, presetId: h.id, alternatives: [], fields };
 }
 
 /**

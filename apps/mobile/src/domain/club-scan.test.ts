@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   canonOcr,
+  applyHeadChoice,
   CONFIRM_THRESHOLD,
+  familyHeads,
   fieldsToConfirm,
   isIdentityConfident,
   matchClubFromOcr,
@@ -112,4 +114,65 @@ test("a decimal driver loft (10.5°) is never re-read as an iron number", () => 
   assert.equal(r.familyId, "ping-g430-max-dr");
   assert.equal(r.alternatives.length, 0);
   assert.ok(isIdentityConfident(r));
+});
+
+test("glued script brand + sideways model number (Mizuno Pro 245 iron)", () => {
+  const r = matchClubFromOcr(["MizunoPro", "245"], "iron");
+  assert.equal(r.fields.brand?.value, "Mizuno");
+  assert.equal(r.fields.model?.value, "Pro 245");
+  assert.equal(matchClubFromOcr(["MizunoPro"], "iron").fields.brand?.value, "Mizuno");
+});
+
+test("number read alone (model unknown) still gives « Fer 6 » to confirm", () => {
+  const r = matchClubFromOcr(["6"], "iron");
+  assert.equal(r.fields.code?.value, "6i");
+  assert.equal(r.fields.name?.value, "Fer 6");
+  assert.equal(r.fields.category?.value, "iron");
+  assert.ok((r.fields.code?.confidence ?? 0) >= CONFIRM_THRESHOLD);
+  assert.equal(r.fields.loftDeg, undefined); // never invented
+  assert.ok((matchClubFromOcr(["6"]).fields.code?.confidence ?? 1) < CONFIRM_THRESHOLD);
+});
+
+test("a stray brand word picked up during the sweep does not hide the real model", () => {
+  const r = matchClubFromOcr(["PING", "MizunoPro", "245", "6"], "iron");
+  assert.equal(r.fields.brand?.value, "Mizuno");
+  assert.equal(r.fields.model?.value, "Pro 245");
+  assert.equal(r.fields.code?.value, "6i");
+});
+
+test("flex printed as a lone letter is read only next to a recognised shaft label", () => {
+  assert.equal(matchClubFromOcr(["N.S.PRO", "MODUS3 TOUR 105", "S"], "iron").fields.shaftFlex?.value, "S");
+  assert.equal(matchClubFromOcr(["KBS TOUR", "R"], "iron").fields.shaftFlex?.value, "R");
+  assert.equal(matchClubFromOcr(["FLEX X"], "iron").fields.shaftFlex?.value, "X");
+  // Bare wedge head: a lone "S" is a grind letter, not a flex.
+  assert.equal(matchClubFromOcr(["VOKEY", "SM10", "56.10", "S"], "wedge").fields.shaftFlex, undefined);
+  // A lone "A" (approach wedge) is never a flex, even with a shaft label read.
+  assert.equal(matchClubFromOcr(["MODUS3 TOUR 105", "A"], "iron").fields.shaftFlex, undefined);
+});
+
+test("flex read through OCR confusions on a real Modus3 label (scan recording 2026-12-01)", () => {
+  for (const line of ["FieXS", "Riex S", "1O4OFiex S", "F1EX R", "FLEX: X"]) {
+    const want = line.trim().slice(-1);
+    assert.equal(matchClubFromOcr([line], "iron").fields.shaftFlex?.value, want, line);
+  }
+  // Words that merely contain "EX" are not a flex marking.
+  assert.equal(matchClubFromOcr(["APEX", "TOUR"], "iron").fields.shaftFlex, undefined);
+  assert.equal(matchClubFromOcr(["REFLEX"], "iron").fields.shaftFlex, undefined);
+});
+
+test("a lone letter read on a shaft label is not a club number (recording 2026-12-01)", () => {
+  const r = matchClubFromOcr(["MizunoPro", "245", "A", "OHNO Fiex S"], "iron");
+  assert.equal(r.fields.code, undefined);
+  assert.equal(r.fields.shaftFlex?.value, "S");
+});
+
+test("number picked with one tap completes the identity and survives new readings", () => {
+  const r = matchClubFromOcr(["MizunoPro", "245"], "iron");
+  assert.equal(isIdentityConfident(r), false);
+  const six = familyHeads(r).find((h) => h.code === "6i")!;
+  assert.ok(six);
+  const picked = applyHeadChoice(r, six.id);
+  assert.equal(picked.fields.name?.value, "Fer 6");
+  assert.equal(picked.fields.loftDeg?.value, six.loftDeg);
+  assert.ok(isIdentityConfident(picked));
 });
