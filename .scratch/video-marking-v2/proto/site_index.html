@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kinetra · Exemples de marquage</title>
+<style>
+body{margin:0;background:#070A10;color:#E8EDF4;font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}
+.lede{color:#9AA4B2;margin:0 0 24px}
+section{border-top:1px solid #1C2330;padding:22px 0}
+h2{font-size:20px;margin:0 0 4px}
+.k{color:#9AA4B2;font-size:14px;margin:0 0 12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair.one{grid-template-columns:1fr}
+video{width:100%;border-radius:10px;background:#000;display:block}
+.lab{font-size:13px;color:#9AA4B2;margin:4px 0 0}
+.v{display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:600}
+.ok{background:#14532d;color:#86efac}.vid{background:#1e3a8a;color:#bfdbfe}.ko{background:#7f1d1d;color:#fca5a5}.mid{background:#78350f;color:#fde68a}
+ul{margin:6px 0 0;padding-left:20px;color:#C9D2DE}
+@media(max-width:640px){.pair{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Exemples de marquage, sur tes vidéos</h1>
+<p class="lede">Générés en local avec les modèles prévus sur le téléphone : MediaPipe Pose (33 points, 2D + 3D), segmentation MediaPipe multiclass, OpenCV. Rendu Python : le style sera reproduit en Skia dans l'app. Taille de référence ≈178 cm, donc les centimètres sont estimés.</p>
+
+<p style="margin:0 0 18px"><a href="defauts.html" style="color:#7dd3fc;font-weight:600">→ Tableau défauts → mesures → marquage</a></p>
+
+<section><h2>A · Chemin des mains lissé + couloir cible</h2>
+<p class="k">Vue arrière. Courbe lissée (spline), progression fluide entre les images au ralenti. Montée cyan, descente verte ou rouge selon le couloir (balle → mains P1 / balle → épaule arrière). Pause sur P6. <span class="v ok">mains dans le couloir 100 % de P5 à P7</span></p>
+<div class="pair"><div><video src="A_chemin_mains.mp4" controls playsinline muted loop></video><p class="lab">Marqué</p></div><div><video src="orig_back.mp4" controls playsinline muted loop></video><p class="lab">Original</p></div></div>
+<ul><li>Ta caméra est derrière et un peu de côté : le couloir est indicatif, une vraie vue « down the line » le rendra plus juste.</li></ul></section>
+
+<section><h2>B · Bras avant entièrement peint</h2>
+<p class="k">Vue de face. Bras + main peints (segmentation), angle du coude en 3D, rien n'est jugé quand le coude est caché. <span class="v ko">mini 115° vers P3, cible &gt; 165°</span></p>
+<div class="pair"><div><video src="B2_bras_manche.mp4" controls playsinline muted loop></video><p class="lab">Marqué</p></div><div><video src="orig_front.mp4" controls playsinline muted loop></video><p class="lab">Original</p></div></div></section>
+
+<section><h2>G · Posture : fesses et hauteur de tête sur tout le swing (nouveau)</h2>
+<p class="k">Vue arrière. Ligne des fesses posée à l'adresse (bord du corps détecté par la segmentation), anneau qui suit les fesses, graphe de la distance pendant tout le swing avec bande cible, ligne de hauteur de tête. <span class="v ok">fesses +1 cm vers la balle</span> <span class="v ok">tête −2 cm</span></p>
+<div class="pair"><div><video src="G_posture_fesses.mp4" controls playsinline muted loop></video><p class="lab">Marqué</p></div><div><video src="orig_back.mp4" controls playsinline muted loop></video><p class="lab">Original</p></div></div></section>
+
+<section><h2>C · Sway et barre « mur » de la jambe avant</h2>
+<p class="k">Axe pointillé sur la hanche arrière pendant la montée, barre le long du pied avant jugée de P5 à P8. <span class="v ok">sway ≈0 cm</span> <span class="v ok">hanche ≈4 cm au-delà du pied avant à P7</span></p>
+<div class="pair"><div><video src="C_sway_mur.mp4" controls playsinline muted loop></video><p class="lab">Marqué</p></div><div><video src="orig_front.mp4" controls playsinline muted loop></video><p class="lab">Original</p></div></div></section>
+
+<section><h2>D · Genoux : anneaux, arcs et jambes colorées</h2>
+<p class="k">Flexion du genou arrière à la montée, extension de la jambe avant à l'impact (angles 3D).</p>
+<div class="pair one"><div><video src="D_genoux.mp4" controls playsinline muted loop></video></div></div></section>
+
+<section><h2>E · Mode coach</h2>
+<p class="k">Le défaut est choisi par les mesures (ici le bras avant). Vitesse réelle sans marque → ralenti recadré avec une seule marque → pause sur le pire moment.</p>
+<div class="pair one"><div><video src="E_mode_coach.mp4" controls playsinline muted loop></video></div></div></section>
+
+<section><h2>H · Adresse de face (6 points)</h2><p class="k">Image figée de l'adresse, un point à la fois : position de balle, largeur des pieds, mains et club, poids et tête, épaules, grip. <span class="v ok">balle 62 %</span> <span class="v ok">pieds × 1.01</span> <span class="v ok">shaft +4°</span> <span class="v ok">poids 56 % avant</span> <span class="v ok">épaules 8°</span> <span class="v vid">grip : vidéo rapprochée</span></p><div class="pair one"><div><video src="H_adresse_face.mp4" controls playsinline muted loop></video></div></div></section>
+
+<section><h2>I · Adresse de derrière (4 points)</h2><p class="k">Inclinaison du buste (3D), forme du dos (silhouette), flexion des genoux, bras sous les épaules. <span class="v ok">buste 35°</span> <span class="v ko">dos +3.5 cm (pull ample ?)</span> <span class="v ok">genoux 16°</span> <span class="v ok">mains +1 cm</span></p><div class="pair one"><div><video src="I_adresse_arriere.mp4" controls playsinline muted loop></video></div></div></section>
+
+<section><h2>J · Poids et équilibre</h2><p class="k">Centre de masse estimé, barre de poids entre les pieds, graphe sur tout le swing, contrôles à P1, P4 (pivot inversé), P7 (transfert), finish (équilibre, reverse C). <span class="v ok">P1 56 %</span> <span class="v ok">P4 44 %</span> <span class="v ok">P7 74 %</span> <span class="v ok">finish 100 %, dérive 0.9 cm</span></p><div class="pair one"><div><video src="J_poids_equilibre.mp4" controls playsinline muted loop></video></div></div></section>
+
+<section><h2>K · Rotations 3D (vue du dessus)</h2><p class="k">Lignes des épaules et du bassin sur le corps + cadran vu du dessus. Estimé : la profondeur 3D de MediaPipe est approximative. <span class="v ko">épaules 70°</span> <span class="v ok">bassin 32°</span> <span class="v ok">écart 39°</span> <span class="v ko">bassin impact -21° (douteux)</span></p><div class="pair one"><div><video src="K_rotations.mp4" controls playsinline muted loop></video></div></div></section>
+
+<section><h2>L · Séquence et tempo</h2><p class="k">Pics de vitesse bassin / buste / bras / mains en descente, barre de tempo. <span class="v ok">tempo 2.62 : 1</span> <span class="v ko">séquence : 30 i/s insuffisant</span></p><div class="pair one"><div><video src="L_sequence_tempo.mp4" controls playsinline muted loop></video></div></div></section>
+
+<section><h2>M · Mains et tête à l'impact</h2><p class="k">Mains par rapport à la ligne de balle (anti-flip), tête derrière la balle. <span class="v ko">mains -5 cm</span> <span class="v ok">tête +0 cm</span></p><div class="pair one"><div><video src="M_poignets_impact.mp4" controls playsinline muted loop></video></div></div></section>
+
+<section><h2>N · Coude arrière (flying elbow)</h2><p class="k">Bras arrière peint, angle de l'avant-bras avec la verticale (3D). Seuil indicatif. <span class="v ko">52° à P4</span></p><div class="pair one"><div><video src="N_coude_arriere.mp4" controls playsinline muted loop></video></div></div></section>
+
+<section><h2>O · Club au sommet (overswing)</h2><p class="k">Club détecté au sommet (presque immobile), comparé à l'horizontale. <span class="v ok">+0°</span></p><div class="pair one"><div><video src="O_club_sommet.mp4" controls playsinline muted loop></video></div></div></section>
+
+<section><h2>F · Essai de tracé de la tête de club</h2>
+<p class="k">Vision classique (contours + Hough) autour des mains. <span class="v ko">31 % des images seulement, faux points en descente</span></p>
+<div class="pair one"><div><video src="F_tete_club.mp4" controls playsinline muted loop></video></div></div>
+<ul><li>À 30 images/s le club est flou en descente : cette méthode ne suffit pas.</li><li>À tester : filmer en 240 i/s, puis un petit modèle entraîné sur tes images si besoin.</li></ul></section>
+</main></body></html>
