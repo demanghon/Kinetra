@@ -13,3 +13,5 @@ apps/mobile/dist/
 # Personal swing videos and local analysis artifacts (kept locally in workspace, never committed)
 fixtures/videos/*
 !fixtures/videos/README.md
+# Source swing videos are versioned (private repo) so any session can regenerate analyses
+!fixtures/videos/*.mov
