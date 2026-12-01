@@ -171,7 +171,7 @@ export default function ShotDetailScreen() {
               phase={7}
               aspectRatio={1.65}
               realMp={realMp}
-              shaftLeanDeg={shot.shaftLeanDeg}
+              shaftLeanDeg={shot.shaftLeanDeg ?? undefined}
             />
             <View style={styles.videoPreviewOverlay}>
               <View style={styles.rowBetween}>

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kinetra.golf/schemas/video-sync-session.schema.json",
   "title": "VideoSyncSession",
-  "description": "Pro-grade smartphone video session (v1 DTL or Face-On, extensible to v2 dual-camera), Spatial Calibration Frame, silent-audio millisecond Impact Sync Anchor, automatic P1-P10 phase indexing, and 2D/3D biomechanics (REQ-SYNC-001..008).",
+  "description": "Pro-grade smartphone video session (v1 DTL or Face-On, extensible to v2 dual-camera), Spatial Calibration Frame, silent-audio millisecond Impact Sync Anchor, automatic P1-P10 phase indexing, and 2D/3D biomechanics (REQ-SYNC-001..014).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -195,6 +195,35 @@
         "biomechanics_2d": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
         "rotations_3d": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" },
         "dtl_launch_window": { "$ref": "https://kinetra.golf/schemas/metric-provenance.schema.json" }
+      }
+    },
+    "golfer_scale": {
+      "type": ["object", "null"],
+      "description": "REQ-SYNC-011 — metric scale derived from the golfer's declared height (null when no height is provided: no centimetre metric is produced).",
+      "additionalProperties": false,
+      "required": ["method", "golfer_height_cm", "cm_per_px", "cross_check_disagreement", "confidence"],
+      "properties": {
+        "method": { "type": "string", "enum": ["shank_anthropometric"] },
+        "golfer_height_cm": { "type": "number", "minimum": 130, "maximum": 220 },
+        "handedness": { "type": "string", "enum": ["right", "left"] },
+        "cm_per_px": { "type": "number", "exclusiveMinimum": 0 },
+        "cross_check_disagreement": { "type": "number", "minimum": 0 },
+        "confidence": { "type": "string", "enum": ["ok", "low"] }
+      }
+    },
+    "shaft_plane_p1": {
+      "type": ["object", "null"],
+      "description": "REQ-SYNC-013 — DTL address shaft line from the golfer's bag club (length + lie) at the height-derived scale.",
+      "additionalProperties": false,
+      "required": ["club_head", "hands", "club_length_in", "club_lie_deg", "ground_gap_cm", "provenance"],
+      "properties": {
+        "club_head": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "hands": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "shoulder": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "club_length_in": { "type": "number", "minimum": 28, "maximum": 48 },
+        "club_lie_deg": { "type": "number", "minimum": 50, "maximum": 78 },
+        "ground_gap_cm": { "type": "number" },
+        "provenance": { "const": "TOLERANT_ESTIMATED" }
       }
     }
   }

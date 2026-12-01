@@ -142,3 +142,15 @@ En mode `dtl`, le tracker `YOLOv11n` tente d'isoler la balle sur $[0\text{ ms}, 
 
 ### `REQ-SYNC-010` — Analyse Vidéo 100 % Locale en 2 Passes & Profil Matériel Adaptatif
 > **When** un auto-clip de swing est analysé localement sur le smartphone sans appel réseau, **the system shall** exécuter le pipeline en 2 passes (`MediaPipe Pose` à `30 FPS` sur le clip complet + `YOLOv11n` haute cadence uniquement sur la fenêtre critique `P5–P8`), mettre en cache les coordonnées vectorielles 2D (zéro avatar 3D) pour un rendu `Skia 120 Hz` instantané, et adapter automatiquement la complexité du modèle (`Pro` / `Standard` / `Léger`) au profil matériel détecté au premier lancement.
+
+### `REQ-SYNC-011` — Échelle Métrique par la Taille Déclarée du Golfeur
+> **When** une séquence vidéo est analysée et que le profil golfeur est configuré, **the system shall** convertir les repères `MediaPipe` en pixels isotropes (x × largeur, y × hauteur, jamais en pourcentages d'axes différents), dériver l'échelle `cm_per_px` de la longueur du tibia à `P1` (genou → cheville = $0.246 \times H_{\text{déclarée}}$, Drillis & Contini), la recouper par la silhouette à l'adresse ($\approx 0.86 \times H$, `confidence = low` si l'écart dépasse 20 %), et enregistrer `golfer_scale` sur la session. **If** la taille n'est pas renseignée, **then the system shall** ne produire **aucune** métrique en centimètres (angles, tempo et phases restent disponibles) et inviter le golfeur à la renseigner dès l'écran de calibrage.
+
+### `REQ-SYNC-012` — Côté Directeur selon la Main Dominante Déclarée
+> **When** une séquence est analysée, **the system shall** définir le côté directeur (*lead*) à partir de `handedness` du profil (droitier ⇒ côté gauche, gaucher ⇒ côté droit) pour le mur du pied avant, le transfert du bassin et l'extension du bras directeur, et ne l'inférer depuis l'ordre des chevilles que si la main dominante est inconnue.
+
+### `REQ-SYNC-013` — Géométrie du Club du Sac (Longueur & Lie) comme Référence de Plan
+> **When** une séquence `dtl` est analysée avec une échelle valide, **the system shall** utiliser la longueur et le lie du **club actif du sac du golfeur** (jamais un preset générique) pour tracer la ligne du shaft à l'adresse (mains → tête de club estimée à l'angle de lie), étendue en plan de shaft, marquée `TOLERANT_ESTIMATED`, et exposer l'écart vertical tête de club ↔ ligne des chevilles (`ground_gap_cm`) comme contrôle de cohérence de l'échelle.
+
+### `REQ-SYNC-014` — Aucune Métrique Fabriquée en Séance Smartphone
+> **While** aucun capteur de mesure (IMU, radar) n'est réellement connecté, **the system shall** enregistrer chaque coup de séance à partir d'un clip vidéo réel analysé localement, en `telemetryMode = video_only`, sans aucune valeur de vol de balle, de délivrance du club ou de physique d'impact, et laisser à `null` (affiché « — ») toute métrique biomécanique non mesurée — jamais une valeur typique ou aléatoire.

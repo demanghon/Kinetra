@@ -34,16 +34,36 @@ export interface RealMediaPipeVideoData {
     feet_p1: [[number, number], [number, number]];
     shoulders_p1: [[number, number], [number, number]];
   };
+  /** REQ-SYNC-011 — metric scale from the golfer's declared height (null = height not provided). */
+  golfer_scale?: {
+    method: string;
+    golfer_height_cm: number;
+    cm_per_px: number;
+    cross_check_disagreement: number;
+    confidence: "ok" | "low";
+  } | null;
+  handedness_used?: "right" | "left" | "inferred";
+  lead_side?: "left" | "right";
+  /** REQ-SYNC-013 — DTL address shaft line from the golfer's own club (length + lie). */
+  shaft_plane_p1?: {
+    club_head: [number, number];
+    hands: [number, number];
+    shoulder: [number, number];
+    club_length_in: number;
+    club_lie_deg: number;
+    ground_gap_cm: number;
+    provenance: "TOLERANT_ESTIMATED";
+  } | null;
   hand_path_back: [number, number][];
   hand_path_down: [number, number][];
   frames: RealMediaPipeFrame[];
   metrics?: {
-    early_extension_cm?: number;
+    early_extension_cm?: number | null;
     spine_p1_deg?: number;
     spine_p7_deg?: number;
-    head_stability_cm?: number;
-    pelvic_shift_cm?: number;
-    hip_to_lead_wall_cm?: number;
+    head_stability_cm?: number | null;
+    pelvic_shift_cm?: number | null;
+    hip_to_lead_wall_cm?: number | null;
     lead_arm_ext_p8_deg?: number;
     tempo_ratio?: number;
     backswing_ms?: number;
@@ -69,17 +89,25 @@ export interface MobileShot extends ShotTelemetry {
   calibrationRollDeg?: number;
   calibrationPitchDeg?: number;
   calibrationAutoCorrected?: boolean;
-  // Video 2D biomechanics (MediaPipe Pose Full)
-  earlyExtensionCm: number;
-  pelvicShiftCm: number;
-  hipToLeadWallCm: number;
-  spineP1Deg: number;
-  spineP7Deg: number;
-  headStabilityCm: number;
-  shaftLeanDeg: number;
-  lagAngleDeg: number;
-  leadArmExtP8Deg: number;
+  // Video 2D biomechanics (MediaPipe Pose Full). null = not measured (no analysis / no golfer height):
+  // never replaced by a default value.
+  earlyExtensionCm: number | null;
+  pelvicShiftCm: number | null;
+  hipToLeadWallCm: number | null;
+  spineP1Deg: number | null;
+  spineP7Deg: number | null;
+  headStabilityCm: number | null;
+  shaftLeanDeg: number | null;
+  lagAngleDeg: number | null;
+  leadArmExtP8Deg: number | null;
   feelNote: string;
+}
+
+/** "—" for a metric that was not measured (null), never a placeholder number. */
+export function fmtMeasured(v: number | null | undefined, digits = 1, signed = false): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "—";
+  const t = v.toFixed(digits);
+  return signed && v >= 0 ? `+${t}` : t;
 }
 
 export interface DetailMetricDef {
@@ -364,15 +392,15 @@ export function formatDetailMetric(
         ? {
             id,
             label: "Transfert P7",
-            value: `+${shot.pelvicShiftCm.toFixed(1)}`,
+            value: fmtMeasured(shot.pelvicShiftCm, 1, true),
             unit: "cm",
-            sub: `Mur pied avant (${fmtSign(shot.hipToLeadWallCm, 1, " cm")})`,
+            sub: `Mur pied avant (${shot.hipToLeadWallCm === null ? "—" : fmtSign(shot.hipToLeadWallCm, 1, " cm")})`,
             mode: "precise",
           }
         : {
             id,
             label: "Avancée bassin P7",
-            value: `+${shot.earlyExtensionCm.toFixed(1)}`,
+            value: fmtMeasured(shot.earlyExtensionCm, 1, true),
             unit: "cm",
             sub: "Ligne fessière (< 3 cm)",
             mode: "precise",
@@ -382,17 +410,17 @@ export function formatDetailMetric(
         ? {
             id,
             label: "Shaft Lean P7",
-            value: fmtSign(shot.shaftLeanDeg, 0, "°"),
+            value: shot.shaftLeanDeg === null ? "—" : fmtSign(shot.shaftLeanDeg, 0, "°"),
             unit: "",
-            sub: shot.shaftLeanDeg > 0 ? "Léger scooping" : "Mains devant",
+            sub: shot.shaftLeanDeg === null ? "Non mesuré" : shot.shaftLeanDeg > 0 ? "Léger scooping" : "Mains devant",
             mode: "estimated",
           }
         : {
             id,
             label: "Colonne P1 → P7",
-            value: `${shot.spineP1Deg}°→${shot.spineP7Deg}°`,
+            value: shot.spineP1Deg === null || shot.spineP7Deg === null ? "—" : `${shot.spineP1Deg}°→${shot.spineP7Deg}°`,
             unit: "",
-            sub: `Delta ${shot.spineP7Deg - shot.spineP1Deg}°`,
+            sub: shot.spineP1Deg === null || shot.spineP7Deg === null ? "Non mesuré" : `Delta ${Math.round((shot.spineP7Deg - shot.spineP1Deg) * 10) / 10}°`,
             mode: "precise",
           };
     case "biomechThird":
@@ -401,15 +429,15 @@ export function formatDetailMetric(
         ? {
             id,
             label: "Extension bras P8",
-            value: `${Math.round(shot.leadArmExtP8Deg)}°`,
+            value: shot.leadArmExtP8Deg === null ? "—" : `${Math.round(shot.leadArmExtP8Deg)}°`,
             unit: "",
-            sub: `Lag P6 : ${shot.lagAngleDeg}°`,
+            sub: shot.lagAngleDeg === null ? "Lag P6 : —" : `Lag P6 : ${shot.lagAngleDeg}°`,
             mode: "precise",
           }
         : {
             id,
             label: "Stabilité tête",
-            value: shot.headStabilityCm.toFixed(1),
+            value: fmtMeasured(shot.headStabilityCm, 1),
             unit: "cm",
             sub: "Déplacement P1–P7",
             mode: "precise",

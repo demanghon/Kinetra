@@ -400,16 +400,24 @@ export default function StudioFullscreenScreen() {
   if (!shot) return null;
   const markItems = getMarkItemsForAngle(shot.cameraAngle);
   const activeCount = markItems.filter((item) => marks[item.key]).length;
+  const cm = (v: number | null, signed = false) => (v === null ? "—" : `${signed && v >= 0 ? "+" : ""}${v} cm`);
+  const deg = (v: number | null) => (v === null ? "—" : `${v >= 0 ? "+" : ""}${v}°`);
+  const videoOnly = shot.telemetryMode === "video_only";
   const bottomTiles = isFace
     ? [
-        { label: "TRANSFERT P7", val: `${shot.hipToLeadWallCm >= 0 ? "+" : ""}${shot.hipToLeadWallCm} cm`, sub: "Mur pied avant", warn: shot.hipToLeadWallCm < 0 },
-        { label: "SHAFT LEAN", val: `${shot.shaftLeanDeg >= 0 ? "+" : ""}${shot.shaftLeanDeg}°`, sub: "Impact P7", warn: shot.shaftLeanDeg > 0 },
+        { label: "TRANSFERT P7", val: cm(shot.hipToLeadWallCm, true), sub: "Mur pied avant", warn: shot.hipToLeadWallCm !== null && shot.hipToLeadWallCm < 0 },
+        { label: "SHAFT LEAN", val: deg(shot.shaftLeanDeg), sub: "Impact P7", warn: shot.shaftLeanDeg !== null && shot.shaftLeanDeg > 0 },
         { label: "TEMPO", val: `${shot.tempoRatio.toFixed(1)}:1`, sub: "Arc bicolore", warn: false },
       ]
     : [
-        { label: "BASSIN P7", val: `+${shot.earlyExtensionCm} cm`, sub: "Ligne fessière", warn: shot.earlyExtensionCm > 2.8 },
-        { label: "PLAN CLUB", val: `${shot.clubPathDeg >= 0 ? "+" : ""}${shot.clubPathDeg.toFixed(1)}°`, sub: shot.clubPathDeg >= 0 ? "Int. → Ext." : "Ext. → Int.", warn: false },
-        { label: "TÊTE P4", val: `${shot.headStabilityCm} cm`, sub: "Stabilité", warn: shot.headStabilityCm > 3.0 },
+        { label: "BASSIN P7", val: cm(shot.earlyExtensionCm, true), sub: "Ligne fessière", warn: shot.earlyExtensionCm !== null && shot.earlyExtensionCm > 2.8 },
+        {
+          label: "PLAN CLUB",
+          val: videoOnly ? "—" : `${shot.clubPathDeg >= 0 ? "+" : ""}${shot.clubPathDeg.toFixed(1)}°`,
+          sub: videoOnly ? "Capteur requis" : shot.clubPathDeg >= 0 ? "Int. → Ext." : "Ext. → Int.",
+          warn: false,
+        },
+        { label: "TÊTE P4", val: cm(shot.headStabilityCm), sub: "Stabilité", warn: shot.headStabilityCm !== null && shot.headStabilityCm > 3.0 },
       ];
 
   return (
@@ -433,7 +441,7 @@ export default function StudioFullscreenScreen() {
               currentTime={currentTime}
               aspectRatio={videoAspect}
               realMp={realMp}
-              shaftLeanDeg={shot.shaftLeanDeg}
+              shaftLeanDeg={shot.shaftLeanDeg ?? undefined}
             />
           </View>
         ) : null}

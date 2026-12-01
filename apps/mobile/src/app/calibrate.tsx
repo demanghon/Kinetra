@@ -8,6 +8,7 @@ import * as Haptics from "expo-haptics";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Svg, { Circle, Ellipse, G, Line, Rect, Text as SvgText } from "react-native-svg";
 import { useKinetra } from "../state/kinetra-store.tsx";
+import { hasMetricScale } from "../domain/video-analysis.ts";
 import { ActionButton } from "../components/kinetra-ui.tsx";
 import { KINETRA_VISUALS } from "../components/screen-backdrop.tsx";
 import {
@@ -26,7 +27,11 @@ export default function CalibrateScreen() {
     setCalibrationTilt,
     cueFlashEnabled,
     resumeSession,
+    golferProfile,
+    activeBagClub,
   } = useKinetra();
+  // REQ-SYNC-011 — the declared height is the metric reference of the session.
+  const scaleOk = hasMetricScale(golferProfile);
 
   const [permission, requestPermission] = useCameraPermissions();
   const [isFocused, setIsFocused] = useState<boolean>(true);
@@ -153,6 +158,8 @@ export default function CalibrateScreen() {
       status: alignment.status,
       autoCorrected: alignment.needsCompensation,
       overridden,
+      golferHeightCm: scaleOk ? golferProfile.heightCm : null,
+      handedness: golferProfile.handedness,
     });
     resumeSession();
     if (isRear && cueFlashEnabled) {
@@ -434,6 +441,23 @@ export default function CalibrateScreen() {
 
           <Pressable
             accessibilityRole="button"
+            onPress={() => router.push({ pathname: "/bag", params: { tab: "profil" } })}
+            style={[styles.scaleChip, { borderColor: scaleOk ? "rgba(56, 189, 248, 0.5)" : "rgba(255, 122, 47, 0.7)" }]}
+          >
+            <MaterialCommunityIcons
+              name={scaleOk ? "human-male-height" : "alert-circle-outline"}
+              size={15}
+              color={scaleOk ? "#7DD3FC" : "#FDBA74"}
+            />
+            <Text style={[styles.scaleChipText, { color: scaleOk ? "#E0F2FE" : "#FED7AA" }]} numberOfLines={1}>
+              {scaleOk
+                ? `Échelle ${golferProfile.heightCm} cm · ${golferProfile.handedness === "left" ? "gaucher" : "droitier"}${activeBagClub ? ` · ${activeBagClub.name}` : ""}`
+                : "Renseignez votre taille pour mesurer en cm ›"}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
             disabled={!levelOk}
             onPress={() => handleStartSession(false)}
             style={({ pressed }) => [
@@ -468,6 +492,20 @@ export default function CalibrateScreen() {
 }
 
 const styles = StyleSheet.create({
+  scaleChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginBottom: 10,
+    backgroundColor: "rgba(2, 6, 23, 0.55)",
+    maxWidth: "92%",
+  },
+  scaleChipText: { fontSize: 12.5, fontWeight: "700" },
   root: { flex: 1, backgroundColor: "#090D14" },
   cameraLayer: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   cameraFill: { flex: 1 },

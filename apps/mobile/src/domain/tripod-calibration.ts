@@ -30,6 +30,9 @@ export interface TripodCalibrationSnapshot {
   status: TripodAlignmentStatus;
   autoCorrected: boolean;
   overridden: boolean;
+  /** REQ-SYNC-011 — declared golfer height used as the session's metric scale (null = not provided). */
+  golferHeightCm?: number | null;
+  handedness?: "right" | "left";
 }
 
 export interface TripodAlignmentEvaluation {

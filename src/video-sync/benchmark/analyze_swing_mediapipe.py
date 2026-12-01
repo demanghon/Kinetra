@@ -19,6 +19,14 @@ import cv2
 import mediapipe as mp
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision as mp_vision
+from golfer_scale import (
+    to_px,
+    ball_sign_x,
+    compute_metric_scale,
+    lead_side,
+    shaft_plane_p1,
+    target_sign_x,
+)
 
 
 def angle_3pts(a, b, c):
@@ -61,7 +69,20 @@ def detect_audio_impact_s(video_path: str):
         return None
 
 
-def analyze_video(video_path: str, model_path: str, golfer_height_cm: float = 178.0):
+def analyze_video(
+    video_path: str,
+    model_path: str,
+    golfer_height_cm: float | None = None,
+    handedness: str | None = None,
+    club_length_in: float | None = None,
+    club_lie_deg: float | None = None,
+):
+    """
+    golfer_height_cm: declared stature from the golfer profile (REQ-SYNC-011). Without it no
+    centimetre metric is produced (None) — angles, tempo and phases are scale-free.
+    handedness: "right" | "left" from the profile (REQ-SYNC-012); inferred from ankles if None.
+    club_length_in / club_lie_deg: active club from the golfer's bag (REQ-SYNC-013).
+    """
     cap = cv2.VideoCapture(video_path)
     if not cap.isOpened():
         raise RuntimeError(f"Cannot open video: {video_path}")
@@ -246,8 +267,12 @@ def analyze_video(video_path: str, model_path: str, golfer_height_cm: float = 17
     else:
         detected_angle = "face_on" if mean_az < 45.0 else "dtl"
 
-    # Physical scale: cm per 1% of image height (based on golfer height ~178 cm)
-    cm_per_pct = golfer_height_cm / body_h_pct
+    # REQ-SYNC-011 — metric scale from the declared golfer height (isotropic pixels, shank ratio)
+    scale = compute_metric_scale(f_p1, width, height, golfer_height_cm) if golfer_height_cm else None
+    cm_per_px = scale["cm_per_px"] if scale else None
+
+    def cm_dx(a_pct_x, b_pct_x):
+        return (a_pct_x - b_pct_x) / 100.0 * width * cm_per_px
 
     # Compute REAL biomechanical metrics
     # Tempo (Backswing: takeaway -> P4, Downswing: P4 transition -> P7)
@@ -255,48 +280,62 @@ def analyze_video(video_path: str, model_path: str, golfer_height_cm: float = 17
     downswing_ms = max(160, int(round((frames_out[p7_idx]["t"] - frames_out[p4_trans_idx]["t"]) * 1000.0)))
     tempo_ratio = round(backswing_ms / downswing_ms, 2)
 
-    # Head displacement P1 -> P7 (cm)
-    head_disp_pct = math.hypot(f_p7["head"][0] - f_p1["head"][0], f_p7["head"][1] - f_p1["head"][1])
-    head_stability_cm = round(head_disp_pct * cm_per_pct, 1)
+    # Head displacement P1 -> P7 (cm, isotropic pixels)
+    head_stability_cm = None
+    if cm_per_px:
+        hdx = (f_p7["head"][0] - f_p1["head"][0]) / 100.0 * width
+        hdy = (f_p7["head"][1] - f_p1["head"][1]) / 100.0 * height
+        head_stability_cm = round(math.hypot(hdx, hdy) * cm_per_px, 1)
 
-    # Spine tilt from vertical (DTL forward bend, Face-On lateral tilt)
+    # Spine tilt from vertical (DTL forward bend, Face-On lateral tilt) — angles in pixel space
     def spine_angle_from_vertical(f):
-        dx = f["sh_mid"][0] - f["hip_mid"][0]
-        dy = f["hip_mid"][1] - f["sh_mid"][1]
+        dx = (f["sh_mid"][0] - f["hip_mid"][0]) / 100.0 * width
+        dy = (f["hip_mid"][1] - f["sh_mid"][1]) / 100.0 * height
         return round(math.degrees(math.atan2(dx, max(1.0, dy))), 1)
 
     spine_p1_deg = abs(spine_angle_from_vertical(f_p1))
     spine_p7_deg = abs(spine_angle_from_vertical(f_p7))
 
-    # DTL Tush Line & Early Extension (measure hip_mid forward shift toward ball from P1 to P7)
+    # DTL Tush Line & Early Extension: hip_mid moving TOWARDS the ball from P1 to P7
     hip_back_p1 = min(f_p1["l_hip"][0], f_p1["r_hip"][0]) - 4.5
-    early_extension_cm = round(max(0.0, (f_p7["hip_mid"][0] - f_p1["hip_mid"][0]) * cm_per_pct), 1)
-
-    # Face-On Lead Ankle Wall, Sway Box & Pelvic Shift (lead hip shift toward target)
-    lead_is_left = f_p1["l_ank"][0] > f_p1["r_ank"][0]
-    lead_ank_x = f_p1["l_ank"][0] if lead_is_left else f_p1["r_ank"][0]
-    trail_hip_x = (f_p1["r_hip"][0] - 2.5) if lead_is_left else (f_p1["l_hip"][0] + 2.5)
-    lead_wall_x = round(lead_ank_x + (2.5 if lead_is_left else -2.5), 2)
-    sign_target = 1.0 if lead_is_left else -1.0
-    lead_hip_p1_x = f_p1["l_hip"][0] if lead_is_left else f_p1["r_hip"][0]
-    lead_hip_p7_x = f_p7["l_hip"][0] if lead_is_left else f_p7["r_hip"][0]
-    pelvic_shift_cm = round((lead_hip_p7_x - lead_hip_p1_x) * sign_target * cm_per_pct, 1)
-    hip_to_wall_cm = round((lead_hip_p7_x - lead_wall_x) * sign_target * cm_per_pct, 1)
-
-    # Face-On Shoulder & Hip Tilt at P7
-    shoulder_tilt_p7_deg = round(
-        abs(math.degrees(math.atan2(f_p7["l_sh"][1] - f_p7["r_sh"][1], abs(f_p7["l_sh"][0] - f_p7["r_sh"][0]) + 1e-6))), 1
-    )
-    hip_tilt_p7_deg = round(
-        abs(math.degrees(math.atan2(f_p7["l_hip"][1] - f_p7["r_hip"][1], abs(f_p7["l_hip"][0] - f_p7["r_hip"][0]) + 1e-6))), 1
+    to_ball = ball_sign_x(f_p1)
+    early_extension_cm = (
+        round(max(0.0, cm_dx(f_p7["hip_mid"][0], f_p1["hip_mid"][0]) * to_ball), 1) if cm_per_px else None
     )
 
-    # Lead Arm Extension at P8 (shoulder - elbow - wrist)
+    # REQ-SYNC-012 — lead side from declared handedness (Face-On Lead Ankle Wall, Pelvic Shift)
+    lead = lead_side(handedness, f_p1)
+    trail = "r" if lead == "l" else "l"
+    lead_is_left = lead == "l"
+    sign_target = target_sign_x(lead, f_p1)
+    lead_ank_x = f_p1[f"{lead}_ank"][0]
+    trail_hip_x = f_p1[f"{trail}_hip"][0] - 2.5 * sign_target
+    lead_wall_x = round(lead_ank_x + 2.5 * sign_target, 2)
+    lead_hip_p1_x = f_p1[f"{lead}_hip"][0]
+    lead_hip_p7_x = f_p7[f"{lead}_hip"][0]
+    pelvic_shift_cm = round(cm_dx(lead_hip_p7_x, lead_hip_p1_x) * sign_target, 1) if cm_per_px else None
+    hip_to_wall_cm = round(cm_dx(lead_hip_p7_x, lead_wall_x) * sign_target, 1) if cm_per_px else None
+
+    # REQ-SYNC-013 — DTL address shaft line from the golfer's own club (length + lie)
+    shaft_plane = None
+    if cm_per_px and club_length_in and club_lie_deg and detected_angle == "dtl":
+        shaft_plane = shaft_plane_p1(f_p1, width, height, cm_per_px, club_length_in, club_lie_deg)
+
+    # Face-On Shoulder & Hip Tilt at P7 (pixel space: x and y are normalised on different axes)
+    def tilt_deg(a, b):
+        ax, ay = to_px(a, width, height)
+        bx, by = to_px(b, width, height)
+        return round(abs(math.degrees(math.atan2(ay - by, abs(ax - bx) + 1e-6))), 1)
+
+    shoulder_tilt_p7_deg = tilt_deg(f_p7["l_sh"], f_p7["r_sh"])
+    hip_tilt_p7_deg = tilt_deg(f_p7["l_hip"], f_p7["r_hip"])
+
+    # Lead Arm Extension at P8 (shoulder - elbow - wrist), lead side from handedness
     lead_arm_ext_p8_deg = round(
         angle_3pts(
-            f_p8["l_sh"] if lead_is_left else f_p8["r_sh"],
-            f_p8["l_elb"] if lead_is_left else f_p8["r_elb"],
-            f_p8["l_wri"] if lead_is_left else f_p8["r_wri"],
+            to_px(f_p8[f"{lead}_sh"], width, height),
+            to_px(f_p8[f"{lead}_elb"], width, height),
+            to_px(f_p8[f"{lead}_wri"], width, height),
         ),
         1,
     )
@@ -359,8 +398,11 @@ def analyze_video(video_path: str, model_path: str, golfer_height_cm: float = 17
             "trail_hip_x": round(trail_hip_x, 2),
             "feet_p1": [f_p1["r_ank"], f_p1["l_ank"]],
             "shoulders_p1": [f_p1["r_sh"], f_p1["l_sh"]],
-            "cm_per_pct": round(cm_per_pct, 3),
         },
+        "golfer_scale": scale,
+        "handedness_used": handedness or "inferred",
+        "lead_side": "left" if lead_is_left else "right",
+        "shaft_plane_p1": shaft_plane,
         "metrics": {
             "tempo_ratio": tempo_ratio,
             "backswing_ms": backswing_ms,

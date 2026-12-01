@@ -285,7 +285,16 @@ export function createMobileEmulatorServer() {
         const tmpFile = path.join(os.tmpdir(), `kinetra-import-${Date.now()}.mp4`);
         fs.writeFileSync(tmpFile, Buffer.concat(chunks));
 
-        execFile(pythonBin, [scriptPath, tmpFile], { maxBuffer: 20 * 1024 * 1024, timeout: 60000 }, (err, stdout, stderr) => {
+        // Golfer profile + active club context (REQ-SYNC-011..013), whitelisted & numeric-checked.
+        const ctxArgs: string[] = [];
+        for (const key of ["height_cm", "club_length_in", "club_lie_deg"]) {
+          const v = Number(url.searchParams.get(key));
+          if (Number.isFinite(v) && v > 0) ctxArgs.push(`${key}=${v}`);
+        }
+        const hand = url.searchParams.get("handedness");
+        if (hand === "right" || hand === "left") ctxArgs.push(`handedness=${hand}`);
+
+        execFile(pythonBin, [scriptPath, tmpFile, ...ctxArgs], { maxBuffer: 20 * 1024 * 1024, timeout: 60000 }, (err, stdout, stderr) => {
           try {
             fs.unlinkSync(tmpFile);
           } catch {
@@ -323,6 +332,21 @@ export function createMobileEmulatorServer() {
         "silhouette-dtl-cyan.png",
         "silhouette-faceon-orange.png",
         "silhouette-faceon-cyan.png",
+        "club-driver.png",
+        "club-wood.png",
+        "club-iron.png",
+        "club-wedge.png",
+        "club-putter.png",
+        "profile-male-active.png",
+        "profile-male-inactive.png",
+        "profile-female-active.png",
+        "profile-female-inactive.png",
+        "profile-hand-left-active.png",
+        "profile-hand-left-inactive.png",
+        "profile-hand-right-active.png",
+        "profile-hand-right-inactive.png",
+        "profile-height-male.png",
+        "profile-height-female.png",
       ]);
       const fullPath = path.join(__dirname, "assets", "visuals", fname);
       if (!allowed.has(fname) || !fs.existsSync(fullPath)) {

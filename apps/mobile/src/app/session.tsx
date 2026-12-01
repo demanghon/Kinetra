@@ -1,11 +1,10 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Gyroscope } from "expo-sensors";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
-import { KINETRA_BAG_14_CLUBS } from "../data/telemetryPresets.ts";
 import { useKinetra } from "../state/kinetra-store.tsx";
 import {
   ActionButton,
@@ -15,6 +14,9 @@ import {
   SegmentedBar,
 } from "../components/kinetra-ui.tsx";
 import { KinetraScreenBackdrop } from "../components/screen-backdrop.tsx";
+import { SwingRecorder, type RecordingKind, type SwingRecorderHandle } from "../components/swing-recorder.tsx";
+import { hasMetricScale } from "../domain/video-analysis.ts";
+import { fmtMeasured } from "../domain/metric-catalog.ts";
 
 export default function SessionScreen() {
   const {
@@ -36,14 +38,22 @@ export default function SessionScreen() {
     shots,
     drySwings,
     recordNewShot,
-    devices,
+    activeBagClub,
+    golferProfile,
     ballType,
   } = useKinetra();
 
   const { palette, spacing, radius } = resolvedTheme;
-  const activeClub =
-    KINETRA_BAG_14_CLUBS.find((c) => c.slotId === activeClubSlot) ?? KINETRA_BAG_14_CLUBS[6];
+  const activeClubCode = activeBagClub?.code ?? "—";
   const lastShot = shots[0];
+  const recorderRef = useRef<SwingRecorderHandle>(null);
+  const [recording, setRecording] = useState<RecordingKind>(null);
+  const scaleOk = hasMetricScale(golferProfile);
+  const facing = cameraPlacement === "front" ? "front" : "back";
+  const onClip = (clip: { uri: string; isDrySwing: boolean }) => {
+    recordNewShot({ localVideoUri: clip.uri, isDrySwing: clip.isDrySwing }).catch(() => {});
+  };
+  void activeClubSlot;
   const movedCooldownRef = useRef<number>(0);
 
   // Safe native keep-awake (no crash on web / fast unmount)
@@ -93,13 +103,22 @@ export default function SessionScreen() {
   if (isBlackoutActive) {
     return (
       <View style={styles.oledRoot}>
+        <SwingRecorder
+          ref={recorderRef}
+          facing={facing}
+          blackout
+          disabled={sessionPaused || !activeBagClub}
+          onClip={onClip}
+          onRecordingChange={setRecording}
+          accent="#FF5A1F"
+        />
         <View style={styles.oledTop}>
           <View style={styles.oledLiveRow}>
             <View style={styles.oledDot} />
-            <Text style={styles.oledTopText}>ENREGISTREMENT ACTIF</Text>
+            <Text style={styles.oledTopText}>{recording ? "ENREGISTREMENT…" : "PRÊT À FILMER"}</Text>
           </View>
           <Text style={styles.oledTopText}>
-            {activeClub.code} · {detectedAngle === "face_on" ? "Face-On" : "DTL"}
+            {activeClubCode} · {detectedAngle === "face_on" ? "Face-On" : "DTL"}
           </Text>
         </View>
 
@@ -114,16 +133,16 @@ export default function SessionScreen() {
         <View style={styles.oledBottom}>
           <View style={styles.oledQuickRow}>
             <Pressable
-              onPress={() => recordNewShot({ isDrySwing: false })}
-              style={styles.oledActionBtn}
+              onPress={() => recorderRef.current?.toggle("real")}
+              style={[styles.oledActionBtn, recording === "real" && { borderColor: "#EF4444" }]}
             >
-              <Text style={styles.oledBtnText}>+ Capturer frappe</Text>
+              <Text style={styles.oledBtnText}>{recording === "real" ? "■ Arrêter" : "+ Filmer frappe"}</Text>
             </Pressable>
             <Pressable
-              onPress={() => recordNewShot({ isDrySwing: true })}
-              style={styles.oledActionBtn}
+              onPress={() => recorderRef.current?.toggle("dry")}
+              style={[styles.oledActionBtn, recording === "dry" && { borderColor: "#EF4444" }]}
             >
-              <Text style={styles.oledBtnText}>+ Coup d'essai</Text>
+              <Text style={styles.oledBtnText}>{recording === "dry" ? "■ Arrêter" : "+ Coup d'essai"}</Text>
             </Pressable>
           </View>
           <View style={styles.oledQuickRow}>
@@ -169,9 +188,6 @@ export default function SessionScreen() {
     );
   }
 
-  const carryVal = lastShot
-    ? Math.round(ballType === "range_ball" ? lastShot.tourNormalizedCarryM : lastShot.carryDistanceM)
-    : 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.appBg }}>
@@ -240,7 +256,7 @@ export default function SessionScreen() {
               ? `En pause · ${shots.length} coups`
               : calibrationTilt.autoCorrected
                 ? "Prêt · Niveau auto-corrigé"
-                : "Prêt · Auto-capture contact balle"}
+                : "Prêt à filmer"}
           </Text>
         </View>
         <Pressable
@@ -248,7 +264,7 @@ export default function SessionScreen() {
           style={{ paddingHorizontal: 8, paddingVertical: 3 }}
         >
           <Text style={[styles.statusMeta, { color: palette.cobaltPrimary }]}>
-            {activeClub.code} · {detectedAngle === "face_on" ? "Face-On ⇄" : "DTL ⇄"}
+            {activeClubCode} · {detectedAngle === "face_on" ? "Face-On ⇄" : "DTL ⇄"}
           </Text>
         </Pressable>
       </View>
@@ -312,68 +328,42 @@ export default function SessionScreen() {
         </Pressable>
       </KinetraCard>
 
-      {/* Latest Shot Hero HUD */}
+      {/* Latest Shot HUD — only what was actually measured (REQ-SYNC-014) */}
       {lastShot ? (
         <KinetraCard>
           <View style={styles.rowBetween}>
             <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>
               DERNIER COUP · {lastShot.clubName.toUpperCase()}
             </Text>
-            <ProvenanceBadge mode={devices.radar ? "precise" : devices.imu ? "estimated" : "unavailable"} />
+            <ProvenanceBadge mode={lastShot.realMediaPipe ? "estimated" : "unavailable"} />
           </View>
-          <View style={styles.rowBetween}>
-            <View>
-              <View style={styles.heroValRow}>
-                <Text style={[styles.heroCarry, { color: palette.textPrimary }]}>
-                  {devices.imu || devices.radar ? carryVal : "—"}
-                </Text>
-                <Text style={[styles.heroUnit, { color: palette.textSecondary }]}>m</Text>
-              </View>
-              <Text style={[styles.heroShape, { color: palette.cobaltPrimary, marginLeft: 0 }]}>
-                {lastShot.shotShape} · Apex {Math.round(lastShot.apexHeightM)} m
-              </Text>
-            </View>
-            <Svg width={108} height={74} viewBox="0 0 116 82">
-              <Line x1={6} y1={70} x2={110} y2={70} stroke={palette.hairlineStrong} strokeWidth={1.5} />
-              <Path
-                d="M10 70 Q 58 8 102 70"
-                stroke={palette.cobaltPrimary}
-                strokeWidth={3}
-                fill={palette.cobaltSurface}
-              />
-              <Circle cx={102} cy={70} r={4.5} fill="#FF5A1F" stroke="#FFFFFF" strokeWidth={1.5} />
-              <SvgText x={58} y={18} textAnchor="middle" fill={palette.textSecondary} fontSize={10} fontWeight="700">
-                {`Apex ${Math.round(lastShot.apexHeightM)}m`}
-              </SvgText>
-            </Svg>
-          </View>
-
+          <Text style={[styles.pauseSub, { color: palette.textSecondary }]}>{lastShot.metricInsight}</Text>
           <View style={styles.gridWrap}>
             <MetricTile
-              label="Vitesse club"
-              value={lastShot.clubSpeedMph.toFixed(1)}
-              unit="mph"
-              sub={`${Math.round(lastShot.clubSpeedKmh)} km/h`}
-              mode={devices.radar ? "precise" : devices.imu ? "estimated" : "unavailable"}
-            />
-            <MetricTile
-              label="Smash Factor"
-              value={lastShot.smashFactor.toFixed(2)}
-              sub={lastShot.smashFactor >= 1.32 ? "Bon rendement" : "Contact perfectible"}
-              mode={devices.radar ? "precise" : devices.imu ? "estimated" : "unavailable"}
-            />
-            <MetricTile
               label="Tempo"
-              value={`${lastShot.tempoRatio.toFixed(1)}:1`}
-              sub={`${lastShot.backswingMs}ms / ${lastShot.downswingMs}ms`}
-              mode={devices.imu ? "precise" : "estimated"}
+              value={lastShot.tempoRatio > 0 ? `${lastShot.tempoRatio.toFixed(1)}:1` : "—"}
+              sub={lastShot.tempoRatio > 0 ? `${lastShot.backswingMs}ms / ${lastShot.downswingMs}ms` : "Non mesuré"}
+              mode={lastShot.tempoRatio > 0 ? "estimated" : "unavailable"}
             />
             <MetricTile
-              label="Dispersion"
-              value={`${lastShot.lateralDispersionM >= 0 ? "+" : ""}${lastShot.lateralDispersionM.toFixed(1)}`}
-              unit="m"
-              sub={lastShot.lateralDispersionM < 0 ? "Gauche" : "Droite"}
-              mode={devices.radar ? "precise" : devices.imu ? "estimated" : "unavailable"}
+              label={lastShot.cameraAngle === "face_on" ? "Transfert P7" : "Avancée bassin"}
+              value={fmtMeasured(lastShot.cameraAngle === "face_on" ? lastShot.pelvicShiftCm : lastShot.earlyExtensionCm, 1)}
+              unit="cm"
+              sub={scaleOk ? "Échelle : votre taille" : "Taille requise"}
+              mode={(lastShot.cameraAngle === "face_on" ? lastShot.pelvicShiftCm : lastShot.earlyExtensionCm) === null ? "unavailable" : "estimated"}
+            />
+            <MetricTile
+              label="Stabilité tête"
+              value={fmtMeasured(lastShot.headStabilityCm, 1)}
+              unit="cm"
+              sub="P1 → P7"
+              mode={lastShot.headStabilityCm === null ? "unavailable" : "estimated"}
+            />
+            <MetricTile
+              label="Vol de balle"
+              value="—"
+              sub="Capteur ou radar requis"
+              mode="unavailable"
             />
           </View>
 
@@ -388,23 +378,36 @@ export default function SessionScreen() {
         </KinetraCard>
       ) : null}
 
-      {/* Capture / Navigation Actions */}
-      <View style={styles.twoCol}>
-        <ActionButton
-          title="Frappe réelle"
-          icon="golf-tee"
-          variant="signal"
-          style={{ flex: 1 }}
-          onPress={() => recordNewShot({ isDrySwing: false })}
+      {/* Real swing capture: camera clip → local MediaPipe analysis (height, handedness, bag club) */}
+      <KinetraCard>
+        <View style={styles.rowBetween}>
+          <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>
+            FILMER UN SWING · {activeBagClub ? activeBagClub.name.toUpperCase() : "AUCUN CLUB"}
+          </Text>
+          <Pressable onPress={() => router.push("/bag")}>
+            <Text style={[styles.statusMeta, { color: scaleOk ? palette.cobaltPrimary : palette.signalAccent }]}>
+              {scaleOk
+                ? `Échelle ${golferProfile.heightCm} cm · ${golferProfile.handedness === "left" ? "gaucher" : "droitier"}`
+                : "Taille non renseignée ›"}
+            </Text>
+          </Pressable>
+        </View>
+        {!scaleOk ? (
+          <Text style={[styles.pauseSub, { color: palette.textSecondary }]}>
+            Sans votre taille, l’analyse donne les angles et le tempo mais aucune mesure en cm. Renseignez-la dans
+            Sac › Profil.
+          </Text>
+        ) : null}
+        <SwingRecorder
+          ref={recorderRef}
+          facing={facing}
+          blackout={false}
+          disabled={sessionPaused || !activeBagClub}
+          onClip={onClip}
+          onRecordingChange={setRecording}
+          accent={palette.cobaltPrimary}
         />
-        <ActionButton
-          title="Coup d'essai"
-          icon="weather-windy"
-          variant="secondary"
-          style={{ flex: 1 }}
-          onPress={() => recordNewShot({ isDrySwing: true })}
-        />
-      </View>
+      </KinetraCard>
 
       <View style={styles.twoCol}>
         <ActionButton

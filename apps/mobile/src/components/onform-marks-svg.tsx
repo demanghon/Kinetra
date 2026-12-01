@@ -158,7 +158,43 @@ export function OnFormMarksSvg({
           </>
         )}
 
-        {marks.shaftPlane && (
+        {marks.shaftPlane && realMp?.shaft_plane_p1 ? (
+          // REQ-SYNC-013 — real address shaft line from the golfer's club (length + lie) at the
+          // height-derived scale, extended through the hands; dashed line through the shoulders.
+          (() => {
+            const sp = realMp.shaft_plane_p1;
+            const [cx, cy] = sp.club_head;
+            const [hx, hy] = sp.hands;
+            const [sx, sy] = sp.shoulder;
+            const ext = (ax: number, ay: number, bx: number, by: number) => {
+              // extend the ray club_head → (bx, by) up to the top of the frame
+              const t = by - ay !== 0 ? (0 - ay) / (by - ay) : 1;
+              return [ax + (bx - ax) * Math.max(1, t), ay + (by - ay) * Math.max(1, t)] as const;
+            };
+            const [tx1, ty1] = ext(cx, cy, hx, hy);
+            const [tx2, ty2] = ext(cx, cy, sx, sy);
+            return (
+              <>
+                <Polygon
+                  points={`${px(cx)},${py(cy)} ${px(tx1)},${py(ty1)} ${px(tx2)},${py(ty2)}`}
+                  fill="rgba(56,189,248,0.11)"
+                />
+                <Line x1={px(cx)} y1={py(cy)} x2={px(tx1)} y2={py(ty1)} stroke="#38BDF8" strokeWidth={0.95} />
+                <Line
+                  x1={px(cx)}
+                  y1={py(cy)}
+                  x2={px(tx2)}
+                  y2={py(ty2)}
+                  stroke="#93C5FD"
+                  strokeWidth={0.7}
+                  strokeDasharray="2.2 2"
+                />
+                <Line x1={px(hx)} y1={py(hy)} x2={px(cx)} y2={py(cy)} stroke="#F8FAFC" strokeWidth={0.6} />
+              </>
+            );
+          })()
+        ) : marks.shaftPlane && !realMp ? (
+          // Demo videos without analysis: illustrative geometry only.
           <>
             <Polygon
               points={`${px(64.5)},${py(88.5)} ${px(25)},${py(14.5)} ${px(39)},${py(14.5)}`}
@@ -182,7 +218,7 @@ export function OnFormMarksSvg({
               strokeDasharray="2.2 2"
             />
           </>
-        )}
+        ) : null}
 
         {marks.clubArc && (
           <>

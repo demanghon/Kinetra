@@ -26,14 +26,14 @@ export function toCoachShotInput(shot: MobileShot): CoachShotInput {
     tempo_ratio: shot.tempoRatio,
     backswing_ms: shot.backswingMs,
     downswing_ms: shot.downswingMs,
-    early_extension_cm: shot.earlyExtensionCm,
-    spine_p1_deg: shot.spineP1Deg,
-    spine_p7_deg: shot.spineP7Deg,
-    head_stability_cm: shot.headStabilityCm,
-    pelvic_shift_cm: shot.pelvicShiftCm,
-    hip_to_lead_wall_cm: shot.hipToLeadWallCm,
-    shaft_lean_deg: shot.shaftLeanDeg,
-    lead_arm_ext_p8_deg: shot.leadArmExtP8Deg,
+    early_extension_cm: shot.earlyExtensionCm ?? undefined,
+    spine_p1_deg: shot.spineP1Deg ?? undefined,
+    spine_p7_deg: shot.spineP7Deg ?? undefined,
+    head_stability_cm: shot.headStabilityCm ?? undefined,
+    pelvic_shift_cm: shot.pelvicShiftCm ?? undefined,
+    hip_to_lead_wall_cm: shot.hipToLeadWallCm ?? undefined,
+    shaft_lean_deg: shot.shaftLeanDeg ?? undefined,
+    lead_arm_ext_p8_deg: shot.leadArmExtP8Deg ?? undefined,
     ...(isVideoOnly
       ? {}
       : {
