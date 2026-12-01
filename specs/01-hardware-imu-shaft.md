@@ -4,7 +4,7 @@
 - **Version :** 2.0.0
 - **Modules cibles :** `src/imu-engine` (Rust FFI & WASM), `hardware/firmware/`, `hardware/cad/` (Python `build123d` $\rightarrow$ `.step` + `.stl`)
 - **Schémas associés :** [imu-telemetry.schema.json](../schemas/imu-telemetry.schema.json), [club-profile.schema.json](../schemas/club-profile.schema.json)
-- **ADRs liés :** [ADR-0003](../docs/adr/0003-single-smartphone-v1-and-16g-impact-signature.md), [ADR-0004](../docs/adr/0004-xiao-nrf52840-sense-gpio-mount-id-and-ulp-wake.md), [ADR-0006](../docs/adr/0006-incremental-sensor-tiers-accuracy-modes-and-no-tts.md), [ADR-0007](../docs/adr/0007-brep-parametric-cad-build123d.md)
+- **ADRs liés :** [ADR-0003](../docs/adr/0003-single-smartphone-v1-and-16g-impact-signature.md), [ADR-0004](../docs/adr/0004-xiao-nrf52840-sense-gpio-mount-id-and-ulp-wake.md), [ADR-0006](../docs/adr/0006-incremental-sensor-tiers-accuracy-modes-and-no-tts.md), [ADR-0007](../docs/adr/0007-brep-parametric-cad-build123d.md), [ADR-0008](../docs/adr/0008-v1-scope-camera-plus-grip-imu-and-dual-camera-tier.md)
 
 ---
 
@@ -92,6 +92,23 @@ Pour garantir réellement $1000\text{ Hz}$ et l'autonomie annoncée (corrections
 
 ---
 
+### 4.1 Transfert des Swings Bruts (`REQ-IMU-015`, protocole v1)
+
+Service GATT `KinetraSwing` (UUID 128 bits `4b490001-6b69-6e65-7472-610000000000`, caractéristiques `…0002` à `…0005`) ; MTU négocié $247$, PHY 2M. Toutes les valeurs en little-endian.
+
+| Caractéristique | UUID | Propriétés | Contenu |
+| :--- | :--- | :--- | :--- |
+| `LIVE` | `…0002` | Notify | Trame 24 octets §4 à 50–100 Hz (adresse, batterie, Auto-ID). |
+| `INDEX` | `…0003` | Read + Notify | `u8 count` puis `count × (u16 swing_id, u32 start_us, u8 flags)` des swings stockés non acquittés. |
+| `CTRL` | `…0004` | Write | Commandes : `0x01 SET_TIME (u64 phone_unix_ms)` · `0x02 REQUEST (u16 swing_id, u16 from_chunk)` · `0x03 ACK (u16 swing_id)` → effacement flash · `0x04 ARM_BENCH` / `0x05 DISARM`. |
+| `DATA` | `…0005` | Notify | Blocs `u16 swing_id, u16 chunk_index, u16 chunk_count, u8 len, payload[len ≤ 232], u16 crc16-ccitt(0xFFFF)` sur tout ce qui précède. |
+
+Le flux reconstitué d'un swing = **en-tête 64 octets** puis échantillons :
+- En-tête : `char[4] "KSW1"`, `u8 version=1`, `u8 header_len=64`, `u16 swing_id`, `char[8] fw_version`, `u16 odr_hz` (1660), `u8 accel_fs_g` (16), `u16 gyro_fs_dps` (2000), `u16 sample_count`, `u16 pre_trigger_samples`, `u32 start_us`, `u32 trigger_us`, `i16 temp_c_x100`, `u16 battery_mv`, `u8 mount_slot_id`, `u8 flags` (bit0 `GYRO_SAT_ANY`, bit1 `ACCEL_SAT_BEFORE_TRIGGER`, bit2 `PDM_PEAK`, bits4–5 classification `0 unknown / 1 ball_strike / 2 dry_swing`), `u16 pdm_count`, `u64 phone_unix_ms_ref`, `u32 sensor_us_at_ref` (dernier `SET_TIME`), octets restants réservés à 0.
+- Puis `sample_count × i16[6]` comptes bruts (`ax, ay, az, gx, gy, gz`, ordre et signe du repère capteur, sans conversion), puis `pdm_count × u16` enveloppe RMS 1 ms.
+- Échantillons datés par `start_us + i × 1e6 / odr_hz` ; déclencheur = pic de vitesse angulaire ou impact, $\ge 1.0\text{ s}$ avant et $\ge 0.5\text{ s}$ après.
+- Le même flux binaire est exporté par USB (commande série `DUMP`) pour le banc d'essai.
+
 ## 5. Capacités Physiques Réalistes du Palier 2 (`Précis` vs `Tolérant`)
 
 Conformément à [ADR-0006](../docs/adr/0006-incremental-sensor-tiers-accuracy-modes-and-no-tts.md), `imu-engine` classe explicitement ses sorties :
@@ -101,7 +118,7 @@ Conformément à [ADR-0006](../docs/adr/0006-incremental-sensor-tiers-accuracy-m
 | **Auto-ID Club (`mount_slot_id`)** | **`PRECISE_MEASURED`** | Exact ($100\%$ si contact sain) | Lecture numérique 4 bits `D0..D3`. |
 | **Classification `ball_strike` vs `dry_swing`** | **`PRECISE_MEASURED`** | $> 98\%$ sur pleins coups | Double confirmation $\pm 16\,g$ + pic PDM muet sur même horloge. |
 | **Tempo (Backswing / Downswing)** | **`PRECISE_MEASURED`** | $\pm 0.02\text{ s}$ | Horloge $1000\text{ Hz}$ directe sur vitesse angulaire. |
-| **Vitesse tête de club ($V_{\text{head}}$)** | **`TOLERANT_ESTIMATED`** | $\pm 3\text{ à }5\%$ | Inférée depuis le *butt cap* + modèle de *kick* du shaft (passe `PRECISE_MEASURED` au Palier 3A Radar Doppler). |
+| **Vitesse tête de club ($V_{\text{head}}$)** | **`TOLERANT_ESTIMATED`** | $\pm 3\text{ à }5\%$ visé, **non validé** (`REQ-IMU-013`) | Inférée depuis le *butt cap* ($\omega \times$ longueur de référence `REQ-IMU-012`) + modèle de *kick* du shaft. Une erreur de longueur se reporte presque telle quelle ($1''$ sur $37'' \approx 2.7\%$). **Risque :** le gyroscope `LSM6DS3TR-C` plafonne à $\pm 2000^\circ/\text{s}$, ordre de grandeur atteint au driver vers $95\text{–}100\text{ mph}$ (à mesurer, `REQ-IMU-014`). Passe `PRECISE_MEASURED` au Palier 3A. |
 | **Face Angle & Loft Dynamique compensés** | **`TOLERANT_ESTIMATED`** | $\pm 1.5^\circ\text{ à }3.0^\circ$ absolu ($\sim \pm 0.8^\circ$ relatif) | Dépend de l'alignement statique du joueur à l'adresse ($\psi_0$) et du modèle quasi-statique du shaft. |
 | **Zone de frappe (`toe` / `center` / `heel`)** | **`TOLERANT_ESTIMATED`** | Qualitatif 3 zones (après calibration empirique) | Amortissement variable par la pression des mains sur le grip ; nécessite calibration terrain par club. |
 
@@ -141,3 +158,16 @@ Conformément à [ADR-0006](../docs/adr/0006-incremental-sensor-tiers-accuracy-m
 
 ### `REQ-IMU-011` — Livrables CAO B-Rep Paramétriques (`STEP` + `STL`, 2 Demi-Coques)
 > **When** les modèles mécaniques du boîtier capteur et de l'embase sont générés dans `hardware/cad/`, **the system shall** produire des solides B-Rep sans interférence (`build123d` / `CadQuery`) exportés en `.step` et `.stl`, incluant 2 demi-coques assemblées par vis M2/inserts, un passage acoustique PDM face supérieure indépendant du berceau LiPo, et un axe `+X` aligné sur $+\vec{x}_c$.
+
+### `REQ-IMU-012` — Longueur de Référence du Bras de Levier pour $V_{\text{head}}$
+> **When** `imu-engine` estime $V_{\text{head}}$ à partir de la vitesse angulaire au *butt cap*, **the system shall** utiliser comme bras de levier la longueur totale du club actif du sac (méthode à plat, talon en appui, jusqu'au bout du grip ; $\omega$ étant identique en tout point du club rigide, la hauteur de l'IMU au-dessus du grip n'entre pas dans le bras de levier mais seulement dans le transport de l'accélération linéaire de l'IMU au bout du grip), et propager la provenance de cette longueur (`catalog` ou `measured`) dans `MetricProvenance` en élargissant l'enveloppe d'incertitude lorsqu'elle provient du catalogue.
+
+### `REQ-IMU-013` — Séance de Référence Avant Publication des Enveloppes Palier 2
+> **Until** une séance comparée d'au moins 30 coups contre un launch monitor de référence (radar ou optique) n'a pas été enregistrée en fixture `sim-harness`, **the system shall** afficher $V_{\text{head}}$, l'angle de face et le loft dynamique du Palier 2 avec la mention « non étalonné », et **shall** remplacer ensuite les enveloppes visées par les écarts mesurés (P95).
+
+### `REQ-IMU-014` — Banc d'Essai avec le Matériel Existant (avant boîtier v3)
+> **When** le banc d'essai Palier 2 est conduit avec la `XIAO BLE nRF52840 Sense` et la LiPo `L301525` déjà achetées (fixation provisoire au bout du grip), **the system shall** enregistrer par FIFO matérielle à $1.66\text{ kHz}$ au moins $2.0\text{ s}$ par swing (accéléro, gyro, enveloppe PDM, horodatage) sans lecture bloquante, conserver les swings hors connexion et les exporter (USB ou BLE) pour analyse, afin de mesurer : la saturation gyro ($\ge 1990^\circ/\text{s}$) et accéléro ($\ge 15.95\,g$) avant l'impact, la séparabilité `ball_strike` / `dry_swing` et les zones de frappe (spray sur la face).
+
+### `REQ-IMU-015` — Paquet Swing Brut Stocké puis Transféré au Téléphone (BLE)
+> **When** un swing est enregistré (banc d'essai ou usage), **the system shall** produire un paquet swing horodaté contenant les mesures brutes à la fréquence native ($1.66\text{ kHz}$, accéléro + gyro en comptes bruts), l'enveloppe PDM, la configuration capteur (ODR, pleines échelles, température), `mount_slot_id` et la batterie, le conserver dans la flash QSPI tant qu'il n'est pas acquitté par le téléphone, et le transférer en rafale BLE (2M PHY) découpée en blocs contrôlés par CRC avec reprise sur perte de connexion.
+

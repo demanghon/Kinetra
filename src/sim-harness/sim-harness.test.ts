@@ -9,9 +9,9 @@ const SCHEMAS_DIR = path.join(ROOT_DIR, "schemas");
 const FIXTURES_DIR = path.join(ROOT_DIR, "fixtures", "simulation");
 
 describe("Seam 1 — JSON Schema Draft 2020-12 Contract Validator (REQ-ARCH-003, REQ-SIM-002, REQ-API-001)", () => {
-  it("loads all 11 canonical schemas and validates a compliant SimulationFixture manifest with cross-schema $ref resolution", () => {
+  it("loads all 12 canonical schemas and validates a compliant SimulationFixture manifest with cross-schema $ref resolution", () => {
     const registry = SchemaRegistry.fromDirectory(SCHEMAS_DIR);
-    assert.equal(registry.count(), 11);
+    assert.equal(registry.count(), 12);
 
     const manifest01 = JSON.parse(
       fs.readFileSync(

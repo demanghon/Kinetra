@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kinetra.local/schemas/reference-capture.schema.json",
+  "title": "Kinetra test capture bundle (one swing) — REQ-SIM-005, REQ-SIM-006, REQ-IMU-015, ADR-0009",
+  "description": "Everything recorded for one swing in test mode, raw first, so algorithms can be re-run offline and compared to a reference launch monitor.",
+  "type": "object",
+  "required": ["schema_version", "capture_id", "session", "swing_index", "clocks", "golfer", "club", "sensor_mount", "imu_swing", "video", "reference_shot"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "capture_id": { "type": "string", "minLength": 8 },
+    "swing_index": { "type": "integer", "minimum": 0, "description": "Order of the swing in the session (pairing key with the reference shot order)." },
+    "session": {
+      "type": "object",
+      "required": ["session_id", "started_at", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": { "type": "string" },
+        "started_at": { "type": "string", "format": "date-time" },
+        "kind": { "enum": ["bench", "practice", "reference_launch_monitor"] },
+        "location_label": { "type": "string" },
+        "ball_type": { "enum": ["range_ball", "tour_ball", "unknown"] },
+        "conditions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "indoor": { "type": "boolean" },
+            "temperature_c": { "type": "number" },
+            "altitude_m": { "type": "number" },
+            "wind_note": { "type": "string" }
+          }
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "clocks": {
+      "type": "object",
+      "description": "Raw times of every clock, to align phone video, IMU and reference shots afterwards.",
+      "required": ["phone_wallclock_impact_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "phone_wallclock_impact_ms": { "type": ["number", "null"], "description": "Unix ms of the impact as seen by the phone (audio anchor), null if not detected." },
+        "imu_impact_us": { "type": ["integer", "null"], "description": "Sensor monotonic clock at impact." },
+        "phone_to_imu_offset_us": { "type": ["number", "null"], "description": "Estimated offset at BLE transfer time." },
+        "video_impact_frame": { "type": ["integer", "null"] }
+      }
+    },
+    "golfer": {
+      "type": "object",
+      "required": ["height_cm", "handedness"],
+      "additionalProperties": false,
+      "properties": {
+        "height_cm": { "type": ["number", "null"] },
+        "handedness": { "enum": ["right", "left"] }
+      }
+    },
+    "club": {
+      "type": "object",
+      "required": ["code", "category", "brand", "model", "loft_deg", "length_in", "length_source", "lie_deg", "shaft_material", "shaft_flex"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "type": "string" },
+        "category": { "enum": ["driver", "wood", "iron", "wedge", "putter"] },
+        "brand": { "type": "string" },
+        "model": { "type": "string" },
+        "loft_deg": { "type": "number" },
+        "length_in": { "type": "number", "minimum": 28, "maximum": 48 },
+        "length_source": { "enum": ["catalog", "measured"] },
+        "lie_deg": { "type": "number" },
+        "shaft_material": { "type": ["string", "null"] },
+        "shaft_flex": { "type": ["string", "null"] },
+        "shaft_model": { "type": "string" },
+        "mount_slot_id": { "type": ["integer", "null"], "minimum": 0, "maximum": 14 }
+      }
+    },
+    "sensor_mount": {
+      "type": "object",
+      "required": ["imu_height_above_grip_end_mm", "enclosure_revision", "total_added_mass_g"],
+      "additionalProperties": false,
+      "properties": {
+        "imu_height_above_grip_end_mm": { "type": "number", "minimum": 0 },
+        "enclosure_revision": { "type": "string", "description": "e.g. bench-tape, v2-round, v3" },
+        "total_added_mass_g": { "type": "number", "minimum": 0 },
+        "face_alignment_offset_deg": { "type": ["number", "null"] }
+      }
+    },
+    "imu_swing": {
+      "type": ["object", "null"],
+      "description": "Raw swing packet (REQ-IMU-015), null when no sensor was clipped.",
+      "required": ["firmware_version", "odr_hz", "accel_full_scale_g", "gyro_full_scale_dps", "samples_file", "sample_count", "classification"],
+      "additionalProperties": false,
+      "properties": {
+        "firmware_version": { "type": "string" },
+        "odr_hz": { "type": "number" },
+        "accel_full_scale_g": { "type": "number" },
+        "gyro_full_scale_dps": { "type": "number" },
+        "temperature_c": { "type": ["number", "null"] },
+        "battery_mv": { "type": ["integer", "null"] },
+        "samples_file": { "type": "string", "description": "Path of the raw binary (int16 counts ax,ay,az,gx,gy,gz + timestamps) relative to the bundle." },
+        "pdm_envelope_file": { "type": ["string", "null"] },
+        "sample_count": { "type": "integer", "minimum": 1 },
+        "gyro_saturated": { "type": "boolean" },
+        "accel_saturated_before_impact": { "type": "boolean" },
+        "classification": { "enum": ["ball_strike", "dry_swing", "unknown"] }
+      }
+    },
+    "video": {
+      "type": ["object", "null"],
+      "required": ["file", "view", "fps", "width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string" },
+        "view": { "enum": ["dtl", "face_on"] },
+        "fps": { "type": "number" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "has_audio": { "type": "boolean" },
+        "upload_state": { "enum": ["uploaded", "deferred_wifi", "local_only"] }
+      }
+    },
+    "kinetra_outputs": {
+      "type": "object",
+      "description": "What Kinetra computed at capture time (algorithm versions tracked so later re-runs can be compared).",
+      "additionalProperties": true,
+      "properties": {
+        "algorithm_versions": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "reference_shot": {
+      "type": ["object", "null"],
+      "description": "Reference launch monitor shot paired to this swing (REQ-SIM-006).",
+      "required": ["device", "import_method", "pairing", "values"],
+      "additionalProperties": false,
+      "properties": {
+        "device": { "type": "string", "description": "e.g. Trackman 4, Garmin R10" },
+        "import_method": { "enum": ["csv_export", "screen_photo_ocr", "manual_entry"] },
+        "shot_number": { "type": ["integer", "null"] },
+        "shot_time": { "type": ["string", "null"], "format": "date-time" },
+        "normalized": { "type": ["boolean", "null"], "description": "Trackman normalization setting, null if unknown." },
+        "pairing": { "enum": ["auto_confirmed", "manual", "unconfirmed"] },
+        "source_file": { "type": ["string", "null"], "description": "CSV or photo kept in the bundle." },
+        "values": {
+          "type": "object",
+          "description": "Every parameter the device provided, raw name -> value with unit. Nothing is dropped.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["value", "unit"],
+            "additionalProperties": false,
+            "properties": {
+              "value": { "type": ["number", "string", "null"] },
+              "unit": { "type": "string" },
+              "ocr_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -5,7 +5,7 @@ Modular, incremental golf performance platform unifying pro-grade smartphone vid
 ## Incremental Measurement & Data Trust
 
 **Sensor Tier**:
-One of Kinetra's four incremental hardware configurations: `TIER_1_SMARTPHONE` (camera + GPS only), `TIER_2_IMU_GRIP` (+ GeoTrick IMU & 4-bit club mounts), `TIER_3A_DOPPLER_1D` (+ entry-level/DIY 1D Doppler radar for radial speed), and `TIER_3B_FULL_RADAR` (+ multi-antenna/hybrid launch monitor radar for full 3D launch & spin).
+One of Kinetra's five incremental hardware configurations: `TIER_1_SMARTPHONE` (camera + GPS only), `TIER_2_IMU_GRIP` (+ GeoTrick IMU & 4-bit club mounts), `TIER_3A_DOPPLER_1D` (+ entry-level/DIY 1D Doppler radar for radial speed), `TIER_3B_FULL_RADAR` (+ multi-antenna/hybrid launch monitor radar for full 3D launch & spin), and `TIER_4_DUAL_CAMERA` (+ a second synchronized camera for true 3D body kinematics and visual club path). V1 = Tier 1 + Tier 2 (ADR-0008).
 _Avoid_: Hardware bundle, sensor level
 
 **Accuracy Mode**:

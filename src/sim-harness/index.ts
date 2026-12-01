@@ -23,9 +23,12 @@ export interface JsonSchemaNode {
   enum?: unknown[];
   oneOf?: JsonSchemaNode[];
   required?: string[];
-  additionalProperties?: boolean;
+  additionalProperties?: boolean | JsonSchemaNode;
   properties?: Record<string, JsonSchemaNode>;
   pattern?: string;
+  minLength?: number;
+  maxLength?: number;
+  format?: string;
   minimum?: number;
   maximum?: number;
   minItems?: number;
@@ -139,6 +142,21 @@ export class SchemaRegistry {
     }
 
     if (typeof value === "string") {
+      if (schema.minLength !== undefined && value.length < schema.minLength) {
+        errors.push({
+          path: currentPath,
+          message: `String length ${value.length} is less than minLength ${schema.minLength}`,
+        });
+      }
+      if (schema.maxLength !== undefined && value.length > schema.maxLength) {
+        errors.push({
+          path: currentPath,
+          message: `String length ${value.length} is greater than maxLength ${schema.maxLength}`,
+        });
+      }
+      if (schema.format === "date-time" && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/i.test(value)) {
+        errors.push({ path: currentPath, message: `String "${value}" is not an RFC 3339 date-time` });
+      }
       if (schema.pattern !== undefined) {
         const regex = new RegExp(schema.pattern);
         if (!regex.test(value)) {
@@ -214,6 +232,14 @@ export class SchemaRegistry {
           if (propKey in record) {
             this.validateNode(propSchema, record[propKey], `${currentPath}.${propKey}`, errors);
           }
+        }
+      }
+
+      // `additionalProperties` given as a schema: every property not listed in `properties` must match it.
+      if (schema.additionalProperties !== undefined && typeof schema.additionalProperties === "object") {
+        for (const [key, child] of Object.entries(record)) {
+          if (schema.properties && key in schema.properties) continue;
+          this.validateNode(schema.additionalProperties, child, `${currentPath}.${key}`, errors);
         }
       }
     }

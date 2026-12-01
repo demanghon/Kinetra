@@ -35,7 +35,8 @@
         "TIER_1_SMARTPHONE",
         "TIER_2_IMU_GRIP",
         "TIER_3A_DOPPLER_1D",
-        "TIER_3B_FULL_RADAR"
+        "TIER_3B_FULL_RADAR",
+        "TIER_4_DUAL_CAMERA"
       ]
     },
     "primary_focus": {

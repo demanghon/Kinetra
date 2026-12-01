@@ -1,6 +1,6 @@
 # 08 — Analyse de Partie sur Parcours, Auto-Détection Club, Filtrage Coups d'Essai, GPS & Strokes Gained (`course-tracker`)
 
-- **Statut :** Normatif (Phase 2 — Nouveau Pilier #4, Inspiré Arccos / Shot Scope / Decade)
+- **Statut :** Normatif (Phase 2 — Nouveau Pilier #4, Inspiré Arccos / Shot Scope / Decade) — **Hors V1** ([ADR-0008](../docs/adr/0008-v1-scope-camera-plus-grip-imu-and-dual-camera-tier.md) : planifié après la V1 practice caméra + capteur)
 - **Version :** 1.0.0
 - **Module cible :** `src/course-tracker` (TypeScript 100 % On-Device : BLE Auto-ID + GPS Smartphone) & `src/client-app`
 - **Schéma associé :** `schemas/course-round.schema.json` *(à créer avant implémentation `src/`)*

@@ -16,6 +16,7 @@
       "type": "string",
       "enum": [
         "SMARTPHONE_VISION",
+        "DUAL_CAMERA_VISION",
         "IMU_GRIP",
         "GPS_COURSE",
         "DOPPLER_1D_RADAR",
