@@ -1,19 +1,46 @@
-import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { router } from "expo-router";
+import React, { useMemo, useState } from "react";
+import {
+  Alert,
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { KINETRA_BAG_14_CLUBS } from "../data/telemetryPresets.ts";
+import {
+  computeClubAverageMetrics,
+  formatLoftDeg,
+} from "../domain/club-catalog.ts";
 import { useKinetra } from "../state/kinetra-store.tsx";
 import { ActionButton, KinetraCard, SegmentedBar } from "../components/kinetra-ui.tsx";
-import { KinetraScreenBackdrop } from "../components/screen-backdrop.tsx";
+import { KINETRA_VISUALS, KinetraScreenBackdrop } from "../components/screen-backdrop.tsx";
+import {
+  ClubEditorModal,
+  getClubCategoryImage,
+  type ClubFormValues,
+} from "../components/club-editor-modal.tsx";
 
-export default function BagAndSensorsScreen() {
+type BagTab = "clubs" | "profil";
+
+export default function BagScreen() {
   const {
     resolvedTheme,
     themeMode,
     setThemeMode,
     activeClubSlot,
     setActiveClubSlot,
+    bagClubs,
+    addBagClub,
+    resetBagToDefault,
+    golferProfile,
+    updateGolferProfile,
+    shots,
     ballType,
     setBallType,
     devices,
@@ -23,208 +50,944 @@ export default function BagAndSensorsScreen() {
     companionUrl,
     setCompanionUrl,
   } = useKinetra();
-  const { palette, spacing, radius } = resolvedTheme;
+
+  const { palette, isDark } = resolvedTheme;
+
+  // The bag always opens on the clubs list; the profile is one tap away.
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  const [activeTab, setActiveTab] = useState<BagTab>(tab === "profil" ? "profil" : "clubs");
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const visibleClubs = useMemo(
+    () => bagClubs.filter((c) => c.inBag).sort((a, b) => a.slotId - b.slotId),
+    [bagClubs]
+  );
+
+  const averagesBySlot = useMemo(() => {
+    const map = new Map<number, ReturnType<typeof computeClubAverageMetrics>>();
+    for (const club of visibleClubs) {
+      map.set(club.slotId, computeClubAverageMetrics(club.slotId, shots));
+    }
+    return map;
+  }, [visibleClubs, shots]);
+
+  function handleAddClub(values: ClubFormValues) {
+    if (visibleClubs.length >= 14) {
+      Alert.alert(
+        "Limite de 14 clubs atteinte",
+        "La règle golf autorise 14 clubs maximum dans le sac. Retirez un club avant d’en ajouter un nouveau."
+      );
+      return;
+    }
+    const created = addBagClub(values);
+    setAddModalOpen(false);
+    setActiveTab("clubs");
+    router.push({ pathname: "/club/[slotId]", params: { slotId: String(created.slotId) } });
+  }
+
+  const headerBg = isDark ? "rgba(13, 21, 18, 0.86)" : "rgba(255, 255, 255, 0.78)";
+  const cardBg = isDark ? "rgba(19, 28, 43, 0.88)" : "rgba(255, 255, 255, 0.88)";
+  const cardBorder = isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(255, 255, 255, 0.94)";
+  const tileIdleBg = isDark ? "#182334" : "#F4F7FB";
+  const tileActiveBg = isDark ? "rgba(37, 99, 235, 0.22)" : "#EBF2FF";
+  const activeBorder = palette.cobaltPrimary;
 
   return (
-    <View style={{ flex: 1, backgroundColor: palette.appBg }}>
+    <View style={[styles.root, { backgroundColor: palette.appBg }]}>
       <KinetraScreenBackdrop variant="inner" />
-      <ScrollView
-        style={{ flex: 1, backgroundColor: "transparent" }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: 40 }}
-      >
-      {/* 1. Active Club Grid (14 Auto-ID Slots) */}
-      <KinetraCard>
-        <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-          Mon sac (14 emplacements Auto-ID)
-        </Text>
-        <View style={styles.clubGrid}>
-          {KINETRA_BAG_14_CLUBS.map((club) => {
-            const selected = club.slotId === activeClubSlot;
-            return (
-              <Pressable
-                key={club.slotId}
-                onPress={() => setActiveClubSlot(club.slotId)}
-                style={[
-                  styles.clubPill,
-                  {
-                    backgroundColor: selected ? palette.cobaltPrimary : palette.panelElevated,
-                    borderColor: selected ? palette.cobaltPrimary : palette.hairline,
-                    borderRadius: radius.md,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.clubCode,
-                    { color: selected ? palette.onAccent : palette.textPrimary },
-                  ]}
-                >
-                  {club.code}
-                </Text>
-                <Text
-                  style={[
-                    styles.clubLoft,
-                    { color: selected ? "rgba(255,255,255,0.85)" : palette.textSecondary },
-                  ]}
-                >
-                  {club.loftDeg}°
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </KinetraCard>
 
-      {/* 2. Sensors Tier (Progressive Measurement) */}
-      <KinetraCard>
-        <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-          Capteurs actifs (mesure progressive)
-        </Text>
-        <View style={styles.sensorRow}>
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        {/* Clean Minimal Header */}
+        <View style={[styles.header, { backgroundColor: headerBg }]}>
+          <View style={styles.headerLeft}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Retour"
+              hitSlop={10}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+              style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <MaterialCommunityIcons name="arrow-left" size={22} color={palette.textPrimary} />
+            </Pressable>
+            <View>
+              <Text style={[styles.headerTitle, { color: palette.textPrimary }]}>Mon sac</Text>
+              <Text style={[styles.headerSub, { color: palette.textSecondary }]}>
+                {activeTab === "clubs"
+                  ? `${visibleClubs.length} / 14 clubs`
+                  : "Profil calibrage vidéo"}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.headerRight}>
+            {activeTab === "clubs" ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Ajouter un club"
+                hitSlop={8}
+                onPress={() => setAddModalOpen(true)}
+                style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.6 : 1 }]}
+              >
+                <MaterialCommunityIcons name="plus" size={24} color={palette.textPrimary} />
+              </Pressable>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Capteurs et réglages"
+              hitSlop={8}
+              onPress={() => setSettingsOpen(true)}
+              style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <MaterialCommunityIcons name="cog-outline" size={22} color={palette.textPrimary} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* 2-Tab Bar: Clubs | Profil */}
+        <View
+          style={[
+            styles.tabBar,
+            { backgroundColor: headerBg, borderBottomColor: palette.hairline },
+          ]}
+        >
           {(
             [
-              {
-                key: "camera",
-                label: "Caméra",
-                sub: cameraPlacement === "none" ? "Désactivée" : "Active",
-                icon: "camera-outline",
-                isActive: cameraPlacement !== "none",
-              },
-              {
-                key: "imu",
-                label: "Capteur Club",
-                sub: devices.imu ? "Connecté · 84%" : "Désactivé",
-                icon: "bluetooth-connect",
-                isActive: devices.imu,
-              },
-              {
-                key: "radar",
-                label: "Radar",
-                sub: devices.radar ? "Connecté" : "Optionnel",
-                icon: "radar",
-                isActive: devices.radar,
-              },
+              { id: "clubs", label: "Clubs" },
+              { id: "profil", label: "Profil" },
             ] as const
-          ).map((dev) => {
-            const active = dev.isActive;
+          ).map((t) => {
+            const active = activeTab === t.id;
             return (
               <Pressable
-                key={dev.key}
-                onPress={() => toggleDevice(dev.key)}
-                style={[
-                  styles.sensorCard,
-                  {
-                    backgroundColor: active ? palette.cobaltSurface : palette.panelElevated,
-                    borderColor: active ? palette.cobaltPrimary : palette.hairline,
-                    borderRadius: radius.md,
-                  },
-                ]}
+                key={t.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => setActiveTab(t.id)}
+                style={styles.tabItem}
               >
-                <MaterialCommunityIcons
-                  name={dev.icon}
-                  size={22}
-                  color={active ? palette.cobaltPrimary : palette.textMuted}
-                />
-                <Text style={[styles.sensorName, { color: palette.textPrimary }]}>{dev.label}</Text>
                 <Text
                   style={[
-                    styles.sensorSub,
-                    { color: active ? palette.cobaltPrimary : palette.textSecondary },
+                    styles.tabText,
+                    { color: active ? palette.textPrimary : palette.textSecondary },
                   ]}
                 >
-                  {dev.sub}
+                  {t.label}
                 </Text>
+                {active ? (
+                  <View style={[styles.tabUnderline, { backgroundColor: palette.cobaltPrimary }]} />
+                ) : null}
               </Pressable>
             );
           })}
         </View>
-      </KinetraCard>
 
-      {/* 3. Camera Placement, Ball Type & Theme */}
-      <KinetraCard>
-        <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-          Caméra &amp; Balle de practice
-        </Text>
-        <SegmentedBar
-          value={cameraPlacement}
-          onChange={setCameraPlacement}
-          options={[
-            { value: "rear", label: "Arrière 120" },
-            { value: "front", label: "Miroir 60" },
-            { value: "none", label: "Sans caméra" },
-          ]}
-        />
-        <SegmentedBar
-          value={ballType}
-          onChange={setBallType}
-          options={[
-            { value: "range_ball", label: "Balle Practice (+8%)" },
-            { value: "tour_ball", label: "Balle Parcours" },
-          ]}
-        />
-        <SegmentedBar
-          value={themeMode}
-          onChange={setThemeMode}
-          options={[
-            { value: "light", label: "Plein soleil" },
-            { value: "dark", label: "Titane sombre" },
-            { value: "system", label: "Système" },
-          ]}
-        />
-      </KinetraCard>
+        {/* TAB 1: VUE CARDS ÉPURÉE (2 COLONNES) */}
+        {activeTab === "clubs" ? (
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.cardsScrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.cardsGrid}>
+              {visibleClubs.map((club) => {
+                const isSelected = club.slotId === activeClubSlot;
+                const avg = averagesBySlot.get(club.slotId);
+                const hasCarry = avg?.avgCarryM != null;
+                return (
+                  <Pressable
+                    key={club.slotId}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${club.name}, loft ${formatLoftDeg(club.loftDeg)}`}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/club/[slotId]",
+                        params: { slotId: String(club.slotId) },
+                      })
+                    }
+                    onLongPress={() => setActiveClubSlot(club.slotId)}
+                    style={({ pressed }) => [
+                      styles.clubCard,
+                      {
+                        backgroundColor: isSelected ? tileActiveBg : cardBg,
+                        borderColor: isSelected ? activeBorder : cardBorder,
+                        transform: [{ scale: pressed ? 0.98 : 1 }],
+                      },
+                    ]}
+                  >
+                    <View style={styles.clubCardTop}>
+                      <Image
+                        source={getClubCategoryImage(club.category)}
+                        style={styles.clubIcon}
+                        resizeMode="contain"
+                      />
+                      <View
+                        style={[
+                          styles.loftPill,
+                          {
+                            backgroundColor: isSelected
+                              ? palette.cobaltPrimary
+                              : isDark
+                                ? "rgba(255,255,255,0.10)"
+                                : "#EEF2F7",
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.loftPillText,
+                            {
+                              color: isSelected
+                                ? "#FFFFFF"
+                                : isDark
+                                  ? palette.textSecondary
+                                  : "#475569",
+                            },
+                          ]}
+                        >
+                          {formatLoftDeg(club.loftDeg)}
+                        </Text>
+                      </View>
+                    </View>
 
-      <ActionButton
-        title={cameraPlacement === "none" ? "Lancer la séance (IMU)" : "Lancer le calibrage AR"}
-        icon="camera-iris"
-        variant="signal"
-        onPress={() => router.push(cameraPlacement === "none" ? "/session" : "/calibrate")}
+                    <View style={styles.clubCardBottom}>
+                      <Text
+                        style={[styles.clubName, { color: palette.textPrimary }]}
+                        numberOfLines={1}
+                      >
+                        {club.name}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.clubDist,
+                          {
+                            color: hasCarry
+                              ? isDark
+                                ? "#60A5FA"
+                                : palette.cobaltPrimary
+                              : palette.textMuted,
+                          },
+                        ]}
+                      >
+                        {hasCarry ? `${Math.round(avg!.avgCarryM!)} m` : "—"}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+
+              {/* Discreet Add Card when < 14 clubs */}
+              {visibleClubs.length < 14 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Ajouter un club au sac"
+                  onPress={() => setAddModalOpen(true)}
+                  style={({ pressed }) => [
+                    styles.clubCard,
+                    styles.addCard,
+                    {
+                      backgroundColor: isDark
+                        ? "rgba(19, 28, 43, 0.52)"
+                        : "rgba(255, 255, 255, 0.56)",
+                      borderColor: isDark ? "rgba(255,255,255,0.16)" : "rgba(15,23,42,0.12)",
+                      opacity: pressed ? 0.72 : 1,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.addCircle,
+                      { backgroundColor: isDark ? "rgba(96,165,250,0.16)" : "#EFF4FF" },
+                    ]}
+                  >
+                    <MaterialCommunityIcons
+                      name="plus"
+                      size={24}
+                      color={isDark ? "#60A5FA" : palette.cobaltPrimary}
+                    />
+                  </View>
+                  <Text style={[styles.addCardLabel, { color: palette.textSecondary }]}>
+                    Ajouter un club
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </ScrollView>
+        ) : (
+          /* TAB 2: PROFIL 100 % UNIFIÉ EN SILHOUETTES (SANS BOUTON CONTINUER) */
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.profilScrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <Text style={[styles.guideNote, { color: palette.textSecondary }]}>
+              Ces 3 repères calibrent automatiquement la silhouette AR et l’échelle réelle en cm sur
+              vos vidéos.
+            </Text>
+
+            {/* 1. GENRE — Silhouettes Golfeur / Golfeuse décontractées sur club */}
+            <View
+              style={[
+                styles.profilCard,
+                { backgroundColor: cardBg, borderColor: cardBorder },
+              ]}
+            >
+              <Text style={[styles.sectionEyebrow, { color: palette.textSecondary }]}>GENRE</Text>
+              <View style={styles.choiceGrid}>
+                {(
+                  [
+                    {
+                      value: "male",
+                      label: "Homme",
+                      activeImg: KINETRA_VISUALS.profileMaleActive,
+                      idleImg: KINETRA_VISUALS.profileMaleInactive,
+                    },
+                    {
+                      value: "female",
+                      label: "Femme",
+                      activeImg: KINETRA_VISUALS.profileFemaleActive,
+                      idleImg: KINETRA_VISUALS.profileFemaleInactive,
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const selected = golferProfile.gender === opt.value;
+                  return (
+                    <Pressable
+                      key={opt.value}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                      onPress={() => updateGolferProfile({ gender: opt.value })}
+                      style={({ pressed }) => [
+                        styles.choiceTile,
+                        {
+                          backgroundColor: selected ? tileActiveBg : tileIdleBg,
+                          borderColor: selected ? activeBorder : palette.hairline,
+                          transform: [{ scale: pressed ? 0.98 : 1 }],
+                        },
+                      ]}
+                    >
+                      <Image
+                        source={selected ? opt.activeImg : opt.idleImg}
+                        style={styles.silhouetteImg}
+                        resizeMode="contain"
+                      />
+                      <Text
+                        style={[
+                          styles.choiceLabel,
+                          {
+                            color: selected
+                              ? isDark
+                                ? "#60A5FA"
+                                : palette.cobaltPrimary
+                              : palette.textSecondary,
+                          },
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* 2. LATÉRALITÉ — Mains anatomiques en silhouette assortie */}
+            <View
+              style={[
+                styles.profilCard,
+                { backgroundColor: cardBg, borderColor: cardBorder },
+              ]}
+            >
+              <Text style={[styles.sectionEyebrow, { color: palette.textSecondary }]}>
+                LATÉRALITÉ
+              </Text>
+              <View style={styles.choiceGrid}>
+                {(
+                  [
+                    {
+                      value: "left",
+                      label: "Gaucher",
+                      activeImg: KINETRA_VISUALS.profileHandLeftActive,
+                      idleImg: KINETRA_VISUALS.profileHandLeftInactive,
+                    },
+                    {
+                      value: "right",
+                      label: "Droitier",
+                      activeImg: KINETRA_VISUALS.profileHandRightActive,
+                      idleImg: KINETRA_VISUALS.profileHandRightInactive,
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const selected = golferProfile.handedness === opt.value;
+                  return (
+                    <Pressable
+                      key={opt.value}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                      onPress={() => updateGolferProfile({ handedness: opt.value })}
+                      style={({ pressed }) => [
+                        styles.choiceTile,
+                        {
+                          backgroundColor: selected ? tileActiveBg : tileIdleBg,
+                          borderColor: selected ? activeBorder : palette.hairline,
+                          transform: [{ scale: pressed ? 0.98 : 1 }],
+                        },
+                      ]}
+                    >
+                      <Image
+                        source={selected ? opt.activeImg : opt.idleImg}
+                        style={styles.handSilhouetteImg}
+                        resizeMode="contain"
+                      />
+                      <Text
+                        style={[
+                          styles.choiceLabel,
+                          {
+                            color: selected
+                              ? isDark
+                                ? "#60A5FA"
+                                : palette.cobaltPrimary
+                              : palette.textSecondary,
+                          },
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* 3. TAILLE — Silhouette dynamique cohérente avec le genre + règle graduée */}
+            <View
+              style={[
+                styles.profilCard,
+                { backgroundColor: cardBg, borderColor: cardBorder },
+              ]}
+            >
+              <Text style={[styles.sectionEyebrow, { color: palette.textSecondary }]}>TAILLE</Text>
+              <View style={styles.heightRow}>
+                <View
+                  style={[
+                    styles.heightIconBox,
+                    {
+                      backgroundColor: tileActiveBg,
+                      borderColor: isDark ? "rgba(96,165,250,0.28)" : "rgba(31,75,230,0.18)",
+                    },
+                  ]}
+                >
+                  <Image
+                    source={
+                      golferProfile.gender === "female"
+                        ? KINETRA_VISUALS.profileHeightFemale
+                        : KINETRA_VISUALS.profileHeightMale
+                    }
+                    style={styles.heightIconImg}
+                    resizeMode="contain"
+                  />
+                </View>
+
+                <View
+                  style={[
+                    styles.heightStepper,
+                    { backgroundColor: tileIdleBg, borderColor: palette.hairline },
+                  ]}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Diminuer la taille d'un centimètre"
+                    onPress={() =>
+                      updateGolferProfile({ heightCm: golferProfile.heightCm - 1 })
+                    }
+                    onLongPress={() =>
+                      updateGolferProfile({ heightCm: golferProfile.heightCm - 5 })
+                    }
+                    style={({ pressed }) => [
+                      styles.stepBtn,
+                      {
+                        backgroundColor: isDark ? "#1E293B" : "#FFFFFF",
+                        opacity: pressed ? 0.7 : 1,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.stepBtnText,
+                        { color: isDark ? "#60A5FA" : palette.cobaltPrimary },
+                      ]}
+                    >
+                      −
+                    </Text>
+                  </Pressable>
+
+                  <View style={styles.heightValueWrap}>
+                    <Text style={[styles.heightValue, { color: palette.textPrimary }]}>
+                      {golferProfile.heightCm}
+                    </Text>
+                    <Text style={[styles.heightUnit, { color: palette.textSecondary }]}>cm</Text>
+                  </View>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Augmenter la taille d'un centimètre"
+                    onPress={() =>
+                      updateGolferProfile({ heightCm: golferProfile.heightCm + 1 })
+                    }
+                    onLongPress={() =>
+                      updateGolferProfile({ heightCm: golferProfile.heightCm + 5 })
+                    }
+                    style={({ pressed }) => [
+                      styles.stepBtn,
+                      {
+                        backgroundColor: isDark ? "#1E293B" : "#FFFFFF",
+                        opacity: pressed ? 0.7 : 1,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.stepBtnText,
+                        { color: isDark ? "#60A5FA" : palette.cobaltPrimary },
+                      ]}
+                    >
+                      +
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          </ScrollView>
+        )}
+      </SafeAreaView>
+
+      {/* Add Club Modal (Manual + Offline Catalog + Video Scan) */}
+      <ClubEditorModal
+        visible={addModalOpen}
+        mode="add"
+        initialTab="manual"
+        onClose={() => setAddModalOpen(false)}
+        onSave={handleAddClub}
       />
 
-      {/* 4. Local Tailscale Companion Bridge (Optional for streaming desktop swing videos) */}
-      <KinetraCard>
-        <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-          Serveur compagnon Tailscale (optionnel)
-        </Text>
-        <Text style={[styles.subText, { color: palette.textSecondary }]}>
-          Utilisé uniquement dans le Studio Vidéo pour streamer tes vidéos de test locales sans les
-          copier sur le cloud.
-        </Text>
-        <TextInput
-          value={companionUrl}
-          onChangeText={setCompanionUrl}
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={[
-            styles.urlInput,
-            {
-              backgroundColor: palette.panelElevated,
-              borderColor: palette.hairline,
-              color: palette.textPrimary,
-              borderRadius: radius.md,
-            },
-          ]}
-        />
-      </KinetraCard>
-      </ScrollView>
+      {/* Capteurs & Réglages Modal (accessible via Gear icon without cluttering Mon sac) */}
+      <Modal
+        visible={settingsOpen}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setSettingsOpen(false)}
+      >
+        <SafeAreaView style={[styles.root, { backgroundColor: palette.appBg }]}>
+          <View
+            style={[
+              styles.settingsHeader,
+              { backgroundColor: headerBg, borderBottomColor: palette.hairline },
+            ]}
+          >
+            <Text style={[styles.settingsTitle, { color: palette.textPrimary }]}>
+              Capteurs &amp; réglages
+            </Text>
+            <Pressable
+              onPress={() => setSettingsOpen(false)}
+              hitSlop={10}
+              style={styles.iconBtn}
+            >
+              <MaterialCommunityIcons name="close" size={22} color={palette.textPrimary} />
+            </Pressable>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.settingsBody}>
+            <KinetraCard>
+              <Text style={[styles.settingsSection, { color: palette.textPrimary }]}>
+                Capteurs actifs (mesure progressive)
+              </Text>
+              <View style={styles.sensorRow}>
+                {(
+                  [
+                    {
+                      key: "camera",
+                      label: "Caméra",
+                      sub: cameraPlacement === "none" ? "Désactivée" : "Active",
+                      icon: "camera-outline",
+                      isActive: cameraPlacement !== "none",
+                    },
+                    {
+                      key: "imu",
+                      label: "Capteur Club",
+                      sub: devices.imu ? "Démo · non connecté" : "Bientôt (Bluetooth)",
+                      icon: "bluetooth-connect",
+                      isActive: devices.imu,
+                    },
+                    {
+                      key: "radar",
+                      label: "Radar",
+                      sub: devices.radar ? "Démo · non connecté" : "Bientôt (Bluetooth)",
+                      icon: "radar",
+                      isActive: devices.radar,
+                    },
+                  ] as const
+                ).map((dev) => (
+                  <Pressable
+                    key={dev.key}
+                    onPress={() => toggleDevice(dev.key)}
+                    style={[
+                      styles.sensorCard,
+                      {
+                        backgroundColor: dev.isActive
+                          ? palette.cobaltSurface
+                          : palette.panelElevated,
+                        borderColor: dev.isActive ? palette.cobaltPrimary : palette.hairline,
+                      },
+                    ]}
+                  >
+                    <MaterialCommunityIcons
+                      name={dev.icon}
+                      size={22}
+                      color={dev.isActive ? palette.cobaltPrimary : palette.textMuted}
+                    />
+                    <Text style={[styles.sensorName, { color: palette.textPrimary }]}>
+                      {dev.label}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.sensorSub,
+                        { color: dev.isActive ? palette.cobaltPrimary : palette.textSecondary },
+                      ]}
+                    >
+                      {dev.sub}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </KinetraCard>
+
+            <KinetraCard>
+              <Text style={[styles.settingsSection, { color: palette.textPrimary }]}>
+                Caméra, Balle &amp; Apparence
+              </Text>
+              <SegmentedBar
+                value={cameraPlacement}
+                onChange={setCameraPlacement}
+                options={[
+                  { value: "rear", label: "Arrière 120" },
+                  { value: "front", label: "Miroir 60" },
+                  { value: "none", label: "Sans caméra" },
+                ]}
+              />
+              <SegmentedBar
+                value={ballType}
+                onChange={setBallType}
+                options={[
+                  { value: "range_ball", label: "Practice (+8%)" },
+                  { value: "tour_ball", label: "Parcours" },
+                ]}
+              />
+              <SegmentedBar
+                value={themeMode}
+                onChange={setThemeMode}
+                options={[
+                  { value: "light", label: "Plein soleil" },
+                  { value: "dark", label: "Titane sombre" },
+                  { value: "system", label: "Système" },
+                ]}
+              />
+            </KinetraCard>
+
+            <KinetraCard>
+              <Text style={[styles.settingsSection, { color: palette.textPrimary }]}>
+                Serveur compagnon Tailscale (optionnel)
+              </Text>
+              <TextInput
+                value={companionUrl}
+                onChangeText={setCompanionUrl}
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={[
+                  styles.urlInput,
+                  {
+                    backgroundColor: palette.panelElevated,
+                    borderColor: palette.hairline,
+                    color: palette.textPrimary,
+                  },
+                ]}
+              />
+            </KinetraCard>
+
+            <ActionButton
+              title="Réinitialiser le sac par défaut"
+              icon="restore"
+              variant="secondary"
+              onPress={() => {
+                Alert.alert(
+                  "Réinitialiser le sac ?",
+                  "Restaure la configuration de départ (11 clubs).",
+                  [
+                    { text: "Annuler", style: "cancel" },
+                    {
+                      text: "Réinitialiser",
+                      style: "destructive",
+                      onPress: () => {
+                        resetBagToDefault();
+                        setSettingsOpen(false);
+                      },
+                    },
+                  ]
+                );
+              }}
+            />
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: { fontSize: 14.5, fontWeight: "800" },
-  subText: { fontSize: 12, lineHeight: 17 },
-  clubGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  clubPill: {
-    width: "22.6%",
-    paddingVertical: 10,
+  root: { flex: 1 },
+  safe: { flex: 1, backgroundColor: "transparent" },
+  header: {
+    paddingHorizontal: 14,
+    paddingTop: 6,
+    paddingBottom: 10,
+    flexDirection: "row",
     alignItems: "center",
-    borderWidth: 1,
+    justifyContent: "space-between",
   },
-  clubCode: { fontSize: 14, fontWeight: "800" },
-  clubLoft: { fontSize: 10.5, fontWeight: "600", marginTop: 2 },
+  headerLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: 6 },
+  iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontSize: 20, fontWeight: "800", letterSpacing: -0.4 },
+  headerSub: { fontSize: 12, fontWeight: "600", marginTop: 1 },
+  tabBar: {
+    flexDirection: "row",
+    borderBottomWidth: 1,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 11,
+    position: "relative",
+  },
+  tabText: { fontSize: 14, fontWeight: "700" },
+  tabUnderline: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: -1,
+    height: 2.5,
+    borderTopLeftRadius: 2,
+    borderTopRightRadius: 2,
+  },
+  scroll: { flex: 1, backgroundColor: "transparent" },
+  cardsScrollContent: {
+    padding: 16,
+    paddingBottom: 42,
+  },
+  cardsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 12,
+  },
+  clubCard: {
+    width: "48.3%",
+    height: 148,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    paddingVertical: 12,
+    paddingHorizontal: 13,
+    justifyContent: "space-between",
+    elevation: 2,
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+  },
+  clubCardTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+  clubIcon: {
+    width: 64,
+    height: 64,
+  },
+  loftPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  loftPillText: {
+    fontSize: 11.5,
+    fontWeight: "800",
+  },
+  clubCardBottom: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+  clubName: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "800",
+    letterSpacing: -0.2,
+  },
+  clubDist: {
+    fontSize: 14,
+    fontWeight: "800",
+    flexShrink: 0,
+  },
+  addCard: {
+    borderStyle: "dashed",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  addCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  addCardLabel: {
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  profilScrollContent: {
+    padding: 16,
+    gap: 14,
+    paddingBottom: 42,
+  },
+  guideNote: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    fontWeight: "500",
+    paddingHorizontal: 2,
+  },
+  profilCard: {
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 14,
+    elevation: 2,
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+  },
+  sectionEyebrow: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+    marginBottom: 10,
+  },
+  choiceGrid: {
+    flexDirection: "row",
+    gap: 11,
+  },
+  choiceTile: {
+    flex: 1,
+    borderRadius: 17,
+    borderWidth: 1.5,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  silhouetteImg: {
+    width: 84,
+    height: 118,
+  },
+  handSilhouetteImg: {
+    width: 78,
+    height: 90,
+  },
+  choiceLabel: {
+    fontSize: 13.5,
+    fontWeight: "700",
+  },
+  heightRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 13,
+  },
+  heightIconBox: {
+    width: 78,
+    height: 78,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heightIconImg: {
+    width: 64,
+    height: 64,
+  },
+  heightStepper: {
+    flex: 1,
+    height: 64,
+    borderRadius: 17,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  stepBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 1,
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+  },
+  stepBtnText: {
+    fontSize: 22,
+    fontWeight: "700",
+    lineHeight: 24,
+  },
+  heightValueWrap: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 3,
+  },
+  heightValue: {
+    fontSize: 26,
+    fontWeight: "800",
+    letterSpacing: -0.5,
+  },
+  heightUnit: {
+    fontSize: 13.5,
+    fontWeight: "700",
+  },
+  settingsHeader: {
+    height: 56,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderBottomWidth: 1,
+  },
+  settingsTitle: { fontSize: 17, fontWeight: "800" },
+  settingsBody: { padding: 16, gap: 14, paddingBottom: 40 },
+  settingsSection: { fontSize: 14.5, fontWeight: "800" },
   sensorRow: { flexDirection: "row", gap: 8 },
-  sensorCard: { flex: 1, paddingVertical: 12, paddingHorizontal: 6, alignItems: "center", borderWidth: 1, gap: 4 },
+  sensorCard: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    alignItems: "center",
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 4,
+  },
   sensorName: { fontSize: 12, fontWeight: "800", textAlign: "center" },
   sensorSub: { fontSize: 10.5, fontWeight: "700" },
-  urlInput: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 12.5 },
+  urlInput: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 12.5 },
 });

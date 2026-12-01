@@ -63,7 +63,8 @@ function RootNavigator() {
           name="studio/[id]"
           options={{ title: "Studio Vidéo", headerShown: false, presentation: "fullScreenModal" }}
         />
-        <Stack.Screen name="bag" options={{ title: "Sac & Capteurs" }} />
+        <Stack.Screen name="bag" options={{ title: "Mon sac", headerShown: false }} />
+        <Stack.Screen name="club/[slotId]" options={{ title: "Détail club", headerShown: false }} />
       </Stack>
     </>
   );

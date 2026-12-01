@@ -1976,6 +1976,196 @@
       background: var(--accent-soft);
       border-color: var(--accent);
     }
+
+    /* ============ MON SAC V4 (VUE CARDS + FICHE CLUB + PROFIL UNIFIÉ) ============ */
+    .bag-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin: -6px -14px 4px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+    .app-shell.dark .bag-tabs { background: rgba(13, 21, 18, 0.72); }
+    .bag-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 11px 0 10px;
+      font-family: var(--font);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-2);
+      cursor: pointer;
+      position: relative;
+    }
+    .bag-tab.active { color: var(--text); }
+    .bag-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -1px;
+      height: 2.5px;
+      background: var(--accent);
+      border-radius: 2px 2px 0 0;
+    }
+    .bag-subhead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .bag-cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+    }
+    .bag-club-card {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.94);
+      border-radius: 20px;
+      padding: 12px 13px;
+      height: 146px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+    }
+    .app-shell.dark .bag-club-card {
+      background: rgba(19, 28, 43, 0.88);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .bag-club-card.selected {
+      background: #EBF2FF;
+      border-color: #1F4BE6;
+    }
+    .app-shell.dark .bag-club-card.selected {
+      background: rgba(37, 99, 235, 0.22);
+      border-color: #3B82F6;
+    }
+    .bag-club-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .bag-club-icon {
+      width: 62px;
+      height: 62px;
+      object-fit: contain;
+    }
+    .bag-loft-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #EEF2F7;
+      color: #475569;
+    }
+    .app-shell.dark .bag-loft-pill {
+      background: rgba(255, 255, 255, 0.1);
+      color: #CBD5E1;
+    }
+    .bag-club-card.selected .bag-loft-pill {
+      background: #1F4BE6;
+      color: #FFFFFF;
+    }
+    .bag-club-bot {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .bag-club-name {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bag-club-dist {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #1F4BE6;
+      flex-shrink: 0;
+    }
+    .app-shell.dark .bag-club-dist { color: #60A5FA; }
+    .bag-club-dist.empty { color: var(--text-3); }
+    .bag-profil-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .bag-choice-tile {
+      border-radius: 16px;
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border);
+      padding: 11px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      font-family: var(--font);
+    }
+    .bag-choice-tile.active {
+      background: #EBF2FF;
+      border-color: #1F4BE6;
+    }
+    .app-shell.dark .bag-choice-tile.active {
+      background: rgba(37, 99, 235, 0.22);
+      border-color: #3B82F6;
+    }
+    .bag-choice-lbl { font-size: 13px; font-weight: 700; color: var(--text-2); }
+    .bag-choice-tile.active .bag-choice-lbl { color: #1F4BE6; }
+    .app-shell.dark .bag-choice-tile.active .bag-choice-lbl { color: #60A5FA; }
+    .bag-height-row { display: flex; align-items: center; gap: 12px; }
+    .bag-height-box {
+      width: 74px; height: 74px; border-radius: 17px;
+      background: #EBF2FF; border: 1.5px solid rgba(31, 75, 230, 0.2);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .app-shell.dark .bag-height-box {
+      background: rgba(37, 99, 235, 0.2); border-color: rgba(96, 165, 250, 0.3);
+    }
+    .bag-stepper {
+      flex: 1; height: 60px; border-radius: 16px; background: var(--bg-soft);
+      border: 1px solid var(--border); padding: 0 9px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .bag-step-btn {
+      width: 40px; height: 40px; border-radius: 12px; border: none;
+      background: var(--card); color: #1F4BE6; font-size: 20px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07);
+    }
+    .app-shell.dark .bag-step-btn { color: #60A5FA; }
+    .bag-detail-hero {
+      display: flex; align-items: center; gap: 14px;
+    }
+    .bag-detail-icon-box {
+      width: 88px; height: 88px; border-radius: 18px; background: var(--bg-soft);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .bag-spec-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .bag-spec-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .bag-metrics-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .bag-metric-box {
+      background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(255, 255, 255, 0.94);
+      border-radius: 17px; padding: 13px 14px;
+    }
+    .app-shell.dark .bag-metric-box { background: rgba(19, 28, 43, 0.88); border-color: rgba(255,255,255,0.12); }
+    .bag-active-session-btn {
+      height: 46px; border-radius: 14px; border: 1.5px solid var(--accent);
+      background: var(--card); color: var(--accent);
+      font-family: var(--font); font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .bag-active-session-btn.active {
+      background: var(--accent-soft);
+    }
   </style>
 </head>
 <body>
@@ -2042,7 +2232,7 @@
             </div>
             <div>
               <div class="hub-tile-title">Mon sac</div>
-              <div class="hub-tile-sub">Clubs &amp; capteurs</div>
+              <div class="hub-tile-sub">Clubs &amp; profil</div>
             </div>
           </button>
 
@@ -2086,64 +2276,10 @@
       </section>
 
       <!-- ============================================================== -->
-      <!-- 1. MON SAC & CAPTEURS                                          -->
+      <!-- 1. MON SAC (VUE CARDS · FICHE CLUB · PROFIL UNIFIÉ)            -->
       <!-- ============================================================== -->
       <section class="screen hidden" id="screen-setup">
-        <div class="card">
-          <div class="section-label">
-            <span>Mon club actif</span>
-            <span id="club-card-hint" style="font-size:11.5px;color:var(--text-3);">Toucher pour changer</span>
-          </div>
-          <div id="selected-club-card-wrap"></div>
-
-          <div class="segmented">
-            <button class="seg-btn selected" id="ball-range" onclick="setBallType('range_ball')">Balle Practice</button>
-            <button class="seg-btn" id="ball-tour" onclick="setBallType('tour_ball')">Balle Parcours</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="section-label">
-            <span>Capteurs détectés</span>
-            <span id="setup-tier-text" style="color:var(--accent);font-weight:700;">Caméra + Capteur Club</span>
-          </div>
-          <div class="devices-grid" id="device-cards"></div>
-        </div>
-
-        <div class="card">
-          <div class="section-label">
-            <span>Mode caméra pour le practice</span>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            <button class="cam-choice-card selected" id="cam-opt-rear" onclick="selectCameraPlacement('rear')">
-              <div style="flex:1;">
-                <div class="cam-choice-top">
-                  <span class="cam-choice-title">Caméra Arrière · 120 FPS</span>
-                  <span class="cam-badge">Recommandé</span>
-                </div>
-                <div class="cam-choice-desc">Club net à l'impact · Confirmation par Flash LED + bip.</div>
-              </div>
-            </button>
-            <button class="cam-choice-card" id="cam-opt-front" onclick="selectCameraPlacement('front')">
-              <div style="flex:1;">
-                <div class="cam-choice-top">
-                  <span class="cam-choice-title">Caméra Frontale · 60 FPS</span>
-                  <span class="cam-badge">Miroir 3 m</span>
-                </div>
-                <div class="cam-choice-desc">L'écran vous fait face pendant toute la séance.</div>
-              </div>
-            </button>
-            <button class="cam-choice-card" id="cam-opt-none" onclick="selectCameraPlacement('none')">
-              <div style="flex:1;">
-                <div class="cam-choice-top" style="margin-bottom:0;">
-                  <span class="cam-choice-title">Sans vidéo (Capteur Club seul)</span>
-                </div>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <button class="cta-btn" style="margin-top:auto;" onclick="startPracticeFlow()">Lancer le calibrage AR →</button>
+        <div id="bag-v4-root" style="display:flex;flex-direction:column;gap:12px;flex:1;"></div>
       </section>
 
       <!-- ============================================================== -->
@@ -2502,18 +2638,17 @@
     };
 
     const CLUB_CATALOG = [
-      { slotId: 1, code: "DR", name: "Driver", category: "driver", group: "Bois & Hybrides", loft: "9.0°", shaft: "Graphite" },
-      { slotId: 2, code: "3W", name: "Bois 3", category: "wood", group: "Bois & Hybrides", loft: "15°", shaft: "Graphite" },
-      { slotId: 3, code: "3H", name: "Hybride 3", category: "hybrid", group: "Bois & Hybrides", loft: "19°", shaft: "Graphite" },
-      { slotId: 5, code: "5i", name: "Fer 5", category: "iron", group: "Fers", loft: "27°", shaft: "Acier" },
-      { slotId: 6, code: "6i", name: "Fer 6", category: "iron", group: "Fers", loft: "30°", shaft: "Acier" },
-      { slotId: 7, code: "7i", name: "Fer 7", category: "iron", group: "Fers", loft: "34°", shaft: "Acier" },
-      { slotId: 8, code: "8i", name: "Fer 8", category: "iron", group: "Fers", loft: "38°", shaft: "Acier" },
-      { slotId: 9, code: "9i", name: "Fer 9", category: "iron", group: "Fers", loft: "42°", shaft: "Acier" },
-      { slotId: 10, code: "PW", name: "Pitching Wedge", category: "wedge", group: "Wedges & Putter", loft: "46°", shaft: "Acier" },
-      { slotId: 11, code: "GW", name: "Gap Wedge", category: "wedge", group: "Wedges & Putter", loft: "50°", shaft: "Acier" },
-      { slotId: 12, code: "SW", name: "Sand Wedge", category: "wedge", group: "Wedges & Putter", loft: "56°", shaft: "Acier" },
-      { slotId: 14, code: "PT", name: "Putter", category: "putter", group: "Wedges & Putter", loft: "3.5°", shaft: "Acier" },
+      { slotId: 1, code: "DR", name: "Driver", category: "driver", group: "Bois & Hybrides", brand: "Titleist", model: "TSR3", loft: "10.5°", loftDeg: 10.5, shaft: "Graphite", shaftFlex: "S", shaftModel: "HZRDUS Black 4G 60", lengthIn: 45.5, lieDeg: 58.5 },
+      { slotId: 2, code: "3W", name: "Bois 3", category: "wood", group: "Bois & Hybrides", brand: "TaylorMade", model: "Stealth 2", loft: "15°", loftDeg: 15, shaft: "Graphite", shaftFlex: "S", shaftModel: "Ventus TR Red 6", lengthIn: 43.25, lieDeg: 57 },
+      { slotId: 6, code: "6i", name: "Fer 6", category: "iron", group: "Fers", brand: "Titleist", model: "T100", loft: "30°", loftDeg: 30, shaft: "Acier", shaftFlex: "S", shaftModel: "Dynamic Gold S300", lengthIn: 37.5, lieDeg: 62.5 },
+      { slotId: 7, code: "7i", name: "Fer 7", category: "iron", group: "Fers", brand: "Titleist", model: "T100", loft: "34°", loftDeg: 34, shaft: "Acier", shaftFlex: "S", shaftModel: "Dynamic Gold S300", lengthIn: 37, lieDeg: 63 },
+      { slotId: 8, code: "8i", name: "Fer 8", category: "iron", group: "Fers", brand: "Titleist", model: "T100", loft: "38°", loftDeg: 38, shaft: "Acier", shaftFlex: "S", shaftModel: "Dynamic Gold S300", lengthIn: 36.5, lieDeg: 63.5 },
+      { slotId: 9, code: "9i", name: "Fer 9", category: "iron", group: "Fers", brand: "Titleist", model: "T100", loft: "42°", loftDeg: 42, shaft: "Acier", shaftFlex: "S", shaftModel: "Dynamic Gold S300", lengthIn: 36, lieDeg: 64 },
+      { slotId: 10, code: "PW", name: "Pitching Wedge", category: "wedge", group: "Wedges & Putter", brand: "Titleist", model: "T100", loft: "46°", loftDeg: 46, shaft: "Acier", shaftFlex: "S", shaftModel: "Dynamic Gold S300", lengthIn: 35.75, lieDeg: 64 },
+      { slotId: 11, code: "50°", name: "Wedge 50°", category: "wedge", group: "Wedges & Putter", brand: "Titleist", model: "Vokey SM10", loft: "50°", loftDeg: 50, shaft: "Acier", shaftFlex: "S", shaftModel: "Dynamic Gold S200", lengthIn: 35.5, lieDeg: 64 },
+      { slotId: 12, code: "54°", name: "Wedge 54°", category: "wedge", group: "Wedges & Putter", brand: "Titleist", model: "Vokey SM10", loft: "54°", loftDeg: 54, shaft: "Acier", shaftFlex: "S", shaftModel: "Dynamic Gold S200", lengthIn: 35.25, lieDeg: 64 },
+      { slotId: 13, code: "58°", name: "Wedge 58°", category: "wedge", group: "Wedges & Putter", brand: "Titleist", model: "Vokey SM10", loft: "58°", loftDeg: 58, shaft: "Acier", shaftFlex: "S", shaftModel: "Dynamic Gold S200", lengthIn: 35, lieDeg: 64 },
+      { slotId: 14, code: "PT", name: "Putter", category: "putter", group: "Wedges & Putter", brand: "Scotty Cameron", model: "Newport 2", loft: "3.5°", loftDeg: 3.5, shaft: "Acier", shaftFlex: "S", shaftModel: "Stepless Steel", lengthIn: 34, lieDeg: 70 },
     ];
 
     const DEFAULT_HISTORY = [
@@ -2608,6 +2743,15 @@
 
       // Coach Engine (V1 deterministic local + optional V2 local small LLM)
       coachEngineMode: "v1", // v1 | v2
+      bagTab: "clubs", // clubs | profil
+      bagDetailSlotId: null,
+      bagSettingsOpen: false,
+      golferProfile: {
+        gender: "male",
+        handedness: "right",
+        heightCm: 178,
+        profileConfigured: false,
+      },
       activeShotQaIdx: null,
       activeSessionQaIdx: null,
       realAi: { mediapipe: null, coachV1: null, coachV2: null },
@@ -2878,6 +3022,12 @@
       if (params.get("dist")) state.estimatedDistanceM = Number(params.get("dist")) || 2.8;
       if (params.get("dark") === "1") state.darkMode = true;
       if (params.get("light") === "1") state.darkMode = false;
+      if (params.get("bagTab") === "profil" || params.get("bagTab") === "clubs") {
+        state.bagTab = params.get("bagTab");
+      }
+      if (params.get("club")) {
+        state.bagDetailSlotId = Number(params.get("club")) || null;
+      }
 
       applyThemeUI();
 
@@ -4635,66 +4785,298 @@
         `${state.history.length} séance${state.history.length > 1 ? "s" : ""}`;
     }
 
+    function getClubPhotoUrl(category) {
+      if (category === "driver") return "/assets/visuals/club-driver.png";
+      if (category === "wood" || category === "hybrid") return "/assets/visuals/club-wood.png";
+      if (category === "wedge") return "/assets/visuals/club-wedge.png";
+      if (category === "putter") return "/assets/visuals/club-putter.png";
+      return "/assets/visuals/club-iron.png";
+    }
+
+    const BAG_CATEGORY_FR = {
+      driver: "DRIVER",
+      wood: "BOIS / HYBRIDE",
+      hybrid: "BOIS / HYBRIDE",
+      iron: "FER",
+      wedge: "WEDGE",
+      putter: "PUTTER",
+    };
+
+    function computeBagClubStats(slotId) {
+      const matching = state.shots.filter((s) => !s.isDrySwing && s.clubSlotId === slotId);
+      if (!matching.length) return { count: 0, carry: null, speed: null, tempo: null, disp: null };
+      const carries = matching
+        .map((s) => {
+          const val = state.ballType === "range_ball"
+            ? (s.carryM ?? s.tourNormalizedCarryM ?? s.carryDistanceM ?? 0)
+            : (s.rangeCarryM ?? s.carryM ?? s.carryDistanceM ?? 0);
+          return Number(val) || 0;
+        })
+        .filter((v) => v > 0);
+      const speeds = matching.map((s) => Number(s.clubSpeedMph) || 0).filter((v) => v > 0);
+      const tempos = matching.map((s) => Number(s.tempoRatio) || 0).filter((v) => v > 0);
+      const disps = matching
+        .filter((s) => ((s.carryM ?? s.carryDistanceM ?? 0) > 0))
+        .map((s) => Math.abs(Number(s.lateralM ?? s.lateralDispersionM ?? 0)));
+      const avg = (a) => a.length ? (a.reduce((x, y) => x + y, 0) / a.length) : null;
+      return {
+        count: matching.length,
+        carry: avg(carries),
+        speed: avg(speeds),
+        tempo: avg(tempos),
+        disp: avg(disps),
+      };
+    }
+
+    function setBagTab(tab) {
+      state.bagTab = tab;
+      state.bagDetailSlotId = null;
+      state.bagSettingsOpen = false;
+      renderSetup();
+    }
+
+    function updateProtoProfile(patch) {
+      const next = { ...state.golferProfile, ...patch, profileConfigured: true };
+      next.heightCm = Math.max(130, Math.min(220, Math.round(next.heightCm || 178)));
+      state.golferProfile = next;
+      renderSetup();
+    }
+
+    function openProtoClubDetail(slotId) {
+      state.bagDetailSlotId = slotId;
+      state.bagSettingsOpen = false;
+      renderSetup();
+    }
+
+    function simulateProtoVideoScan(slotId) {
+      const c = state.clubs.find((x) => x.slotId === slotId);
+      if (!c) return;
+      c.brand = c.brand || "Titleist";
+      c.model = c.category === "driver" ? "TSR3" : c.category === "wedge" ? "Vokey SM10" : "T100";
+      showToast(`Scan OCR confirmé : ${c.brand} ${c.model} (${c.loft})`);
+      renderSetup();
+    }
+
+    function addQuickProtoClub() {
+      if (state.clubs.length >= 14) {
+        showToast("Limite de 14 clubs atteinte");
+        return;
+      }
+      const nextId = [3, 4, 5, 1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14].find((id) => !state.clubs.some((c) => c.slotId === id)) || 5;
+      const added = {
+        slotId: nextId,
+        code: nextId === 3 ? "3H" : `F${nextId}`,
+        name: nextId === 3 ? "Hybride 3" : `Fer ${nextId}`,
+        category: nextId === 3 ? "wood" : "iron",
+        group: nextId === 3 ? "Bois & Hybrides" : "Fers",
+        brand: "Titleist",
+        model: nextId === 3 ? "TSR2 Hybrid" : "T100",
+        loft: nextId === 3 ? "19°" : `${24 + (nextId - 4) * 3}°`,
+        loftDeg: nextId === 3 ? 19 : 24 + (nextId - 4) * 3,
+        shaft: nextId === 3 ? "Graphite" : "Acier",
+        shaftFlex: "S",
+        shaftModel: nextId === 3 ? "Tensei 1K Black" : "Dynamic Gold S300",
+        lengthIn: nextId === 3 ? 40.5 : 38,
+        lieDeg: nextId === 3 ? 58 : 62,
+      };
+      state.clubs.push(added);
+      state.clubs.sort((a, b) => a.slotId - b.slotId);
+      showToast(`${added.name} ajouté au sac`);
+      renderSetup();
+    }
+
     function renderSetup() {
-      const club = getClub(state.activeClubSlot);
-      const wrap = document.getElementById("selected-club-card-wrap");
-      if (club) {
-        document.getElementById("club-card-hint").textContent = "Toucher pour changer";
-        wrap.innerHTML = `
-          <button class="club-select-card" onclick="openClubSheet()">
-            <div class="club-art-box">${getClubSvg(club.category, 38)}</div>
-            <div class="club-card-body">
-              <div class="club-card-title">${club.name}</div>
-              <div class="club-card-sub">${club.group} · ${club.loft} · ${club.shaft}</div>
+      const root = document.getElementById("bag-v4-root");
+      if (!root) return;
+
+      // 1. Settings view (gear icon)
+      if (state.bagSettingsOpen) {
+        const tierText = state.devices.radar
+          ? "Caméra + Club + Radar"
+          : state.devices.imu ? "Caméra + Capteur Club" : "Smartphone seul";
+        root.innerHTML = `
+          <div class="bag-subhead">
+            <button class="icon-pill" onclick="state.bagSettingsOpen=false;renderSetup();">← Retour</button>
+            <strong style="font-size:15px;">Capteurs &amp; réglages</strong>
+            <span style="width:60px;"></span>
+          </div>
+          <div class="card">
+            <div class="section-label"><span>Capteurs actifs</span><span style="color:var(--accent);font-weight:700;">${tierText}</span></div>
+            <div class="devices-grid">
+              <button class="device-card ${state.devices.camera ? "detected" : ""}" onclick="toggleDevice('camera')">
+                <div class="device-name">Caméra</div><div class="device-state">Active</div>
+              </button>
+              <button class="device-card ${state.devices.imu ? "detected" : ""}" onclick="toggleDevice('imu')">
+                <div class="device-name">Capteur Club</div><div class="device-state">${state.devices.imu ? `Connecté · ${state.batteryPct}%` : "Désactivé"}</div>
+              </button>
+              <button class="device-card ${state.devices.radar ? "detected" : ""}" onclick="toggleDevice('radar')">
+                <div class="device-name">Radar</div><div class="device-state">${state.devices.radar ? "Connecté" : "Optionnel"}</div>
+              </button>
             </div>
-            <div class="club-card-chevron">Changer ›</div>
-          </button>`;
-      } else {
-        document.getElementById("club-card-hint").textContent = "Aucun club actif";
-        wrap.innerHTML = `
-          <button class="club-select-card empty" onclick="openClubSheet()">
-            <div class="club-art-box">${getClubSvg("empty", 36)}</div>
-            <div class="club-card-body">
-              <div class="club-card-title">Sélectionner un club</div>
-              <div class="club-card-sub">Driver, Bois, Fer, Wedge ou Putter</div>
+          </div>
+          <div class="card">
+            <div class="section-label"><span>Balle &amp; Caméra</span></div>
+            <div class="segmented" style="margin-bottom:10px;">
+              <button class="seg-btn ${state.ballType === "range_ball" ? "selected" : ""}" onclick="setBallType('range_ball')">Balle Practice</button>
+              <button class="seg-btn ${state.ballType === "tour_ball" ? "selected" : ""}" onclick="setBallType('tour_ball')">Balle Parcours</button>
             </div>
-            <div class="club-card-chevron">Choisir ›</div>
-          </button>`;
+            <div class="segmented">
+              <button class="seg-btn ${state.cameraPlacement === "rear" ? "selected" : ""}" onclick="selectCameraPlacement('rear')">Arrière 120</button>
+              <button class="seg-btn ${state.cameraPlacement === "front" ? "selected" : ""}" onclick="selectCameraPlacement('front')">Miroir 60</button>
+              <button class="seg-btn ${state.cameraPlacement === "none" ? "selected" : ""}" onclick="selectCameraPlacement('none')">Sans vidéo</button>
+            </div>
+          </div>`;
+        return;
       }
 
-      document.getElementById("ball-range").classList.toggle("selected", state.ballType === "range_ball");
-      document.getElementById("ball-tour").classList.toggle("selected", state.ballType === "tour_ball");
+      // 2. Club Detail Screen (Fiche Club)
+      if (state.bagDetailSlotId != null) {
+        const club = state.clubs.find((c) => c.slotId === state.bagDetailSlotId);
+        if (!club) {
+          state.bagDetailSlotId = null;
+        } else {
+          const stats = computeBagClubStats(club.slotId);
+          const isActive = state.activeClubSlot === club.slotId;
+          const brandLine = [club.brand, club.model].filter(Boolean).join(" ") || "Non renseigné";
+          root.innerHTML = `
+            <div class="bag-subhead">
+              <button class="icon-pill" onclick="state.bagDetailSlotId=null;renderSetup();">← ${club.name}</button>
+              <span style="font-size:12px;font-weight:700;color:var(--text-2);">Détail &amp; moyennes</span>
+            </div>
+            <div class="card">
+              <div class="bag-detail-hero">
+                <div class="bag-detail-icon-box">
+                  <img src="${getClubPhotoUrl(club.category)}" alt="${club.name}" style="width:72px;height:72px;object-fit:contain;" />
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:10.5px;font-weight:800;color:var(--accent);letter-spacing:0.6px;">${BAG_CATEGORY_FR[club.category] || "CLUB"} · LOFT ${club.loft}</div>
+                  <div style="font-size:19px;font-weight:800;margin-top:2px;">${brandLine}</div>
+                  <div style="font-size:12.5px;color:var(--text-2);font-weight:600;margin-top:2px;">${club.shaft || "Acier"} · Flex ${club.shaftFlex || "S"}</div>
+                  <button onclick="simulateProtoVideoScan(${club.slotId})" style="margin-top:9px;height:36px;padding:0 12px;border-radius:11px;border:none;background:var(--accent);color:#fff;font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;">
+                    📷 Mettre à jour par vidéo
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div style="font-size:10.5px;font-weight:800;color:var(--text-2);letter-spacing:0.8px;padding:0 2px;">SPÉCIFICATIONS TECHNIQUES</div>
+            <div class="card" style="padding:4px 16px;">
+              <div class="bag-spec-row"><span style="color:var(--text-2);font-weight:600;">Marque &amp; modèle</span><strong>${brandLine}</strong></div>
+              <div class="bag-spec-row"><span style="color:var(--text-2);font-weight:600;">Loft statique</span><strong>${club.loft}</strong></div>
+              <div class="bag-spec-row"><span style="color:var(--text-2);font-weight:600;">Shaft</span><strong>${club.shaftModel || club.shaft} · ${club.shaft} (${club.shaftFlex || "S"})</strong></div>
+              <div class="bag-spec-row"><span style="color:var(--text-2);font-weight:600;">Longueur · Lie</span><strong>${club.lengthIn || 37}" · ${club.lieDeg || 63}°</strong></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:0 2px;">
+              <span style="font-size:10.5px;font-weight:800;color:var(--text-2);letter-spacing:0.8px;">MOYENNES ENREGISTRÉES</span>
+              <span style="font-size:12px;font-weight:800;color:var(--accent);">${stats.count > 0 ? `${stats.count} coups` : "Aucun coup"}</span>
+            </div>
+            <div class="bag-metrics-2x2">
+              <div class="bag-metric-box">
+                <div style="font-size:12px;color:var(--text-2);font-weight:600;">Portée moyenne</div>
+                <div style="font-size:21px;font-weight:800;margin-top:4px;">${stats.carry != null ? `${stats.carry.toFixed(1).replace(".", ",")} <span style="font-size:12px;color:var(--text-2);">m</span>` : "—"}</div>
+              </div>
+              <div class="bag-metric-box">
+                <div style="font-size:12px;color:var(--text-2);font-weight:600;">Vitesse club</div>
+                <div style="font-size:21px;font-weight:800;margin-top:4px;">${stats.speed != null ? `${stats.speed.toFixed(1).replace(".", ",")} <span style="font-size:12px;color:var(--text-2);">mph</span>` : "—"}</div>
+              </div>
+              <div class="bag-metric-box">
+                <div style="font-size:12px;color:var(--text-2);font-weight:600;">Tempo moyen</div>
+                <div style="font-size:21px;font-weight:800;margin-top:4px;">${stats.tempo != null ? `${stats.tempo.toFixed(1)}:1` : "—"}</div>
+              </div>
+              <div class="bag-metric-box">
+                <div style="font-size:12px;color:var(--text-2);font-weight:600;">Dispersion</div>
+                <div style="font-size:21px;font-weight:800;margin-top:4px;">${stats.disp != null ? `±${stats.disp.toFixed(1).replace(".", ",")} <span style="font-size:12px;color:var(--text-2);">m</span>` : "—"}</div>
+              </div>
+            </div>
+            <button class="bag-active-session-btn ${isActive ? "active" : ""}" onclick="state.activeClubSlot=${club.slotId};persistSetupPrefs();showToast('${club.name} actif pour la séance');renderSetup();">
+              ${isActive ? "✓ Club actif pour le practice" : "Utiliser ce club en séance"}
+            </button>`;
+          return;
+        }
+      }
 
-      const tierText = state.devices.radar
-        ? "Caméra + Club + Radar"
-        : state.devices.imu ? "Caméra + Capteur Club" : "Smartphone seul";
-      document.getElementById("setup-tier-text").textContent = tierText;
+      // 3. Main 2-Tab View (Clubs | Profil)
+      const isClubs = state.bagTab !== "profil";
+      const tabHeader = `
+        <div class="bag-subhead">
+          <div style="font-size:12px;font-weight:700;color:var(--text-2);">
+            ${isClubs ? `${state.clubs.length} / 14 clubs` : "Profil calibrage vidéo"}
+          </div>
+          <div style="display:flex;gap:6px;">
+            ${isClubs ? `<button class="icon-pill" onclick="addQuickProtoClub()" title="Ajouter un club">+ Club</button>` : ""}
+            <button class="icon-pill" onclick="state.bagSettingsOpen=true;renderSetup();" title="Capteurs &amp; réglages">⚙</button>
+          </div>
+        </div>
+        <div class="bag-tabs">
+          <button class="bag-tab ${isClubs ? "active" : ""}" onclick="setBagTab('clubs')">Clubs</button>
+          <button class="bag-tab ${!isClubs ? "active" : ""}" onclick="setBagTab('profil')">Profil</button>
+        </div>`;
 
-      const camIcon = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
-      const imuIcon = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.5"/></svg>`;
-      const radarIcon = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 12 18 6"/><circle cx="12" cy="12" r="2"/></svg>`;
-
-      document.getElementById("device-cards").innerHTML = `
-        <button class="device-card ${state.devices.camera ? "detected" : ""}" onclick="toggleDevice('camera')">
-          <div class="device-icon">${camIcon}</div>
-          <div class="device-name">Caméra</div>
-          <div class="device-state">Détectée</div>
-        </button>
-        <button class="device-card ${state.devices.imu ? "detected" : ""}" onclick="toggleDevice('imu')">
-          <div class="device-icon">${imuIcon}</div>
-          <div class="device-name">Capteur Club</div>
-          <div class="device-state">${state.devices.imu ? `Connecté · ${state.batteryPct}%` : "Non détecté"}</div>
-        </button>
-        <button class="device-card ${state.devices.radar ? "detected" : ""}" onclick="toggleDevice('radar')">
-          <div class="device-icon">${radarIcon}</div>
-          <div class="device-name">Radar</div>
-          <div class="device-state">${state.devices.radar ? "Connecté" : "Non détecté"}</div>
-        </button>
-      `;
-
-      document.getElementById("cam-opt-rear").classList.toggle("selected", state.cameraPlacement === "rear");
-      document.getElementById("cam-opt-front").classList.toggle("selected", state.cameraPlacement === "front");
-      document.getElementById("cam-opt-none").classList.toggle("selected", state.cameraPlacement === "none");
+      if (isClubs) {
+        const cardsHtml = state.clubs.map((c) => {
+          const isSel = c.slotId === state.activeClubSlot;
+          const st = computeBagClubStats(c.slotId);
+          return `
+            <button class="bag-club-card ${isSel ? "selected" : ""}" onclick="openProtoClubDetail(${c.slotId})">
+              <div class="bag-club-top">
+                <img class="bag-club-icon" src="${getClubPhotoUrl(c.category)}" alt="${c.name}" />
+                <span class="bag-loft-pill">${c.loft}</span>
+              </div>
+              <div class="bag-club-bot">
+                <span class="bag-club-name">${c.name}</span>
+                <span class="bag-club-dist ${st.carry == null ? "empty" : ""}">${st.carry != null ? `${Math.round(st.carry)} m` : "—"}</span>
+              </div>
+            </button>`;
+        }).join("");
+        root.innerHTML = `${tabHeader}<div class="bag-cards-grid">${cardsHtml}</div>`;
+      } else {
+        const gp = state.golferProfile;
+        const isMale = gp.gender !== "female";
+        const isRight = gp.handedness !== "left";
+        root.innerHTML = `
+          ${tabHeader}
+          <div style="font-size:12.5px;line-height:1.45;color:var(--text-2);font-weight:500;">
+            Ces 3 repères calibrent automatiquement la silhouette AR et l’échelle réelle en cm sur vos vidéos.
+          </div>
+          <div class="card">
+            <div class="section-label"><span>GENRE</span></div>
+            <div class="bag-profil-grid">
+              <button class="bag-choice-tile ${isMale ? "active" : ""}" onclick="updateProtoProfile({gender:'male'})">
+                <img src="${isMale ? "/assets/visuals/profile-male-active.png" : "/assets/visuals/profile-male-inactive.png"}" alt="Homme" style="height:112px;width:auto;object-fit:contain;" />
+                <span class="bag-choice-lbl">Homme</span>
+              </button>
+              <button class="bag-choice-tile ${!isMale ? "active" : ""}" onclick="updateProtoProfile({gender:'female'})">
+                <img src="${!isMale ? "/assets/visuals/profile-female-active.png" : "/assets/visuals/profile-female-inactive.png"}" alt="Femme" style="height:112px;width:auto;object-fit:contain;" />
+                <span class="bag-choice-lbl">Femme</span>
+              </button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-label"><span>LATÉRALITÉ</span></div>
+            <div class="bag-profil-grid">
+              <button class="bag-choice-tile ${!isRight ? "active" : ""}" onclick="updateProtoProfile({handedness:'left'})">
+                <img src="${!isRight ? "/assets/visuals/profile-hand-left-active.png" : "/assets/visuals/profile-hand-left-inactive.png"}" alt="Gaucher" style="height:86px;width:auto;object-fit:contain;" />
+                <span class="bag-choice-lbl">Gaucher</span>
+              </button>
+              <button class="bag-choice-tile ${isRight ? "active" : ""}" onclick="updateProtoProfile({handedness:'right'})">
+                <img src="${isRight ? "/assets/visuals/profile-hand-right-active.png" : "/assets/visuals/profile-hand-right-inactive.png"}" alt="Droitier" style="height:86px;width:auto;object-fit:contain;" />
+                <span class="bag-choice-lbl">Droitier</span>
+              </button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-label"><span>TAILLE</span></div>
+            <div class="bag-height-row">
+              <div class="bag-height-box">
+                <img src="${isMale ? "/assets/visuals/profile-height-male.png" : "/assets/visuals/profile-height-female.png"}" alt="Taille" style="width:62px;height:62px;object-fit:contain;" />
+              </div>
+              <div class="bag-stepper">
+                <button class="bag-step-btn" onclick="updateProtoProfile({heightCm:${gp.heightCm - 1}})">−</button>
+                <div><strong style="font-size:24px;font-weight:800;">${gp.heightCm}</strong> <span style="font-size:13px;font-weight:700;color:var(--text-2);">cm</span></div>
+                <button class="bag-step-btn" onclick="updateProtoProfile({heightCm:${gp.heightCm + 1}})">+</button>
+              </div>
+            </div>
+          </div>`;
+      }
     }
 
     function renderArCalibration() {

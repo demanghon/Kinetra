@@ -1,0 +1,9 @@
+expo.modules.kinetralivetext.kinetra-live-text-pngs-0 /home/demanghon/workspaces/Kinetra/apps/mobile/modules/kinetra-live-text/android/build/generated/res/pngs/debug
+expo.modules.kinetralivetext.kinetra-live-text-updated_navigation_xml-1 /home/demanghon/workspaces/Kinetra/apps/mobile/modules/kinetra-live-text/android/build/generated/updated_navigation_xml/debug
+expo.modules.kinetralivetext.kinetra-live-text-mergeDebugResources-2 /home/demanghon/workspaces/Kinetra/apps/mobile/modules/kinetra-live-text/android/build/intermediates/incremental/debug/mergeDebugResources/merged.dir
+expo.modules.kinetralivetext.kinetra-live-text-mergeDebugResources-3 /home/demanghon/workspaces/Kinetra/apps/mobile/modules/kinetra-live-text/android/build/intermediates/incremental/debug/mergeDebugResources/stripped.dir
+expo.modules.kinetralivetext.kinetra-live-text-debug-4 /home/demanghon/workspaces/Kinetra/apps/mobile/modules/kinetra-live-text/android/build/intermediates/merged_res/debug/mergeDebugResources
+expo.modules.kinetralivetext.kinetra-live-text-debug-5 /home/demanghon/workspaces/Kinetra/apps/mobile/modules/kinetra-live-text/android/build/intermediates/packaged_res/debug/packageDebugResources
+expo.modules.kinetralivetext.kinetra-live-text-debug-6 /home/demanghon/workspaces/Kinetra/apps/mobile/modules/kinetra-live-text/android/src/debug/res
+expo.modules.kinetralivetext.kinetra-live-text-main-7 /home/demanghon/workspaces/Kinetra/apps/mobile/modules/kinetra-live-text/android/src/main/res
+gradleHome-0 /home/demanghon/.gradle

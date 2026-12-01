@@ -24,11 +24,23 @@ import {
   compensateVerticalCmForPitch,
   type TripodCalibrationSnapshot,
 } from "../domain/tripod-calibration.ts";
+import {
+  buildDefaultBagClubs,
+  clampHeightCm,
+  DEFAULT_GOLFER_PROFILE,
+  formatGpioBits,
+  getNextAvailableSlotId,
+  type BagClubItem,
+  type GolferProfile,
+} from "../domain/club-catalog.ts";
+import { buildAnalysisQuery, buildVideoShot } from "../domain/video-analysis.ts";
 import { useSystemResolvedTheme, type ThemeMode } from "../theme/use-kinetra-theme.ts";
 
 const STORAGE_KEY_PREFS = "kinetra.native.prefs.v1";
 const STORAGE_KEY_DETAIL_METRICS = "kinetra.native.detailMetrics.v1";
 const STORAGE_KEY_CUSTOM_PRESETS = "kinetra.native.markPresets.v1";
+const STORAGE_KEY_BAG_CLUBS = "kinetra.native.bagClubs.v1";
+const STORAGE_KEY_GOLFER_PROFILE = "kinetra.native.golferProfile.v1";
 
 export type ScreenDisplayMode = "auto" | "on" | "off";
 export type CoachEngineMode = "v1" | "v2";
@@ -158,6 +170,13 @@ interface KinetraContextValue {
 
   activeClubSlot: number;
   setActiveClubSlot: (slotId: number) => void;
+  bagClubs: BagClubItem[];
+  addBagClub: (club: Omit<BagClubItem, "slotId" | "gpioBits" | "inBag">) => BagClubItem;
+  updateBagClub: (slotId: number, patch: Partial<BagClubItem>) => void;
+  removeBagClub: (slotId: number) => void;
+  resetBagToDefault: () => void;
+  golferProfile: GolferProfile;
+  updateGolferProfile: (patch: Partial<GolferProfile>) => void;
   ballType: "range_ball" | "tour_ball";
   setBallType: (b: "range_ball" | "tour_ball") => void;
   devices: DevicesState;
@@ -188,7 +207,10 @@ interface KinetraContextValue {
 
   shots: MobileShot[];
   drySwings: MobileShot[];
-  recordNewShot: (opts: { isDrySwing?: boolean; localVideoUri?: string }) => MobileShot;
+  /** Records a real swing clip: the shot appears immediately ("ANALYSE…") and is filled by the local analysis. */
+  recordNewShot: (opts: { isDrySwing?: boolean; localVideoUri: string; videoWidth?: number; videoHeight?: number }) => Promise<MobileShot>;
+  /** Golfer's own bag club currently selected for the session. */
+  activeBagClub: BagClubItem | null;
   toggleFavoriteShot: (id: string) => void;
   promoteDryToReal: (id: string) => void;
   clearDrySwings: () => void;
@@ -226,8 +248,11 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [themeMode, setThemeModeState] = useState<ThemeMode>("light");
   const [activeClubSlot, setActiveClubSlotState] = useState<number>(7);
+  const [bagClubs, setBagClubs] = useState<BagClubItem[]>(() => buildDefaultBagClubs());
+  const [golferProfile, setGolferProfile] = useState<GolferProfile>(DEFAULT_GOLFER_PROFILE);
   const [ballType, setBallTypeState] = useState<"range_ball" | "tour_ball">("range_ball");
-  const [devices, setDevices] = useState<DevicesState>({ camera: true, imu: true, radar: false });
+  // No BLE integration yet: sensors start disconnected (the toggles are demo switches only).
+  const [devices, setDevices] = useState<DevicesState>({ camera: true, imu: false, radar: false });
   const [cameraPlacement, setCameraPlacementState] = useState<CameraPlacement>("rear");
   const [cameraLens, setCameraLensState] = useState<"0.5x" | "1x">("0.5x");
   const [detectedAngle, setDetectedAngleState] = useState<CameraAngle>("dtl");
@@ -285,10 +310,12 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const [rawPrefs, rawMetrics, rawPresets] = await Promise.all([
+        const [rawPrefs, rawMetrics, rawPresets, rawBag, rawProfile] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEY_PREFS),
           AsyncStorage.getItem(STORAGE_KEY_DETAIL_METRICS),
           AsyncStorage.getItem(STORAGE_KEY_CUSTOM_PRESETS),
+          AsyncStorage.getItem(STORAGE_KEY_BAG_CLUBS),
+          AsyncStorage.getItem(STORAGE_KEY_GOLFER_PROFILE),
         ]);
         if (rawPrefs) {
           const p = JSON.parse(rawPrefs);
@@ -312,6 +339,21 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
         if (rawPresets) {
           const parsed = JSON.parse(rawPresets);
           if (Array.isArray(parsed)) setCustomMarkPresets(parsed);
+        }
+        if (rawBag) {
+          const parsed = JSON.parse(rawBag);
+          if (Array.isArray(parsed) && parsed.length > 0) setBagClubs(parsed);
+        }
+        if (rawProfile) {
+          const parsed = JSON.parse(rawProfile);
+          if (parsed && typeof parsed === "object") {
+            setGolferProfile({
+              gender: parsed.gender === "female" ? "female" : "male",
+              handedness: parsed.handedness === "left" ? "left" : "right",
+              heightCm: clampHeightCm(parsed.heightCm ?? 178),
+              profileConfigured: Boolean(parsed.profileConfigured),
+            });
+          }
         }
       } catch {
         // Ignore storage errors on first launch
@@ -363,6 +405,16 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY_CUSTOM_PRESETS, JSON.stringify(customMarkPresets)).catch(() => {});
   }, [hydrated, customMarkPresets]);
 
+  useEffect(() => {
+    if (!hydrated) return;
+    AsyncStorage.setItem(STORAGE_KEY_BAG_CLUBS, JSON.stringify(bagClubs)).catch(() => {});
+  }, [hydrated, bagClubs]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    AsyncStorage.setItem(STORAGE_KEY_GOLFER_PROFILE, JSON.stringify(golferProfile)).catch(() => {});
+  }, [hydrated, golferProfile]);
+
   const isBlackoutActive = useMemo(() => {
     if (sessionPaused) return false;
     if (screenDisplayMode === "off") return true;
@@ -380,117 +432,124 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
     setDevices((prev) => ({ ...prev, [key]: !prev[key] }));
   }
 
-  function recordNewShot(opts: { isDrySwing?: boolean; localVideoUri?: string }): MobileShot {
-    Haptics.notificationAsync(
-      opts.isDrySwing
-        ? Haptics.NotificationFeedbackType.Warning
-        : Haptics.NotificationFeedbackType.Success
-    ).catch(() => {});
-
-    const club =
-      KINETRA_BAG_14_CLUBS.find((c) => c.slotId === activeClubSlot) ?? KINETRA_BAG_14_CLUBS[6];
-    const now = new Date();
-    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-    const clubSpeedMph = Number((78 + (14 - club.slotId) * 2.1 + (Math.random() - 0.5) * 3.5).toFixed(1));
-    const smashFactor = Number((club.targetSmash - 0.04 + (Math.random() - 0.5) * 0.06).toFixed(2));
-    const ballSpeedMph = Number((clubSpeedMph * smashFactor).toFixed(1));
-    const carryDistanceM = Number((ballSpeedMph * 1.18).toFixed(1));
-    const tourNormalizedCarryM = Number((carryDistanceM * 1.08).toFixed(1));
-    const apexHeightM = Number((22 + Math.random() * 6).toFixed(1));
-    const lateralDispersionM = Number(((Math.random() - 0.5) * 7.2).toFixed(1));
-    const flightTimeS = Number((4.8 + Math.random() * 0.8).toFixed(1));
-    const strikeOptions: ("heel" | "center" | "toe")[] = ["center", "center", "toe", "heel"];
-    const strikeLocation = strikeOptions[Math.floor(Math.random() * strikeOptions.length)];
-    const strikeOffsetMm = strikeLocation === "center" ? 2 : strikeLocation === "toe" ? 8 : -7;
-    const isFace = detectedAngle === "face_on";
-    const newShot: MobileShot = {
-      id: `shot-${Date.now()}`,
-      label: `${club.name} · ${isFace ? "Face-On" : "DTL"}`,
-      badge: opts.isDrySwing ? "ESSAI" : `COUP #${shots.length + 1}`,
-      timestamp: hhmm,
-      clubSlotId: club.slotId,
-      clubName: club.name,
-      shaftModel: "Standard",
-      ballType,
-      carryDistanceM,
-      tourNormalizedCarryM,
-      totalDistanceM: Number((tourNormalizedCarryM * 1.07).toFixed(1)),
-      ballSpeedMph,
-      ballSpeedKmh: Number((ballSpeedMph * 1.609).toFixed(1)),
-      clubSpeedMph,
-      clubSpeedKmh: Number((clubSpeedMph * 1.609).toFixed(1)),
-      smashFactor,
-      launchAngleDeg: Number((club.loftDeg * 0.55).toFixed(1)),
-      backspinRpm: Math.round(club.targetSpinRpm + (Math.random() - 0.5) * 700),
-      sidespinRpm: lateralDispersionM < 0 ? -320 : 280,
-      apexHeightM,
-      flightTimeS,
-      lateralDispersionM,
-      shotShape:
-        Math.abs(lateralDispersionM) < 1.5
-          ? "Droit"
-          : lateralDispersionM < 0
-            ? "Draw léger"
-            : "Fade léger",
-      clubPathDeg: Number(((Math.random() - 0.35) * 4.2).toFixed(1)),
-      faceAngleDeg: Number(((Math.random() - 0.5) * 3.0).toFixed(1)),
-      faceToPathDeg: Number(((Math.random() - 0.5) * 2.6).toFixed(1)),
-      attackAngleDeg: Number((-3.2 + (Math.random() - 0.5) * 1.4).toFixed(1)),
-      dynamicLoftDeg: Number((club.loftDeg - 7.5).toFixed(1)),
-      strikeLocation,
-      strikeOffsetMm,
-      strikeVerticalMm: -1.2,
-      axialGyroTwistDegS: Math.round(-strikeOffsetMm * 18),
-      impactPeakG: 15.8,
-      leadDeflectionMm: 11.2,
-      toeDownDeflectionMm: 3.1,
-      dynamicLoftDeltaDeg: 1.2,
-      kickVelocityMS: 0.98,
-      backswingMs: 840,
-      downswingMs: 280,
-      tempoRatio: Number((2.8 + Math.random() * 0.45).toFixed(2)),
-      trajectory: buildTrajectoryCurve(tourNormalizedCarryM, apexHeightM, lateralDispersionM, flightTimeS),
-      metricInsight: "Capture on-device Pixel 9 Pro.",
-      cameraAngle: detectedAngle,
-      cameraPlacement,
-      favorite: false,
-      isDrySwing: Boolean(opts.isDrySwing),
-      telemetryMode: devices.radar ? "radar_live" : devices.imu ? "imu_live" : "video_only",
-      localVideoUri: opts.localVideoUri,
-      calibrationRollDeg: calibrationTilt.rollDeg,
-      calibrationPitchDeg: calibrationTilt.pitchDeg,
-      calibrationAutoCorrected: calibrationTilt.autoCorrected,
-      earlyExtensionCm: calibrationTilt.autoCorrected
-        ? compensateVerticalCmForPitch(
-            isFace ? 1.8 : Number((1.9 + Math.random() * 2.1).toFixed(1)),
-            calibrationTilt.pitchDeg
-          )
-        : isFace
-          ? 1.8
-          : Number((1.9 + Math.random() * 2.1).toFixed(1)),
-      pelvicShiftCm: isFace ? Number((4.5 + Math.random() * 2.2).toFixed(1)) : 6.0,
-      hipToLeadWallCm: isFace ? Number((-2.4 + Math.random() * 2.5).toFixed(1)) : 0.3,
-      spineP1Deg: calibrationTilt.autoCorrected
-        ? compensateAngleForRoll(38, calibrationTilt.rollDeg)
-        : 38,
-      spineP7Deg: calibrationTilt.autoCorrected
-        ? compensateAngleForRoll(35, calibrationTilt.rollDeg)
-        : 35,
-      headStabilityCm: calibrationTilt.autoCorrected
-        ? compensateVerticalCmForPitch(1.3, calibrationTilt.pitchDeg)
-        : 1.3,
-      shaftLeanDeg: isFace ? (Math.random() > 0.5 ? 2 : -3) : -4,
-      lagAngleDeg: 93,
-      leadArmExtP8Deg: isFace ? 156 : 168,
-      feelNote: "",
+  function addBagClub(club: Omit<BagClubItem, "slotId" | "gpioBits" | "inBag">): BagClubItem {
+    hapticTick();
+    const slotId = getNextAvailableSlotId(bagClubs);
+    const created: BagClubItem = {
+      ...club,
+      slotId,
+      gpioBits: formatGpioBits(slotId),
+      inBag: true,
     };
+    setBagClubs((prev) => [...prev, created].sort((a, b) => a.slotId - b.slotId));
+    return created;
+  }
 
-    if (opts.isDrySwing) {
-      setDrySwings((prev) => [newShot, ...prev]);
-    } else {
-      setShots((prev) => [newShot, ...prev]);
+  function updateBagClub(slotId: number, patch: Partial<BagClubItem>) {
+    hapticTick();
+    setBagClubs((prev) => prev.map((c) => (c.slotId === slotId ? { ...c, ...patch } : c)));
+  }
+
+  function removeBagClub(slotId: number) {
+    hapticTick();
+    setBagClubs((prev) => {
+      const next = prev.filter((c) => c.slotId !== slotId);
+      if (activeClubSlot === slotId && next.length > 0) {
+        setActiveClubSlotState(next[0].slotId);
+      }
+      return next;
+    });
+  }
+
+  function resetBagToDefault() {
+    hapticTick();
+    setBagClubs(buildDefaultBagClubs());
+    setActiveClubSlotState(7);
+  }
+
+  function updateGolferProfile(patch: Partial<GolferProfile>) {
+    hapticTick();
+    setGolferProfile((prev) => ({
+      ...prev,
+      ...patch,
+      heightCm: patch.heightCm !== undefined ? clampHeightCm(patch.heightCm) : prev.heightCm,
+      profileConfigured: true,
+    }));
+  }
+
+  const activeBagClub = useMemo(
+    () => bagClubs.find((c) => c.slotId === activeClubSlot && c.inBag) ?? bagClubs.find((c) => c.inBag) ?? null,
+    [bagClubs, activeClubSlot]
+  );
+
+  /** Sends a clip to the local companion MediaPipe analysis with golfer + club context (REQ-SYNC-011..013). */
+  async function analyzeClip(uri: string, mime: string, club: BagClubItem): Promise<RealMediaPipeVideoData | null> {
+    const base = companionUrl.replace(/\/$/, "");
+    if (!base) return null;
+    try {
+      const blob = await (await fetch(uri)).blob();
+      const query = buildAnalysisQuery({ profile: golferProfile, club });
+      const resp = await fetch(`${base}/api/analyze-video?${query}`, {
+        method: "POST",
+        headers: { "Content-Type": mime },
+        body: blob,
+      });
+      if (!resp.ok) return null;
+      const payload = await resp.json();
+      return payload?.ok && payload.analysis ? (payload.analysis as RealMediaPipeVideoData) : null;
+    } catch {
+      return null; // offline: the clip stays playable, metrics stay unmeasured
     }
-    return newShot;
+  }
+
+  function nowHHMM() {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  }
+
+  async function recordNewShot(opts: {
+    isDrySwing?: boolean;
+    localVideoUri: string;
+    videoWidth?: number;
+    videoHeight?: number;
+  }): Promise<MobileShot> {
+    const club = activeBagClub;
+    if (!club) throw new Error("Aucun club dans le sac");
+    const isDry = Boolean(opts.isDrySwing);
+    const id = `shot-${Date.now()}`;
+    const angleLabel = detectedAngle === "face_on" ? "Face-On" : "DTL";
+    const common = {
+      base: INITIAL_SHOT_TELEMETRY[0] as MobileShot,
+      id,
+      label: `${club.name} · ${angleLabel}`,
+      timestamp: nowHHMM(),
+      ctx: { profile: golferProfile, club },
+      fallbackAngle: detectedAngle,
+      isDrySwing: isDry,
+      localVideoUri: opts.localVideoUri,
+      videoWidth: opts.videoWidth,
+      videoHeight: opts.videoHeight,
+      ballType,
+      calibration: {
+        rollDeg: calibrationTilt.rollDeg,
+        pitchDeg: calibrationTilt.pitchDeg,
+        autoCorrected: calibrationTilt.autoCorrected,
+      },
+    };
+    const badge = isDry ? "ESSAI" : `COUP #${shots.length + 1}`;
+    const pending = buildVideoShot({ ...common, badge: "ANALYSE…", mp: null });
+    pending.metricInsight = "Analyse vidéo locale en cours…";
+    const put = (shot: MobileShot) =>
+      (isDry ? setDrySwings : setShots)((prev) => [shot, ...prev.filter((x) => x.id !== shot.id)]);
+    put(pending);
+
+    const mp = await analyzeClip(opts.localVideoUri, "video/mp4", club);
+    const done = buildVideoShot({ ...common, badge, mp });
+    put(done);
+    Haptics.notificationAsync(
+      mp ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning
+    ).catch(() => {});
+    return done;
   }
 
   function toggleFavoriteShot(id: string) {
@@ -604,88 +663,24 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
       setImportingVideo(true);
       setImportStatusText("Analyse MediaPipe Pose en cours…");
 
-      let mpData: RealMediaPipeVideoData | null = null;
-      const base = companionUrl.replace(/\/$/, "");
-      if (base) {
-        try {
-          const localResp = await fetch(asset.uri);
-          const blob = await localResp.blob();
-          const upResp = await fetch(`${base}/api/analyze-video`, {
-            method: "POST",
-            headers: { "Content-Type": asset.mimeType || "video/mp4" },
-            body: blob,
-          });
-          if (upResp.ok) {
-            const payload = await upResp.json();
-            if (payload?.ok && payload.analysis) {
-              mpData = payload.analysis as RealMediaPipeVideoData;
-            }
-          }
-        } catch {
-          // Offline fallback: keep local video playable with exact native aspect ratio
-        }
-      }
-
-      const club =
-        KINETRA_BAG_14_CLUBS.find((c) => c.slotId === activeClubSlot) ?? KINETRA_BAG_14_CLUBS[6];
-      const now = new Date();
-      const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-      const angle: CameraAngle = mpData?.camera_angle === "face_on" ? "face_on" : mpData?.camera_angle === "dtl" ? "dtl" : detectedAngle;
-      const m = mpData?.metrics;
-      const tempo = m?.tempo_ratio ?? 3.0;
-      const videoW = mpData?.width || asset.width || 1080;
-      const videoH = mpData?.height || asset.height || 1920;
-
-      const importedShot: MobileShot = {
-        ...INITIAL_SHOT_TELEMETRY[0],
+      const club = activeBagClub;
+      if (!club) return null;
+      const mpData = await analyzeClip(asset.uri, asset.mimeType || "video/mp4", club);
+      const importedShot = buildVideoShot({
+        base: INITIAL_SHOT_TELEMETRY[0] as MobileShot,
         id: `import-${Date.now()}`,
         label: `Vidéo importée · ${club.name}`,
         badge: mpData ? "MEDIAPIPE RÉEL" : "VIDÉO SEULE",
-        timestamp: hhmm,
-        clubSlotId: club.slotId,
-        clubName: club.name,
-        ballType,
-        // Never fabricate ball flight / radar / IMU metrics on a smartphone-only video!
-        telemetryMode: "video_only",
-        carryDistanceM: 0,
-        tourNormalizedCarryM: 0,
-        totalDistanceM: 0,
-        ballSpeedMph: 0,
-        ballSpeedKmh: 0,
-        clubSpeedMph: 0,
-        clubSpeedKmh: 0,
-        smashFactor: 0,
-        launchAngleDeg: 0,
-        backspinRpm: 0,
-        sidespinRpm: 0,
-        apexHeightM: 0,
-        flightTimeS: 0,
-        lateralDispersionM: 0,
-        shotShape: "Vidéo seule",
-        cameraAngle: angle,
-        cameraPlacement: angle === "face_on" ? "front" : "rear",
-        favorite: false,
+        timestamp: nowHHMM(),
+        ctx: { profile: golferProfile, club },
+        mp: mpData,
+        fallbackAngle: detectedAngle,
         isDrySwing: false,
         localVideoUri: asset.uri,
-        videoWidth: videoW,
-        videoHeight: videoH,
-        realMediaPipe: mpData,
-        tempoRatio: tempo,
-        backswingMs: m?.backswing_ms ?? 840,
-        downswingMs: m?.downswing_ms ?? 280,
-        earlyExtensionCm: m?.early_extension_cm ?? 2.1,
-        pelvicShiftCm: m?.pelvic_shift_cm ?? 5.4,
-        hipToLeadWallCm: m?.hip_to_lead_wall_cm ?? -1.2,
-        spineP1Deg: m?.spine_p1_deg ?? 38,
-        spineP7Deg: m?.spine_p7_deg ?? 36,
-        headStabilityCm: m?.head_stability_cm ?? 1.4,
-        shaftLeanDeg: angle === "face_on" ? 1 : -3,
-        lagAngleDeg: 94,
-        leadArmExtP8Deg: m?.lead_arm_ext_p8_deg ?? 162,
-        feelNote: mpData
-          ? `Vidéo importée et analysée par MediaPipe Pose Full (${angle === "face_on" ? "Face-On" : "DTL"}).`
-          : "Vidéo importée depuis la galerie (mode hors-ligne).",
-      };
+        videoWidth: asset.width || undefined,
+        videoHeight: asset.height || undefined,
+        ballType,
+      });
 
       setShots((prev) => [importedShot, ...prev]);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -708,6 +703,13 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
       hapticTick();
       setActiveClubSlotState(slotId);
     },
+    bagClubs,
+    addBagClub,
+    updateBagClub,
+    removeBagClub,
+    resetBagToDefault,
+    golferProfile,
+    updateGolferProfile,
     ballType,
     setBallType: (b) => {
       hapticTick();
@@ -759,6 +761,7 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
     shots,
     drySwings,
     recordNewShot,
+    activeBagClub,
     toggleFavoriteShot,
     promoteDryToReal,
     clearDrySwings,

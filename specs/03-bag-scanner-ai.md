@@ -74,3 +74,18 @@ Chaque club validé est enrichi avec les constantes physiques normalisées ($L_{
 
 ### `REQ-BAG-007` — Mise à Jour Unitaire (`SINGLE_CLUB_UPDATE`) & Création Manuelle
 > **When** l'utilisateur modifie un seul club ou ajoute un club manuellement sans caméra, **the system shall** mettre à jour uniquement l'entrée ciblée (y compris la réaffectation éventuelle de son `mount_slot_id`) sans altérer le reste du sac.
+
+---
+
+## 4. État d'Implémentation (informatif, non normatif) — 2026-11-30
+
+Premier incrément exécuté dans le **dev client Expo natif** (`apps/mobile`, APK Android) :
+
+| Exigence | Statut | Implémentation |
+| :--- | :--- | :--- |
+| `REQ-BAG-001` | ✅ | Lecture caméra en direct sans bouton, sans photo ni voix ; vibration de succès (`expo-haptics`). |
+| `REQ-BAG-002` | ⚠️ Partiel | Module natif local `apps/mobile/modules/kinetra-live-text` : CameraX `ImageAnalysis` sur le flux continu (aucune capture photo, donc aucun scintillement), score de netteté par variance du Laplacien sur la luminance sous-échantillonnée, seules les images nettes partent vers **ML Kit Text Recognition embarqué** (modèle dans l'APK, aucun téléchargement), ~3 lectures/s. Aucune image n'est stockée. **Pas encore** de détecteur `YOLOv11n` ; Android uniquement (iOS à faire). |
+| `REQ-BAG-003` | ✅ | `apps/mobile/src/domain/club-scan.ts` : chaque champ porte `confidence ∈ [0,1]` et une source (`ocr` / `catalog` / `catalog_stock`). Aucun champ n'est produit s'il n'a été ni lu ni résolu dans le catalogue. Avance automatique quand marque + modèle + tête ≥ 0.85. |
+| `REQ-BAG-004` | ✅ | Après 4 s, bouton « Compléter à la main » ; les champs < 0.85 ou absents (matière, flex…) sont signalés « à confirmer » et la sauvegarde est bloquée tant qu'ils ne sont pas confirmés d'un geste. |
+| `REQ-BAG-005` | ⚠️ Partiel | Catalogue embarqué `club-catalog-data.ts` (10 marques, ~90 familles, ~430 têtes). Lofts issus des fiches constructeur, **non revérifiés ligne à ligne** (`verified: false`) ; longueurs / lies = standards par type de club. Pas encore les paramètres physiques complets (`EI`, `GJ`, `κ`…). |
+| Classifieur matériau `MobileNetV3` | ❌ | Non implémenté : sans étiquette de shaft lisible, la matière reste « à confirmer ». |

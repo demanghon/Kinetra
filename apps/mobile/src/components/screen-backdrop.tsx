@@ -14,6 +14,21 @@ export const KINETRA_VISUALS = {
   silDtlCyan: require("../../assets/visuals/silhouette-dtl-cyan.png"),
   silFaceOnOrange: require("../../assets/visuals/silhouette-faceon-orange.png"),
   silFaceOnCyan: require("../../assets/visuals/silhouette-faceon-cyan.png"),
+  clubDriver: require("../../assets/visuals/club-driver.png"),
+  clubWood: require("../../assets/visuals/club-wood.png"),
+  clubIron: require("../../assets/visuals/club-iron.png"),
+  clubWedge: require("../../assets/visuals/club-wedge.png"),
+  clubPutter: require("../../assets/visuals/club-putter.png"),
+  profileMaleActive: require("../../assets/visuals/profile-male-active.png"),
+  profileMaleInactive: require("../../assets/visuals/profile-male-inactive.png"),
+  profileFemaleActive: require("../../assets/visuals/profile-female-active.png"),
+  profileFemaleInactive: require("../../assets/visuals/profile-female-inactive.png"),
+  profileHandLeftActive: require("../../assets/visuals/profile-hand-left-active.png"),
+  profileHandLeftInactive: require("../../assets/visuals/profile-hand-left-inactive.png"),
+  profileHandRightActive: require("../../assets/visuals/profile-hand-right-active.png"),
+  profileHandRightInactive: require("../../assets/visuals/profile-hand-right-inactive.png"),
+  profileHeightMale: require("../../assets/visuals/profile-height-male.png"),
+  profileHeightFemale: require("../../assets/visuals/profile-height-female.png"),
 } as const;
 
 /**

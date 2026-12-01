@@ -1,0 +1,7 @@
+{
+  "name": "kinetra-live-text",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "description": "Kinetra — live on-device text recognition on the camera stream (CameraX ImageAnalysis + bundled ML Kit), no still captures."
+}
