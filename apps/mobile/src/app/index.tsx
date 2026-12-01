@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { runRealSessionCoachV1 } from "../domain/coach-adapter.ts";
 import { useKinetra } from "../state/kinetra-store.tsx";
+import { KinetraLogo } from "../components/kinetra-logo.tsx";
 import {
   KINETRA_VISUALS,
   KinetraScreenBackdrop,
@@ -66,7 +67,7 @@ export default function HomeScreen() {
             },
           ]}
         >
-          <Text style={[styles.brand, { color: palette.textPrimary }]}>Kinetra</Text>
+          <KinetraLogo height={30} tone={isDark ? "dark" : "light"} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Changer de thème"
@@ -167,7 +168,7 @@ export default function HomeScreen() {
                 </View>
                 <View>
                   <Text style={styles.tileTitle}>Mon sac</Text>
-                  <Text style={styles.tileSub}>Clubs &amp; capteurs</Text>
+                  <Text style={styles.tileSub}>Clubs &amp; profil</Text>
                 </View>
               </View>
             </Pressable>
@@ -337,11 +338,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     backgroundColor: "transparent",
-  },
-  brand: {
-    fontSize: 21,
-    fontWeight: "800",
-    letterSpacing: -0.5,
   },
   themeBtn: {
     width: 38,

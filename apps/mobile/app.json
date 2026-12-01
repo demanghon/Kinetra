@@ -13,9 +13,10 @@
     },
     "android": {
       "package": "com.kinetra.app",
-      "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
-        "backgroundColor": "#111318"
+        "foregroundImage": "./assets/brand/adaptive-foreground.png",
+        "monochromeImage": "./assets/brand/adaptive-monochrome.png",
+        "backgroundColor": "#0B111C"
       },
       "permissions": [
         "android.permission.CAMERA",
@@ -32,10 +33,20 @@
         }
       ],
       "expo-video",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/brand/splash-mark.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B111C"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "icon": "./assets/brand/icon.png"
   }
 }
