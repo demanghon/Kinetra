@@ -26,7 +26,8 @@ export const SwingRecorder = forwardRef<
     /** OLED mode: camera keeps recording under a black overlay; controls are rendered by the parent. */
     blackout: boolean;
     disabled?: boolean;
-    onClip: (clip: { uri: string; isDrySwing: boolean }) => void;
+    /** Wall-clock bounds of the recording (phone Unix ms) for IMU / reference alignment (test mode). */
+    onClip: (clip: { uri: string; isDrySwing: boolean; startedAtMs: number; stoppedAtMs: number; hasAudio: boolean }) => void;
     onRecordingChange?: (kind: RecordingKind) => void;
     accent: string;
   }
@@ -51,8 +52,11 @@ export const SwingRecorder = forwardRef<
     setError(null);
     setRecording(kind);
     try {
+      const startedAtMs = Date.now();
       const video = await camRef.current?.recordAsync({ maxDuration: MAX_CLIP_S });
-      if (video?.uri) onClip({ uri: video.uri, isDrySwing: kind === "dry" });
+      if (video?.uri) {
+        onClip({ uri: video.uri, isDrySwing: kind === "dry", startedAtMs, stoppedAtMs: Date.now(), hasAudio: Boolean(micPerm?.granted) });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

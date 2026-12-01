@@ -1,0 +1,7 @@
+# SYNTHETIC — hand-written for unit tests (REQ-SIM-006). NOT a real Trackman export.
+Shot,Date,Club,Club Speed,Ball Speed,Smash Factor,Launch Angle,Launch Direction,Spin Rate,Spin Axis,Carry,Total,Side,Height,Attack Angle,Club Path,Face Angle,Face To Path,Dyn. Loft,Hang Time,Tag
+,,,[mph],[mph],,[deg],[deg],[rpm],[deg],[yds],[yds],[yds],[ft],[deg],[deg],[deg],[deg],[deg],[s],
+1,11/28/2026 2:03:22 PM,7 Iron,84.1,113.9,1.35,17.8,-1.2,6712,-3.4,158.2,166.0,-4.1,82.0,-4.2,1.8,0.3,-1.5,22.6,6.1,warmup
+2,11/28/2026 2:04:05 PM,7 Iron,85.3,116.2,1.36,17.1,0.4,6540,2.1,161.7,169.4,3.0,80.5,-3.9,2.4,1.1,-1.3,21.9,6.0,
+3,11/28/2026 2:04:51 PM,7 Iron,83.7,108.0,1.29,19.5,1.0,7105,6.8,148.9,154.3,9.8,84.2,-4.6,3.1,2.9,-0.2,24.8,6.2,"thin, toe"
+4,11/28/2026 2:05:40 PM,7 Iron,84.8,115.0,1.36,17.4,-0.6,6650,-1.0,160.0,167.9,-1.5,81.3,-4.0,2.0,0.6,-1.4,22.2,6.0,

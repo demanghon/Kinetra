@@ -1,0 +1,7 @@
+# SYNTHETIC — hand-written for unit tests (REQ-SIM-006). NOT a real Trackman export.
+sep=;
+Normalized;Non
+N° coup;Date heure;Club;Vitesse club (km/h);Vitesse balle (km/h);Smash;Angle de lancement (°);Taux de spin (rpm);Carry (m);Total (m);Écart latéral (m);Angle d'attaque (°);Chemin de club (°);Angle de face (°);Commentaire
+1;28/11/2026 14:03:22;Fer 7;135,3;183,3;1,35;17,8;6712;144,7;151,8;-3,7;-4,2;1,8;0,3;échauffement
+2;28/11/2026 14:04:05;Fer 7;137,3;187,0;1,36;17,1;6540;147,9;154,9;2,7;-3,9;2,4;1,1;
+3;28/11/2026 14:04:51;Fer 7;134,7;173,8;1,29;19,5;7105;136,2;141,1;9,0;-4,6;3,1;2,9;pointe

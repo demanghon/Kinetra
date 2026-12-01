@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { KinetraProvider, useKinetra } from "../state/kinetra-store.tsx";
+import { TestCaptureProvider } from "../state/test-capture-store.tsx";
 
 export const unstable_settings = {
   anchor: "index",
@@ -65,6 +66,10 @@ function RootNavigator() {
         />
         <Stack.Screen name="bag" options={{ title: "Mon sac", headerShown: false }} />
         <Stack.Screen name="club/[slotId]" options={{ title: "Détail club", headerShown: false }} />
+        <Stack.Screen name="bag-add" options={{ title: "Ajouter au sac", headerShown: false }} />
+        <Stack.Screen name="bag-series" options={{ title: "Série", headerShown: false }} />
+        <Stack.Screen name="test-capture" options={{ title: "Mode test" }} />
+        <Stack.Screen name="reference-session" options={{ title: "Séance de référence" }} />
       </Stack>
     </>
   );
@@ -74,7 +79,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <KinetraProvider>
-        <RootNavigator />
+        <TestCaptureProvider>
+          <RootNavigator />
+        </TestCaptureProvider>
       </KinetraProvider>
     </SafeAreaProvider>
   );

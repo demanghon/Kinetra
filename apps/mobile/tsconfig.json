@@ -17,6 +17,7 @@
   ],
   "exclude": [
     "emulator-server.ts",
+    "companion-captures.ts",
     "**/*.test.ts"
   ]
 }

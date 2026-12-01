@@ -6,6 +6,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { useKinetra } from "../state/kinetra-store.tsx";
+import { useTestCapture } from "../state/test-capture-store.tsx";
 import {
   ActionButton,
   KinetraCard,
@@ -50,8 +51,12 @@ export default function SessionScreen() {
   const [recording, setRecording] = useState<RecordingKind>(null);
   const scaleOk = hasMetricScale(golferProfile);
   const facing = cameraPlacement === "front" ? "front" : "back";
-  const onClip = (clip: { uri: string; isDrySwing: boolean }) => {
-    recordNewShot({ localVideoUri: clip.uri, isDrySwing: clip.isDrySwing }).catch(() => {});
+  const testCapture = useTestCapture();
+  const onClip = (clip: { uri: string; isDrySwing: boolean; startedAtMs: number; stoppedAtMs: number; hasAudio: boolean }) => {
+    const shotId = `shot-${Date.now()}`;
+    recordNewShot({ localVideoUri: clip.uri, isDrySwing: clip.isDrySwing, shotId }).catch(() => {});
+    // Test mode only (ADR-0009): the clip also goes into a capture bundle; no-op otherwise.
+    testCapture.registerVideo({ ...clip, shotId });
   };
   void activeClubSlot;
   const movedCooldownRef = useRef<number>(0);
@@ -392,6 +397,15 @@ export default function SessionScreen() {
             </Text>
           </Pressable>
         </View>
+        {testCapture.testMode ? (
+          <Pressable onPress={() => router.push("/test-capture")}>
+            <Text style={[styles.statusMeta, { color: testCapture.mountConfirmed ? palette.cobaltPrimary : palette.signalAccent }]}>
+              {testCapture.mountConfirmed
+                ? `MODE TEST · séance ${testCapture.session.sessionId} · ${testCapture.queueSummary.pending + testCapture.queueSummary.waitingWifi} en attente d’envoi ›`
+                : "MODE TEST · fixation du capteur à renseigner ›"}
+            </Text>
+          </Pressable>
+        ) : null}
         {!scaleOk ? (
           <Text style={[styles.pauseSub, { color: palette.textSecondary }]}>
             Sans votre taille, l’analyse donne les angles et le tempo mais aucune mesure en cm. Renseignez-la dans

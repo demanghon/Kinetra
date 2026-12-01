@@ -1,0 +1,4 @@
+# SYNTHETIC — hand-written for unit tests (REQ-SIM-006). NOT a real Trackman export.
+Date	Time	Club Speed [m/s]	Ball Speed [m/s]	Carry [m]	Spin Rate [rpm]	Spin Rate [rpm]	Launch Angle [deg]
+2026-11-28	14:03:22	37.6	50.9	144.7	6712	6700	17.8
+2026-11-28	14:04:05	38.1	51.9	147.9	6540	6550	17.1

@@ -10,6 +10,7 @@ import {
   type ShotTelemetry,
   buildTrajectoryCurve,
 } from "./src/data/telemetryPresets.ts";
+import { createCaptureHandler } from "./companion-captures.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.KINETRA_MOBILE_PORT || 4173);
@@ -138,16 +139,27 @@ export function createMobileEmulatorServer() {
     "/api/poster/face_on_ref": { file: path.join(videosDir, "analysis/6_iron_impact.png"), mime: "image/png" },
   };
 
+  // Test capture bundles (REQ-SIM-005, ADR-0009): dev-only channel, stored under fixtures/captures.
+  const handleCaptures = createCaptureHandler({
+    rootDir: process.env.KINETRA_CAPTURES_DIR || path.resolve(__dirname, "../../fixtures/captures"),
+    schemasDir: path.resolve(__dirname, "../../schemas"),
+  });
+
   return http.createServer((req, res) => {
     const url = new URL(req.url || "/", `http://localhost:${PORT}`);
 
     // Allow CORS so Expo Web QA & cross-origin Tailscale clients can call APIs & load posters cleanly
     res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Kinetra-Sha256");
     if (req.method === "OPTIONS") {
       res.writeHead(204);
       res.end();
+      return;
+    }
+
+    if (url.pathname.startsWith("/api/captures")) {
+      void handleCaptures(req, res, url);
       return;
     }
 

@@ -42,6 +42,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#0B111C"
         }
+      ],
+      [
+        "react-native-ble-manager",
+        {
+          "isBleRequired": false,
+          "neverForLocation": true,
+          "companionDeviceEnabled": false
+        }
       ]
     ],
     "experiments": {
