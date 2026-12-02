@@ -6,7 +6,7 @@ Design Philosophy (Prototype v2 Round — "Everything Fits First" & 100% Leroy M
 - Sleek symmetric ROUND puck (Ø45.0 mm x 16.0 mm) matching the circular geometry of the golf grip
 - Serviceable 2-piece enclosure (Base Chassis + Top Lid) fastened by 2x M3x12mm screws (direct plastic tap Ø2.7mm, zero brass inserts!)
 - Generous internal clearances for hand-soldered 0.20mm² wires, XIAO castellated pads, LiPo L301525 + PCM/wires, ESP101 slide switch, and 5-pin magnetic pogo connector
-- Drop-in 0.8mm protective shield plate isolating the LiPo pouch from XIAO bottom solder pads (BAT+/BAT-)
+- Drop-in 1.0mm protective shield plate isolating the LiPo pouch from XIAO bottom solder pads (BAT+/BAT-)
 - Top-side Ø2.0mm acoustic port directly above XIAO upper-face MP34DT05-A PDM mic (zero LiPo conflict)
 - Unified coordinate convention: +X = Clubface Leading Edge Normal (+X_c, '▲ FACE'), +Z = Up (away from shaft)
 - Prototype safety backup: dual lateral lugs (-Y / +Y) for O-ring / elastic safety strap during first high-speed range tests
@@ -73,14 +73,16 @@ class GeoTrickProtoV2Params:
     pod_outer_d: float = 45.0
     wall_t: float = 2.2
     bottom_floor_t: float = 2.0     # Thick enough for recessed 0.8mm pogo floor wire channel under LiPo
-    shelf_t: float = 1.4            # Clearance between LiPo top and XIAO bottom (houses 0.8mm shield plate)
+    shelf_t: float = 1.4            # Clearance between LiPo top and XIAO bottom (houses the shield plate)
+    shield_plate_t: float = 1.0     # SLS/MJF minimum wall is ~0.8-1.0mm -> 1.0mm (0.15 below + 0.25 above in the shelf)
     top_roof_t: float = 2.2
 
     # Vertical stackup (Z = 0 at bottom face of Base Chassis resting on Mount top)
     base_wall_h: float = 10.0       # Base height above Z=0
     lid_wall_h: float = 6.0         # Lid height above split line (total pod height = 16.0 mm)
     lip_h: float = 1.0              # Alignment lip height
-    lip_clearance: float = 0.25     # FDM-friendly clearance on lip
+    lip_clearance: float = 0.40     # Radial lip/groove clearance (SLS/MJF assembly guideline ~0.4mm)
+    lid_groove_wall_t: float = 0.9  # Lid skirt left outside the groove: the clearance is taken from the lip, not the skirt
 
     # Fasteners: 2x Symmetric M3x12mm screws (Leroy Merlin) at (0, ±15.5) — direct plastic tap Ø2.7mm!
     # Inner edge = 15.5 - 3.8 = 11.7mm > XIAO 9.35mm & LiPo 8.25mm (100% intact bosses!)
@@ -96,7 +98,7 @@ class GeoTrickProtoV2Params:
     d_socket_d: float = 18.4
     d_socket_flat_x: float = 7.2    # Flat cut at X = +7.2mm (single orientation!)
     d_socket_depth: float = 3.6
-    d_plug_clearance: float = 0.25  # 0.25mm radial clearance -> easy FDM snap-in
+    d_plug_clearance: float = 0.40  # Radial clearance (SLS/MJF assembly guideline ~0.4mm)
     d_plug_h: float = 3.4
 
     # --- Butt-Cap Mount (Non-Destructive Prototype v2) ---
@@ -216,7 +218,7 @@ def build_pod_base(p: GeoTrickProtoV2Params, refs: dict) -> object:
 
     # 2. Circular alignment lip rising above base_wall_h (notched around 2x M3 bosses at y=±15.5)
     lip_outer = Location((0, 0, p.base_wall_h)) * Cylinder(
-        radius=r_out - p.wall_t * 0.52,
+        radius=r_out - p.lid_groove_wall_t - p.lip_clearance,
         height=p.lip_h,
         align=(Align.CENTER, Align.CENTER, Align.MIN),
     )
@@ -389,7 +391,7 @@ def build_pod_lid(p: GeoTrickProtoV2Params, refs: dict) -> object:
 
     # 3. Cut circular alignment groove matching base lip
     groove = Location((0, 0, z_split - 0.1)) * Cylinder(
-        radius=r_out - p.wall_t * 0.52 + p.lip_clearance,
+        radius=r_out - p.lid_groove_wall_t,
         height=p.lip_h + 0.35,
         align=(Align.CENTER, Align.CENTER, Align.MIN),
     )
@@ -540,6 +542,16 @@ def build_butt_cap_mount(p: GeoTrickProtoV2Params) -> object:
     )
     mount = mount - pogo_and_potting
 
+    # Pogo male body runs past the D-plug circle at -X (corners at r≈9.6mm > socket r=9.2mm):
+    # open a matching notch in the socket wall so the seated pod does not hit the mount.
+    pogo_notch = Location((-1.2, 0.0, p.mount_h - p.d_socket_depth - 0.1)) * Box(
+        p.pogo_len_x + 2.0 * p.d_plug_clearance,
+        p.pogo_wid_y + 2.0 * p.d_plug_clearance,
+        p.d_socket_depth + 0.3,
+        align=(Align.CENTER, Align.CENTER, Align.MIN),
+    )
+    mount = mount - pogo_notch
+
     # Shallow 0.4mm recess on underside for Ø25mm 3M VHB ring
     vhb_outer = Location((0, 0, -0.05)) * Cylinder(
         radius=p.vhb_recess_d / 2.0,
@@ -558,18 +570,18 @@ def build_butt_cap_mount(p: GeoTrickProtoV2Params) -> object:
 
 def build_lipo_shield_plate(p: GeoTrickProtoV2Params, refs: dict) -> object:
     """
-    Part 4: 0.8mm Drop-In Protective Insulating Plate sitting on top of the LiPo bay
+    Part 4: Drop-In (shield_plate_t, 1.0mm) Protective Insulating Plate sitting on top of the LiPo bay
     below the XIAO PCB so bottom BAT+/BAT- solder pads can never puncture the LiPo pouch.
     """
     z_plate = refs["meta"]["z_lipo_bot"] + p.lipo_env_h_z + 0.15
     plate = Location((0.0, 0.0, z_plate)) * Box(
         p.lipo_env_len_x + 0.2,
         p.lipo_env_wid_y + 0.2,
-        0.8,
+        p.shield_plate_t,
         align=(Align.CENTER, Align.CENTER, Align.MIN),
     )
     wire_notch = Location((p.lipo_env_len_x / 2.0 - 1.5, 0.0, z_plate - 0.1)) * Box(
-        4.0, 8.0, 1.2, align=(Align.CENTER, Align.CENTER, Align.MIN)
+        4.0, 8.0, p.shield_plate_t + 0.4, align=(Align.CENTER, Align.CENTER, Align.MIN)
     )
     return plate - wire_notch
 
@@ -611,6 +623,20 @@ def verify_interferences(base, lid, mount, shield, refs: dict, p: GeoTrickProtoV
     report.append(f"  [FIT]  {'pod_vs_mount_seated':21s}: overlap={v_mount:.4f} mm³")
     assert v_mount < 0.01, f"Collision detected between seated Pod Base and Mount: {v_mount:.3f} mm³"
 
+    # Plate must stay clear of the XIAO above it (thicker 1.0mm plate) and clearances must hold.
+    z_plate_top = refs["meta"]["z_lipo_bot"] + p.lipo_env_h_z + 0.15 + p.shield_plate_t
+    gap_xiao = refs["meta"]["z_xiao_bot"] - z_plate_top
+    report.append(f"  [FIT]  {'shield_to_xiao_gap':21s}: {gap_xiao:.2f} mm (plate {p.shield_plate_t:.1f} mm)")
+    assert gap_xiao >= 0.2, f"Shield plate too close to XIAO: {gap_xiao:.2f} mm"
+    skirt = p.lid_groove_wall_t
+    lip_w = (p.pod_outer_d / 2.0 - p.lid_groove_wall_t - p.lip_clearance) - (p.pod_outer_d / 2.0 - p.wall_t)
+    report.append(f"  [FIT]  {'lip_groove':21s}: clearance={p.lip_clearance:.2f} mm, lip={lip_w:.2f} mm, lid skirt={skirt:.2f} mm")
+    assert lip_w >= 0.8 and skirt >= 0.8, "Lip or lid skirt thinner than SLS minimum wall (0.8 mm)"
+    pogo_seated = Location((0, 0, p.mount_h)) * refs["pogo_5pin_male"]
+    v_pogo_mount = (pogo_seated & mount).volume
+    report.append(f"  [FIT]  {'pogo_vs_mount_seated':21s}: overlap={v_pogo_mount:.4f} mm³")
+    assert v_pogo_mount < 0.01, f"Pogo male body collides with seated Mount: {v_pogo_mount:.3f} mm³"
+
     # Verify both M3 screw bosses are 100% clear of XIAO, LiPo & ESP101 envelopes!
     for sy in (-p.screw_y, +p.screw_y):
         boss = Location((p.screw_x, sy, 0.0)) * Cylinder(
@@ -639,109 +665,156 @@ def verify_interferences(base, lid, mount, shield, refs: dict, p: GeoTrickProtoV
     return report
 
 
-def render_fit_blueprint_png(out_png: str, p: GeoTrickProtoV2Params, refs: dict) -> None:
-    """Generates a clean 2D engineering cutaway blueprint (XZ & XY) for the Round Ø45mm Puck."""
+def render_fit_blueprint_png(out_png: str, p: GeoTrickProtoV2Params, refs: dict, parts: dict) -> None:
+    """
+    Schéma de contrôle en VRAIES coupes de la CAO (intersection des solides avec un plan) :
+    coupe XZ (axe flèche ▲), coupe YZ (axe des vis) et 3 détails à fort grossissement
+    (jeu lèvre/rainure, jeu du plot en D, plaque isolante sous la carte).
+    """
     from PIL import Image, ImageDraw, ImageFont
+    from build123d import Rectangle
 
-    W, H = 1400, 780
-    img = Image.new("RGB", (W, H), (15, 23, 42))
-    draw = ImageDraw.Draw(img)
+    W, H = 1600, 1000
+    img = Image.new("RGB", (W, H), (11, 17, 30))
+    d = ImageDraw.Draw(img)
+    fb = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    fr = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    F = lambda path, s: ImageFont.truetype(path, s) if os.path.exists(path) else ImageFont.load_default()
+    f_title, f_head, f_txt, f_small = F(fb, 26), F(fb, 17), F(fr, 15), F(fr, 13)
 
-    font_path_b = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    font_path_r = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-    f_title = ImageFont.truetype(font_path_b, 22) if os.path.exists(font_path_b) else ImageFont.load_default()
-    f_sub = ImageFont.truetype(font_path_b, 15) if os.path.exists(font_path_b) else ImageFont.load_default()
-    f_txt = ImageFont.truetype(font_path_r, 13) if os.path.exists(font_path_r) else ImageFont.load_default()
+    mh = p.mount_h
+    pod = Location((0, 0, mh))
+    solids = [  # (nom, solide en repère assemblage, couleur)
+        ("Embase", parts["mount"], (37, 99, 235)),
+        ("Coque inférieure", pod * parts["base"], (71, 85, 105)),
+        ("Plaque isolante", pod * parts["shield"], (241, 245, 249)),
+        ("Couvercle", pod * parts["lid"], (13, 148, 136)),
+    ]
+    comps = [
+        ("Batterie LiPo", pod * refs["lipo_L301525"], (234, 88, 12)),
+        ("Carte XIAO", pod * refs["xiao_nRF52840_Sense"], (22, 163, 74)),
+        ("Interrupteur", pod * refs["switch_ESP101"], (147, 51, 234)),
+        ("Connecteur 5 broches", pod * refs["pogo_5pin_male"], (234, 179, 8)),
+    ]
+
+    def cut(shape, plane):
+        sec = shape & (plane * Rectangle(400, 400))
+        return sec.faces() if sec is not None else []
+
+    def draw_section(dr, plane, axis, view, edges=True):
+        """Dessine la coupe sur `dr`. view = (x0, z0, échelle px/mm, ox, oy) ; axis = 0 pour X, 1 pour Y."""
+        x0, z0, s, ox, oy = view
+
+        def P(v):
+            u = v.X if axis == 0 else v.Y
+            return (ox + (u - x0) * s, oy - (v.Z - z0) * s)
+
+        for _name, shape, col in solids + comps:
+            for face in cut(shape, plane):
+                verts, tris = face.tessellate(0.02)
+                for t in tris:
+                    dr.polygon([P(verts[i]) for i in t], fill=col)
+                if edges:
+                    for e in face.edges():
+                        pts = [P(e.position_at(i / 24)) for i in range(25)]
+                        dr.line(pts, fill=(226, 232, 240), width=1)
+
+    def grip(dr, view, half_w):
+        x0, z0, s, ox, oy = view
+        gx0, gx1 = ox + (-half_w - x0) * s, ox + (half_w - x0) * s
+        dr.rectangle([gx0, oy - (0 - z0) * s, gx1, oy - (-14 - z0) * s], fill=(30, 33, 40), outline=(90, 98, 112))
+
+    def clipped(x, y, w, h, fn):
+        """Dessine fn(draw) sur une image de la taille du cadre (rien ne déborde), puis la colle."""
+        sub = Image.new("RGB", (w - 4, h - 44), (11, 17, 30))
+        fn(ImageDraw.Draw(sub))
+        img.paste(sub, (x + 2, y + 42))
+
+    def panel(x, y, w, h, title):
+        d.rounded_rectangle([x, y, x + w, y + h], radius=10, outline=(51, 65, 85), width=2)
+        d.text((x + 16, y + 12), title, font=f_head, fill=(125, 211, 252))
+
+    def dim(a, b, text, color=(250, 204, 21), side=-1, horizontal=True):
+        (ax, ay), (bx, by) = a, b
+        d.line([a, b], fill=color, width=2)
+        for (px_, py_) in (a, b):
+            if horizontal:
+                d.line([(px_, py_ - 7), (px_, py_ + 7)], fill=color, width=2)
+            else:
+                d.line([(px_ - 7, py_), (px_ + 7, py_)], fill=color, width=2)
+        tx, ty = (ax + bx) / 2, (ay + by) / 2
+        if horizontal:
+            d.text((tx, ty + side * 16), text, font=f_txt, fill=color, anchor="mm")
+        else:
+            d.text((tx + 12, ty), text, font=f_txt, fill=color, anchor="lm")
+
+    z_top = mh + p.base_wall_h + p.lid_wall_h
+    d.text((30, 20), f"KINETRA — GeoTrick v2 : coupes réelles de la CAO (Ø{p.pod_outer_d:.0f} × {p.base_wall_h + p.lid_wall_h:.0f} mm, sur embase)", font=f_title, fill=(248, 250, 252))
+    d.text((30, 56), f"Jeux d'emboîtement {p.d_plug_clearance:.2f} mm (plot en D) et {p.lip_clearance:.2f} mm (lèvre) · plaque isolante {p.shield_plate_t:.1f} mm · parois mini 0,9 mm · collisions 0,0000 mm³ (OpenCASCADE)", font=f_txt, fill=(148, 163, 184))
+
+    # --- Coupe XZ (y = 0) : axe de la flèche ▲ FACE
+    panel(25, 90, 760, 520, "COUPE XZ — par l'axe de la flèche ▲ (vers la cible →)")
+    vxz = (-26.0, -7.5, 13.0, 40, 435)
+    clipped(25, 90, 760, 520, lambda dr: (grip(dr, vxz, 13.8), draw_section(dr, Plane.XZ, 0, vxz)))
+    x0, z0, s, ox, oy = vxz
+    ox, oy = ox + 27, oy + 132
+    PX = lambda x, z: (ox + (x - x0) * s, oy - (z - z0) * s)
+    d.text(PX(-26, -6), "grip", font=f_small, fill=(148, 163, 184))
+    d.text(PX(9.0, z_top + 2.6), "▲ FACE →", font=f_txt, fill=(250, 204, 21))
+
+    # --- Coupe YZ (x = 0) : axe des 2 vis
+    panel(800, 90, 775, 520, "COUPE YZ — par l'axe des 2 vis M3 × 12")
+    vyz = (-26.0, -7.5, 13.0, 45, 435)
+    clipped(800, 90, 775, 520, lambda dr: (grip(dr, vyz, 13.8), draw_section(dr, Plane.YZ, 1, vyz)))
+    x0, z0, s, ox, oy = vyz
+    ox, oy = ox + 802, oy + 132
+    PY = lambda y, z: (ox + (y - x0) * s, oy - (z - z0) * s)
+    for sy in (-p.screw_y, p.screw_y):  # vis (non modélisées dans la CAO) dessinées en gris acier
+        head_top = z_top - p.m3_head_cbore_depth + 2.2
+        for (ya, za), (yb, zb) in (((sy - 1.5, z_top - p.m3_head_cbore_depth - 12.0), (sy + 1.5, z_top - p.m3_head_cbore_depth)),
+                                   ((sy - 2.75, z_top - p.m3_head_cbore_depth), (sy + 2.75, head_top))):
+            (x1, y1), (x2, y2) = PY(ya, za), PY(yb, zb)
+            d.rectangle([min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2)], outline=(203, 213, 225), width=2)
+    d.text(PY(p.screw_y + 3.5, z_top + 1.4), "vis M3", font=f_small, fill=(203, 213, 225))
+
+    # légende
+    lx, ly = 30, 625
+    for i, (name, _s, col) in enumerate(solids + comps):
+        cx = lx + (i % 4) * 300
+        cy = ly + (i // 4) * 26
+        d.rectangle([cx, cy, cx + 18, cy + 16], fill=col, outline=(226, 232, 240))
+        d.text((cx + 26, cy - 1), name, font=f_txt, fill=(226, 232, 240))
+
+    # --- Détails à fort grossissement
+    def detail(x, y, w, h, title, plane, axis, cx, cz, scale, notes):
+        panel(x, y, w, h, title)
+        view = (cx - (w / 2 - 10) / scale, cz - (h / 2 - 30) / scale, scale, 8, h - 52)
+        clipped(x, y, w, h, lambda dr: draw_section(dr, plane, axis, view))
+        vx0, vz0, sc, vox, voy = view
+        Q = lambda u, z: (x + 2 + vox + (u - vx0) * sc, y + 42 + voy - (z - vz0) * sc)
+        for fn in notes:
+            fn(Q)
 
     r_out = p.pod_outer_d / 2.0
-    r_in = r_out - p.wall_t
-    meta = refs["meta"]
-
-    draw.text((28, 20), "KINETRA — GeoTrick IMU Prototype v2 ROND (Ø45 × 16 mm • 2x M3 Leroy Merlin)", fill=(248, 250, 252), font=f_title)
-    draw.text((28, 52), f"Galet rond 2 demi-coques Ø{p.pod_outer_d:.0f} x {p.base_wall_h + p.lid_wall_h:.0f} mm • 2x Vis M3x12mm (Ø2.7mm) • Port PDM face sup. • 0.00 mm³ collision vérifiée", fill=(148, 163, 184), font=f_txt)
-
-    # --- Panel 1 (Left): Side Cutaway XZ ---
-    ox1, oy1, sc1 = 350, 500, 10.5
-
-    def xz(x_mm: float, z_mm: float) -> tuple[float, float]:
-        return (ox1 + x_mm * sc1, oy1 - z_mm * sc1)
-
-    draw.rectangle((24, 90, 686, 750), outline=(51, 65, 85), width=2)
-    draw.text((40, 102), "VUE EN COUPE XZ (Galet Rond sur Embase & Grip) — +X → ▲ FACE", fill=(56, 189, 248), font=f_sub)
-
-    draw.line([xz(-26, 0), xz(26, 0)], fill=(100, 116, 139), width=2)
-    draw.text(xz(-25, -1.8), "Sommet du Grip", fill=(148, 163, 184), font=f_txt)
-
-    draw.rectangle([xz(-p.vent_pin_d / 2, 0), xz(+p.vent_pin_d / 2, -p.vent_pin_len)], fill=(71, 85, 105), outline=(148, 163, 184), width=2)
-    draw.text(xz(2.5, -6.5), f"Pion lisse Ø{p.vent_pin_d:.1f} x {p.vent_pin_len:.0f} mm", fill=(203, 213, 225), font=f_txt)
-
-    draw.rectangle([xz(-p.mount_outer_d / 2, p.mount_h), xz(+p.mount_outer_d / 2, 0)], fill=(30, 58, 138), outline=(96, 165, 250), width=2)
-    draw.polygon([xz(p.mount_outer_d / 2, p.mount_h), xz(p.mount_outer_d / 2 + 3.2, p.mount_h * 0.5), xz(p.mount_outer_d / 2, 0.4)], fill=(250, 204, 21))
-
-    zm = p.mount_h
-    draw.rectangle([xz(-r_out, zm + p.base_wall_h), xz(+r_out, zm)], fill=(30, 41, 59), outline=(148, 163, 184), width=2)
-    draw.rectangle([xz(-p.d_socket_d / 2 + 0.25, zm), xz(p.d_socket_flat_x - 0.25, zm - p.d_plug_h)], fill=(51, 65, 85), outline=(226, 232, 240), width=2)
-    z_top = zm + p.base_wall_h + p.lid_wall_h
-    draw.rectangle([xz(-r_out, z_top), xz(+r_out, zm + p.base_wall_h)], fill=(15, 118, 110), outline=(45, 212, 191), width=2)
-
-    # Pogo 5p
-    draw.rectangle([xz(-1.2 - p.pogo_len_x / 2, zm + 0.8), xz(-1.2 + p.pogo_len_x / 2, zm - p.d_plug_h)], fill=(234, 179, 8), outline=(254, 240, 138), width=2)
-
-    # LiPo
-    zl0 = zm + meta["z_lipo_bot"]
-    draw.rectangle([xz(-p.lipo_env_len_x / 2, zl0 + p.lipo_env_h_z), xz(+p.lipo_env_len_x / 2, zl0)], fill=(180, 83, 9), outline=(251, 191, 36), width=2)
-    draw.text(xz(-12, zl0 + 2.8), "LiPo L301525 (35.5 x 16.5)", fill=(254, 243, 199), font=f_txt)
-
-    # XIAO
-    zx0 = zm + meta["z_xiao_bot"]
-    xc = meta["xiao_cx"]
-    draw.rectangle([xz(xc - p.xiao_len_x / 2, zx0 + p.xiao_total_h), xz(xc + p.xiao_len_x / 2, zx0)], fill=(22, 101, 52), outline=(74, 222, 128), width=2)
-    draw.text(xz(xc - 9.0, zx0 + 3.4), "XIAO nRF52840", fill=(220, 252, 231), font=f_txt)
-
-    # ESP101 on +X front
-    sw_cx, sw_z0 = meta["sw_cx"], zm + meta["sw_z0"]
-    draw.rectangle([xz(sw_cx - p.switch_depth_x / 2, sw_z0 + p.switch_h_z), xz(sw_cx + p.switch_depth_x / 2, sw_z0)], fill=(126, 34, 206), outline=(216, 180, 254), width=2)
-
-    # Top PDM port
-    draw.rectangle([xz(xc + 2.5, z_top + 0.2), xz(xc + 4.5, z_top - p.top_roof_t)], fill=(244, 63, 94))
-    draw.text(xz(xc - 5.0, z_top + 3.8), "Port PDM Ø2mm", fill=(251, 113, 133), font=f_txt)
-    draw.polygon([xz(r_out - 9.0, z_top), xz(r_out - 2.6, z_top + 1.0), xz(r_out - 9.0, z_top + 1.0)], fill=(250, 204, 21))
-    draw.text(xz(9.0, z_top + 3.8), "▲ FACE (+X_c)", fill=(250, 204, 21), font=f_sub)
-
-    # --- Panel 2 (Right): Top View XY Inside Round Ø45mm Puck ---
-    ox2, oy2, sc2 = 1043, 420, 10.5
-
-    def xy(x_mm: float, y_mm: float) -> tuple[float, float]:
-        return (ox2 + x_mm * sc2, oy2 - y_mm * sc2)
-
-    draw.rectangle((710, 90, 1376, 750), outline=(51, 65, 85), width=2)
-    draw.text((726, 102), "VUE DE DESSUS XY — Galet Rond Ø45 mm (2x Vis M3 Leroy Merlin)", fill=(56, 189, 248), font=f_sub)
-
-    # Outer & inner circles
-    draw.ellipse([xy(-r_out, r_out), xy(r_out, -r_out)], fill=(30, 41, 59), outline=(148, 163, 184), width=3)
-    draw.ellipse([xy(-r_in, r_in), xy(r_in, -r_in)], outline=(71, 85, 105), width=2)
-
-    # LiPo footprint
-    draw.rectangle([xy(-p.lipo_env_len_x / 2, p.lipo_env_wid_y / 2), xy(p.lipo_env_len_x / 2, -p.lipo_env_wid_y / 2)], fill=(120, 53, 15), outline=(251, 191, 36), width=2)
-    # XIAO footprint
-    draw.rectangle([xy(xc - p.xiao_len_x / 2, p.xiao_wid_y / 2), xy(xc + p.xiao_len_x / 2, -p.xiao_wid_y / 2)], fill=(20, 83, 45), outline=(74, 222, 128), width=2)
-    draw.text(xy(xc - 8.5, 1.5), "XIAO 21x17.5", fill=(220, 252, 231), font=f_sub)
-
-    # ESP101 footprint on +X
-    draw.rectangle([xy(sw_cx - p.switch_depth_x / 2, p.switch_len_y / 2), xy(sw_cx + p.switch_depth_x / 2, -p.switch_len_y / 2)], fill=(126, 34, 206), outline=(216, 180, 254), width=2)
-    draw.text(xy(10.0, -7.2), "ESP101", fill=(216, 180, 254), font=f_txt)
-
-    # 2x Symmetric M3 screws at (0, ±15.5)
-    for sy in (-p.screw_y, +p.screw_y):
-        cx, cy = xy(p.screw_x, sy)
-        r_px = p.screw_boss_r * sc2
-        draw.ellipse((cx - r_px, cy - r_px, cx + r_px, cy + r_px), fill=(180, 130, 50), outline=(253, 224, 71), width=2)
-        draw.ellipse((cx - 1.5 * sc2, cy - 1.5 * sc2, cx + 1.5 * sc2, cy + 1.5 * sc2), fill=(15, 23, 42))
-
-    # Top arrow +X
-    draw.polygon([xy(r_out - 9.0, 3.4), xy(r_out - 2.6, 0.0), xy(r_out - 9.0, -3.4)], fill=(250, 204, 21))
-    draw.text(xy(-22.0, -25.5), f"Galet Rond Ø{p.pod_outer_d:.0f} × {p.base_wall_h + p.lid_wall_h:.0f} mm • 2x Vis M3x12mm • 0,00 mm³ conflit!", fill=(253, 224, 71), font=f_txt)
-
+    lip_r = r_out - p.lid_groove_wall_t - p.lip_clearance
+    groove_r = r_out - p.lid_groove_wall_t
+    z_split = mh + p.base_wall_h
+    dy0 = 685
+    detail(25, dy0, 500, 300, "DÉTAIL A — lèvre / rainure, coupe YZ (× 50)", Plane.YZ, 1, 21.0, z_split + 0.6, 50.0, [
+        lambda Q: dim(Q(lip_r, z_split + 0.5), Q(groove_r, z_split + 0.5), f"jeu {p.lip_clearance:.1f}", side=-1),
+        lambda Q: dim(Q(groove_r, z_split + 1.7), Q(r_out, z_split + 1.7), f"{p.lid_groove_wall_t:.1f}", color=(148, 163, 184), side=-1),
+        lambda Q: dim(Q(r_out - p.wall_t, z_split + 0.25), Q(lip_r, z_split + 0.25), f"lèvre {lip_r - (r_out - p.wall_t):.1f}", color=(148, 163, 184), side=1),
+    ])
+    plug_flat = p.d_socket_flat_x - p.d_plug_clearance
+    plane_b = Plane(origin=(0, 3.5, 0), x_dir=(1, 0, 0), z_dir=(0, 1, 0))  # hors du logement du connecteur
+    detail(545, dy0, 500, 300, "DÉTAIL B — méplat du plot en D (× 40)", plane_b, 0, 7.0, mh - 1.8, 40.0, [
+        lambda Q: dim(Q(plug_flat, mh - 1.5), Q(p.d_socket_flat_x, mh - 1.5), f"jeu {p.d_plug_clearance:.1f}", side=-1),
+    ])
+    z_pl = mh + p.bottom_floor_t + p.lipo_env_h_z + 0.15
+    detail(1065, dy0, 510, 300, "DÉTAIL C — plaque isolante sous la carte (× 40)", Plane.XZ, 0, 2.0, z_pl + 0.6, 40.0, [
+        lambda Q: dim(Q(4.6, z_pl), Q(4.6, z_pl + p.shield_plate_t), f"plaque {p.shield_plate_t:.1f}", horizontal=False),
+        lambda Q: dim(Q(-1.0, z_pl + p.shield_plate_t), Q(-1.0, z_pl + p.shield_plate_t + 0.25), "0,25", horizontal=False),
+    ])
     img.save(out_png)
 
 
@@ -794,7 +867,7 @@ def main() -> None:
     print(f"  [OUT] {os.path.relpath(asm_step)}")
 
     bp_png = os.path.join(out_dir, "cad_v2_blueprint.png")
-    render_fit_blueprint_png(bp_png, p, refs)
+    render_fit_blueprint_png(bp_png, p, refs, {"base": base, "lid": lid, "mount": mount, "shield": shield})
     print(f"  [OUT] {os.path.relpath(bp_png)}")
 
 

@@ -29,7 +29,7 @@ Ce guide rassemble le schéma de câblage électronique, les consignes de sécur
 ### Pièces imprimées en 3D (`hardware/cad/v2/`)
 - [geotrick_pod_base_v2.stl](./cad/v2/geotrick_pod_base_v2.stl) — Coque inférieure ronde (`Ø45 mm`)
 - [geotrick_pod_lid_v2.stl](./cad/v2/geotrick_pod_lid_v2.stl) — Capot supérieur chanfreiné + port PDM + flèche `▲ FACE`
-- [geotrick_lipo_shield_plate_v2.stl](./cad/v2/geotrick_lipo_shield_plate_v2.stl) — Plaque isolante LiPo (`0,8 mm`)
+- [geotrick_lipo_shield_plate_v2.stl](./cad/v2/geotrick_lipo_shield_plate_v2.stl) — Plaque isolante LiPo (`1,0 mm`)
 - [geotrick_butt_cap_mount_v2.stl](./cad/v2/geotrick_butt_cap_mount_v2.stl) — Embase club non-destructive (pion lisse `Ø3,0 mm`)
 
 ---
@@ -69,15 +69,17 @@ Ce guide rassemble le schéma de câblage électronique, les consignes de sécur
 
 ## 5. Étape 2 — Assemblage Mécanique dans le Boîtier Rond (`Ø45 × 16 mm`)
 
-| Vue éclatée (Cycles Blender) | Vue assemblée (Cycles Blender) |
-| :---: | :---: |
-| ![Vue éclatée prototype rond v2](./cad/v2/blender_cycles_exploded.png) | ![Vue assemblée prototype rond v2](./cad/v2/blender_cycles_assembled.png) |
+**Vidéo explicative du montage (2 min 20) :** [geotrick_montage_explique_v2.mp4](./cad/v2/geotrick_montage_explique_v2.mp4) — chaque pièce, chaque soudure et chaque étape, avec le nom des composants à l'écran.
 
-![Plan de contrôle d'encombrement v2](./cad/v2/cad_v2_blueprint.png)
+![Les étapes du montage](./cad/v2/geotrick_montage_explique_v2_etapes.jpg)
+
+![Coupes réelles de la CAO : jeux, plaque isolante](./cad/v2/cad_v2_blueprint.png)
+
+> Régénérer la vidéo après un changement de CAO : `blender --background --python hardware/cad/blender_assembly_explainer.py -- /tmp/geotrick_frames` puis `python3 hardware/cad/explainer_overlay.py /tmp/geotrick_frames hardware/cad/v2/geotrick_montage_explique_v2.mp4`.
 
 ### Ordre d'empilage dans la coque inférieure (`geotrick_pod_base_v2`)
 1. **Amortissement LiPo** : colle une fine bande de double-face 3M au fond du berceau rectangulaire (`35,5 × 16,5 mm`) et pose la **LiPo `L301525`** à plat (fils orientés vers le côté `+X`, face à l'encoche de la plaque).
-2. **Plaque isolante `0,8 mm`** (`geotrick_lipo_shield_plate_v2`) : glisse-la au-dessus de la LiPo, l'encoche côté `+X` pour laisser remonter proprement les 2 fils de batterie.
+2. **Plaque isolante `1,0 mm`** (`geotrick_lipo_shield_plate_v2`) : glisse-la au-dessus de la LiPo, l'encoche côté `+X` pour laisser remonter proprement les 2 fils de batterie.
 3. **Carte XIAO nRF52840 Sense** : pose-la sur les 4 colonnettes d'appui, **port USB-C face au tunnel arrière (`−X`)** et face composants (micro PDM, LED, bouton Reset) **vers le haut**.
 4. **Interrupteur `ESP101`** : insère-le dans son logement encastré côté `+X` (flanc avant), curseur accessible de l'extérieur mais protégé en retrait ; immobilise-le avec une pointe de colle chaude ou double-face fin.
 5. **Capot supérieur** (`geotrick_pod_lid_v2`) : aligne la flèche **`▲ FACE`** côté `+X` (au-dessus de l'`ESP101`) et le tunnel USB-C côté `−X`, emboîte la lèvre circulaire, puis serre doucement les **2 vis `M3 × 12 mm`** (ne pas forcer en fin de serrage dans le plastique).

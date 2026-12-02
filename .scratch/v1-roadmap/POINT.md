@@ -61,7 +61,7 @@ Point de méthode : la V1 n'a **aucun instrument de référence**. Pour valider 
 | Point | Spec 01 | CAO v2 réelle |
 | :--- | :--- | :--- |
 | Forme / taille | Oblong ~41 × 25 × 12,5 mm | Rond Ø45 × 16 mm (+3,4 mm de plot en D) |
-| Masse | ~11–12 g assemblé | Pièces imprimées seules 16,3 g (base 10,7 + couvercle 5,1 + plaque 0,5) ; **≈ 24 g avec l'électronique, ≈ 28 g avec l'embase (4,0 g)** |
+| Masse | ~11–12 g assemblé | Pièces imprimées seules 16,4 g (base 10,7 + couvercle 5,1 + plaque 0,65) ; **≈ 24 g avec l'électronique, ≈ 28 g avec l'embase (4,0 g)** |
 | Fixation coques | Inserts laiton M2 | 2 vis M3 auto-taraudeuses |
 | Retenue capteur sur l'embase | **Clips latéraux obligatoires** (chocs > 20 g) | Aucun clip : aimant pogo + D + lanières de secours (joint torique) |
 

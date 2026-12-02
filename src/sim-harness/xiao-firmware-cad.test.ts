@@ -35,12 +35,14 @@ describe("Ticket 04 — XIAO BLE nRF52840 Sense Firmware & Parametric B-Rep 3D C
     assert.ok(fw.includes("computeCrc8"), "Must compute CRC-8 polynomial 0x07 on 24-byte frame");
   });
 
-  it("provides clean ROUND B-Rep parametric Python CAD (build123d -> STEP + STL, Ø45mm, 2x M3x12mm) and Blender Cycles script without obsolete v1 OpenSCAD files", () => {
+  it("provides clean ROUND B-Rep parametric Python CAD (build123d -> STEP + STL, Ø45mm, 2x M3x12mm) and Blender assembly-video scripts without obsolete v1 OpenSCAD files", () => {
     const cadScript = path.join(ROOT_DIR, "hardware", "cad", "build_geotrick_cad_v2.py");
-    const blenderScript = path.join(ROOT_DIR, "hardware", "cad", "blender_render_v2.py");
+    const blenderScript = path.join(ROOT_DIR, "hardware", "cad", "blender_assembly_explainer.py");
+    const overlayScript = path.join(ROOT_DIR, "hardware", "cad", "explainer_overlay.py");
 
     assert.ok(fs.existsSync(cadScript), "build_geotrick_cad_v2.py must exist");
-    assert.ok(fs.existsSync(blenderScript), "blender_render_v2.py must exist");
+    assert.ok(fs.existsSync(blenderScript), "blender_assembly_explainer.py must exist");
+    assert.ok(fs.existsSync(overlayScript), "explainer_overlay.py must exist");
 
     // Ensure obsolete v1 OpenSCAD files have been cleaned up
     assert.equal(
@@ -72,6 +74,8 @@ describe("Ticket 04 — XIAO BLE nRF52840 Sense Firmware & Parametric B-Rep 3D C
       "geotrick_lipo_shield_plate_v2.stl",
       "geotrick_full_assembly_v2.step",
       "cad_v2_blueprint.png",
+      "geotrick_montage_explique_v2.mp4",
+      "geotrick_montage_explique_v2_etapes.jpg",
     ]) {
       const fullPath = path.join(v2Dir, file);
       assert.ok(fs.existsSync(fullPath), `Missing v2 CAD deliverable: ${file}`);
