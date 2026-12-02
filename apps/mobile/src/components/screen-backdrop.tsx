@@ -8,6 +8,7 @@ export const KINETRA_VISUALS = {
   tileBag: require("../../assets/visuals/tile-bag.jpg"),
   tileCourse: require("../../assets/visuals/tile-course.jpg"),
   tileJournal: require("../../assets/visuals/tile-journal.jpg"),
+  tileBench: require("../../assets/visuals/tile-bench.jpg"),
   bgHorizonDawn: require("../../assets/visuals/bg-horizon-dawn.jpg"),
   bgFairwayAerial: require("../../assets/visuals/bg-fairway-aerial.jpg"),
   silDtlOrange: require("../../assets/visuals/silhouette-dtl-orange.png"),

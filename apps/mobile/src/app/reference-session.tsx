@@ -217,7 +217,7 @@ export default function ReferenceSessionScreen() {
       {!tc.testMode ? (
         <KinetraCard accent="signal">
           <Text style={[styles.note, { color: palette.signalText }]}>
-            Mode test désactivé : les imports restent sur le téléphone et rien n’est envoyé.
+            Envoi au compagnon désactivé (Banc d’essai) : les imports restent sur le téléphone et rien n’est envoyé.
           </Text>
         </KinetraCard>
       ) : null}
@@ -236,7 +236,7 @@ export default function ReferenceSessionScreen() {
           ]}
         />
         <Text style={[styles.note, sub]}>
-          Séance {tc.session.sessionId} · balle {tc.session.ballType === "tour_ball" ? "premium" : tc.session.ballType === "range_ball" ? "practice" : "inconnue"} (réglable dans Mode test).
+          Séance {tc.session.sessionId} · balle {tc.session.ballType === "tour_ball" ? "premium" : tc.session.ballType === "range_ball" ? "practice" : "inconnue"} (réglable dans Banc d’essai).
         </Text>
       </KinetraCard>
 

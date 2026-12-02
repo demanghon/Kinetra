@@ -251,6 +251,38 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
+          {/* Tuile 5 (pleine largeur) : Banc d'essai (ADR-0011) */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Banc d'essai"
+            onPress={() => router.push("/bench")}
+            style={({ pressed }) => [
+              styles.hubTile,
+              styles.wideTile,
+              {
+                borderColor: isDark ? "rgba(255,255,255,0.15)" : "rgba(15,23,42,0.10)",
+                transform: [{ scale: pressed ? 0.98 : 1 }],
+              },
+            ]}
+          >
+            <Image source={KINETRA_VISUALS.tileBench} resizeMode="cover" style={styles.tilePhoto} />
+            <PhotoTileScrim />
+            <View style={styles.tileInner}>
+              <View style={styles.tileTop}>
+                <View style={styles.photoIconBox}>
+                  <MaterialCommunityIcons name="chip" size={20} color="#FFFFFF" />
+                </View>
+                <View style={styles.photoMutedTag}>
+                  <Text style={styles.photoMutedTagText}>Capteur & séries</Text>
+                </View>
+              </View>
+              <View>
+                <Text style={styles.tileTitle}>Banc d’essai</Text>
+                <Text style={styles.tileSub}>Séries de 10 swings · vidéo témoin</Text>
+              </View>
+            </View>
+          </Pressable>
+
           {/* Priorité actuelle (frosted banner with 4px Signal Orange accent bar) */}
           <Pressable
             accessibilityRole="button"
@@ -373,6 +405,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.16,
     shadowRadius: 14,
+  },
+  wideTile: {
+    width: "100%",
+    height: 132,
   },
   heroTileBorder: {
     borderWidth: 1.5,

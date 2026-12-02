@@ -398,7 +398,7 @@ export default function SessionScreen() {
           </Pressable>
         </View>
         {testCapture.testMode ? (
-          <Pressable onPress={() => router.push("/test-capture")}>
+          <Pressable onPress={() => router.push("/bench")}>
             <Text style={[styles.statusMeta, { color: testCapture.mountConfirmed ? palette.cobaltPrimary : palette.signalAccent }]}>
               {testCapture.mountConfirmed
                 ? `MODE TEST · séance ${testCapture.session.sessionId} · ${testCapture.queueSummary.pending + testCapture.queueSummary.waitingWifi} en attente d’envoi ›`

@@ -707,25 +707,6 @@ export default function BagScreen() {
               />
             </KinetraCard>
 
-            <KinetraCard>
-              <Text style={[styles.settingsSection, { color: palette.textPrimary }]}>
-                Mode test (développeur)
-              </Text>
-              <Text style={{ color: palette.textSecondary, fontSize: 13 }}>
-                Désactivé par défaut. Une fois activé, chaque swing (capteur brut + vidéo + contexte) est envoyé
-                au serveur compagnon Tailscale, avec les coups Trackman de référence. Rien n’est envoyé sinon.
-              </Text>
-              <ActionButton
-                title="Ouvrir le mode test"
-                icon="flask-outline"
-                variant="secondary"
-                onPress={() => {
-                  setSettingsOpen(false);
-                  router.push("/test-capture");
-                }}
-              />
-            </KinetraCard>
-
             <ActionButton
               title="Vider le sac"
               icon="restore"

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Image, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Accelerometer } from "expo-sensors";
@@ -17,6 +17,9 @@ import {
 } from "../domain/tripod-calibration.ts";
 
 export default function CalibrateScreen() {
+  // `next=bench`: opened from a Bench Test Series, return to it instead of the practice session.
+  const { next } = useLocalSearchParams<{ next?: string }>();
+  const forBench = next === "bench";
   const {
     cameraPlacement,
     setCameraPlacement,
@@ -161,6 +164,10 @@ export default function CalibrateScreen() {
       golferHeightCm: scaleOk ? golferProfile.heightCm : null,
       handedness: golferProfile.handedness,
     });
+    if (forBench) {
+      router.back();
+      return;
+    }
     resumeSession();
     if (isRear && cueFlashEnabled) {
       if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
@@ -337,6 +344,10 @@ export default function CalibrateScreen() {
               accessibilityRole="button"
               accessibilityLabel="Retour à l'accueil"
               onPress={() => {
+                if (forBench) {
+                  router.back();
+                  return;
+                }
                 if (router.canDismiss()) router.dismissAll();
                 router.replace("/");
               }}
@@ -472,7 +483,7 @@ export default function CalibrateScreen() {
               color={levelOk ? "#FFFFFF" : "#FDBA74"}
             />
             <Text style={[styles.startCtaText, !levelOk && styles.startCtaTextBlocked]}>
-              {levelOk ? "Démarrer la séance" : "Redressez le trépied"}
+              {levelOk ? (forBench ? "Démarrer la série" : "Démarrer la séance") : "Redressez le trépied"}
             </Text>
           </Pressable>
 
