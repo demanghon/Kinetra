@@ -6,6 +6,9 @@ Ce guide rassemble le schéma de câblage électronique, les consignes de sécur
 
 ## 1. Schéma de Câblage Électronique
 
+> [!NOTE]
+> **Version v1 (test au scotch, banc d'essai)** : schéma et notice réduits aux 4 soudures et au scotch, sans boîtier ni Auto-ID — voir [hardware/v1/](./v1/README.md).
+
 ![Schéma de montage électronique GeoTrick IMU v2](./firmware/wiring_diagram_geotrick_v2.png)
 
 ---
@@ -37,7 +40,7 @@ Ce guide rassemble le schéma de câblage électronique, les consignes de sécur
 ## 3. Étape 0 — Flasher la XIAO **avant** de souder la batterie
 
 > [!IMPORTANT]
-> **Règle d'or avant toute soudure :** branche d'abord la XIAO **seule** en USB-C sur ton PC et flashe le firmware ([geotrick_xiao_nrf52840.ino](./firmware/geotrick_xiao_nrf52840/geotrick_xiao_nrf52840.ino)) qui verrouille le courant de charge du `BQ25101` à **`50 mA`** (`P0.13 = HIGH`). Cela protège durablement ta petite LiPo `85 mAh` ($\le 0,6\,\text{C}$).
+> **Règle d'or avant toute soudure :** branche d'abord la XIAO **seule** en USB-C sur ton PC et flashe le firmware [geotrick_bench](./firmware/geotrick_bench/README.md) (banc d'essai, v1 au scotch) — ou l'ancien squelette [geotrick_xiao_nrf52840.ino](./firmware/geotrick_xiao_nrf52840/geotrick_xiao_nrf52840.ino) — qui verrouille le courant de charge du `BQ25101` à **`50 mA`** (`P0.13 = HIGH`). Cela protège durablement ta petite LiPo `85 mAh` ($\le 0,6\,\text{C}$).
 
 > [!TIP]
 > **Banc d'essai Palier 2 (`REQ-IMU-014`) :** pour les premiers swings de mesure (saturation gyro/accéléro, coup réel vs swing à vide), flashe plutôt le firmware d'acquisition [geotrick_bench](./firmware/geotrick_bench/README.md) (FIFO 1660 Hz, stockage flash KSW1, BLE `KinetraSwing`, export USB). Il force lui aussi la charge à `50 mA` dès le démarrage. Fixation provisoire au scotch, protocole 20 swings fer 7 + driver et analyse : voir son README.
