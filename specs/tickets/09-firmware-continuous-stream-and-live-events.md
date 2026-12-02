@@ -13,4 +13,4 @@
 - [ ] Début de swing retrouvé en remontant le tampon depuis le déclencheur (sortie du repos gyro) ; fin = retour au calme après le finish.
 - [ ] En-tête KSW1 : `odr_measured_mhz` (offset 53) et `series_tag` (offset 57) renseignés.
 - [ ] `tools/bench/ksw1.py` lit les trames `STREAM` / `EVENTS` et un fichier `stream.kss1` ; tests unitaires Python sur flux synthétique, gaps compris.
-- [ ] Consommation mesurée en flux continu, autonomie notée dans le README.
+- [ ] Consommation mesurée en flux continu, autonomie notée dans le README ; courbe tension → % de la LiPo 85 mAh et consommation en flux fournies à l'app pour l'estimation d'autonomie (`REQ-SIM-010`).

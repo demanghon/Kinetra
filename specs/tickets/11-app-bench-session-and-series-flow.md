@@ -12,4 +12,5 @@
 - [ ] Écran de préparation : club du sac, vue, caméra, cadence ; script affiché en grand avant le départ.
 - [ ] Calibrage demandé seulement si la vue ou la caméra change depuis la série précédente, sinon repris (`inherited_from_series`).
 - [ ] Écran d'enregistrement : chrono, voyants capteur / flux / caméra, gros bouton « Terminer » ; aucune détection affichée en caméra arrière.
+- [ ] Indicateur capteur à l'ouverture de la séance et à la préparation de chaque série : détecté / connecté, signal, batterie (tension, %, autonomie de flux estimée), fixation validée ; « Démarrer la série » bloqué si capteur absent ou batterie insuffisante pour ~10 min, contournement « Démarrer quand même » enregistré (`REQ-SIM-010`).
 - [ ] Termes du glossaire respectés : Séance, Série, Script de série, Vidéo témoin, Banc d'essai.

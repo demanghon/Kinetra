@@ -168,7 +168,7 @@ Unités SI, repères orthonormés directs (règle de la main droite) partagés p
 | [02-video-sync-calibration.md](./02-video-sync-calibration.md) | **Analyse Vidéo Pro** (60–240 FPS, P1–P10, tracés 2D/3D, comparaison synchronisée, sync audio muet) | `REQ-SYNC-001` à `016` |
 | [03-bag-scanner-ai.md](./03-bag-scanner-ai.md) | Saisie du sac **par série** (catalogue embarqué, caméra en raccourci, ADR-0010), sans TTS, `ClubPhysicsCatalog` | `REQ-BAG-001` à `012` (`008` retirée) |
 | [04-ballistic-engine.md](./04-ballistic-engine.md) | Fusion multi-sources, **Radar Doppler 1D (3A)** vs **Vrai Radar (3B)**, RK4 6-DDL, `tour_ball`/`range_ball` | `REQ-BAL-001` à `007` |
-| [05-simulation-harness.md](./05-simulation-harness.md) | Replay CI/CD déterministe, séparation **tolérances CI** vs **incertitudes physiques terrain** | `REQ-SIM-001` à `009` |
+| [05-simulation-harness.md](./05-simulation-harness.md) | Replay CI/CD déterministe, séparation **tolérances CI** vs **incertitudes physiques terrain** | `REQ-SIM-001` à `010` |
 | [06-api-contracts.md](./06-api-contracts.md) | Schémas JSON Draft 2020-12, FFI/WASM, spécification UI mobile silencieuse (`Précis`/`Tolérant`) | `REQ-API-001` à `005` |
 | [07-coach-and-practice-analytics.md](./07-coach-and-practice-analytics.md) | **Coach IA causes racines**, priorisation, drills, analyse de séance de practice & progression | `REQ-COACH-001` à `006` |
 | [08-on-course-game-tracker.md](./08-on-course-game-tracker.md) | **Mode Parcours GPS**, auto-club, filtrage coups d'essai, score auto, **Strokes Gained** | `REQ-COURSE-001` à `006` |

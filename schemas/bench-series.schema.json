@@ -90,6 +90,21 @@
             "total_added_mass_g": { "type": "number", "minimum": 0 }
           }
         },
+        "sensor_at_start": {
+          "type": "object",
+          "required": ["connected", "started_anyway"],
+          "additionalProperties": false,
+          "description": "Sensor state shown when the Series was prepared (REQ-SIM-010).",
+          "properties": {
+            "connected": { "type": "boolean" },
+            "device_name": { "type": "string" },
+            "rssi_dbm": { "type": ["integer", "null"] },
+            "battery_mv": { "type": ["integer", "null"] },
+            "battery_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+            "stream_minutes_left": { "type": ["number", "null"] },
+            "started_anyway": { "type": "boolean", "description": "Start forced despite a missing sensor or a low battery." }
+          }
+        },
         "clocks": {
           "type": "object",
           "required": ["phone_unix_ms_ref", "sensor_us_at_ref"],
