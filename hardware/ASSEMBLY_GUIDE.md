@@ -69,7 +69,11 @@ Ce guide rassemble le schéma de câblage électronique, les consignes de sécur
 
 ## 5. Étape 2 — Assemblage Mécanique dans le Boîtier Rond (`Ø45 × 16 mm`)
 
-**Vidéo explicative du montage (2 min 20) :** [geotrick_montage_explique_v2.mp4](./cad/v2/geotrick_montage_explique_v2.mp4) — chaque pièce, chaque soudure et chaque étape, avec le nom des composants à l'écran.
+**Notice illustrée, une image par étape (façon IKEA) :** [notice_montage_v2.pdf](./cad/v2/notice/notice_montage_v2.pdf) — liste des pièces, soudures, test au scotch (étapes 4–5) et boîtier (étapes 6–13). Régénérer : `blender --background --python hardware/cad/blender_ikea_steps.py -- /tmp/geotrick_ikea` puis `python3 hardware/cad/ikea_layout.py /tmp/geotrick_ikea hardware/cad/v2/notice`.
+
+![Notice : liste des pièces](./cad/v2/notice/00_pieces.png)
+
+**Vidéo explicative du montage (2 min 23) :** [geotrick_montage_explique_v2.mp4](./cad/v2/geotrick_montage_explique_v2.mp4) — chaque pièce, chaque soudure et chaque étape, avec le nom des composants à l'écran.
 
 ![Les étapes du montage](./cad/v2/geotrick_montage_explique_v2_etapes.jpg)
 

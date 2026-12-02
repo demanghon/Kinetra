@@ -43,6 +43,13 @@ describe("Ticket 04 — XIAO BLE nRF52840 Sense Firmware & Parametric B-Rep 3D C
     assert.ok(fs.existsSync(cadScript), "build_geotrick_cad_v2.py must exist");
     assert.ok(fs.existsSync(blenderScript), "blender_assembly_explainer.py must exist");
     assert.ok(fs.existsSync(overlayScript), "explainer_overlay.py must exist");
+    for (const script of ["blender_ikea_steps.py", "ikea_layout.py"]) {
+      assert.ok(fs.existsSync(path.join(ROOT_DIR, "hardware", "cad", script)), `${script} must exist`);
+    }
+    assert.ok(
+      fs.existsSync(path.join(ROOT_DIR, "hardware", "cad", "v2", "notice", "notice_montage_v2.pdf")),
+      "IKEA-style assembly notice PDF must exist"
+    );
 
     // Ensure obsolete v1 OpenSCAD files have been cleaned up
     assert.equal(
