@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kinetra.local/schemas/bench-series.schema.json",
+  "title": "Kinetra bench test series bundle and its review — REQ-SIM-007, REQ-SIM-008, REQ-IMU-016, REQ-IMU-017, REQ-SYNC-015, REQ-SYNC-016, ADR-0011",
+  "description": "series.json describes one Series of a Bench Test (raw files referenced by name, relative to the bundle directory); review.json holds the corrections made in the companion dashboard. Raw files are never modified.",
+  "oneOf": [{ "$ref": "#/$defs/series" }, { "$ref": "#/$defs/review" }],
+  "$defs": {
+    "swingKind": { "enum": ["ball_strike", "dry_swing"] },
+    "series": {
+      "type": "object",
+      "required": ["kind", "schema_version", "series_id", "session_id", "series_tag", "script", "club", "camera", "sensor_mount", "clocks", "files", "stream", "detections", "started_at", "ended_at"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "bench_series" },
+        "schema_version": { "const": "1.0.0" },
+        "series_id": { "type": "string", "minLength": 8 },
+        "session_id": { "type": "string" },
+        "outing": { "type": "integer", "minimum": 1, "description": "Outing number in the bench plan (1 = sensor and detectors, 2 = camera comparison)." },
+        "series_tag": { "type": "integer", "minimum": 1, "maximum": 4294967295, "description": "u32 sent with STREAM_START and stored in the flash windows of this Series." },
+        "started_at": { "type": "string", "format": "date-time" },
+        "ended_at": { "type": "string", "format": "date-time" },
+        "script": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/swingKind" },
+          "description": "Expected order of swings, e.g. C C V C C V C C V C."
+        },
+        "conditions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "location_label": { "type": "string" },
+            "surface": { "enum": ["mat", "grass", "indoor_net", "other"] },
+            "ball_type": { "enum": ["range_ball", "tour_ball", "unknown"] },
+            "indoor": { "type": "boolean" },
+            "temperature_c": { "type": "number" },
+            "notes": { "type": "string" }
+          }
+        },
+        "club": {
+          "type": "object",
+          "required": ["code", "length_in", "length_source"],
+          "additionalProperties": false,
+          "properties": {
+            "club_id": { "type": "string" },
+            "code": { "type": "string" },
+            "brand": { "type": "string" },
+            "model": { "type": "string" },
+            "loft_deg": { "type": "number" },
+            "length_in": { "type": "number", "minimum": 28, "maximum": 48 },
+            "length_source": { "enum": ["catalog", "measured"] }
+          }
+        },
+        "camera": {
+          "type": "object",
+          "required": ["view", "camera", "requested", "obtained"],
+          "additionalProperties": false,
+          "properties": {
+            "view": { "enum": ["dtl", "face_on"] },
+            "camera": { "enum": ["rear", "front"] },
+            "lens": { "enum": ["0.5x", "1x", "front"] },
+            "zoom": { "type": "number" },
+            "requested": { "$ref": "#/$defs/videoFormat" },
+            "obtained": {
+              "allOf": [{ "$ref": "#/$defs/videoFormat" }],
+              "description": "Measured from frame timestamps, not the nominal setting."
+            },
+            "calibration": {
+              "type": "object",
+              "required": ["roll_deg", "pitch_deg", "status", "measured_at"],
+              "additionalProperties": false,
+              "properties": {
+                "roll_deg": { "type": "number" },
+                "pitch_deg": { "type": "number" },
+                "status": { "enum": ["level", "auto_corrected", "tilted", "skipped"] },
+                "measured_at": { "type": "string", "format": "date-time" },
+                "inherited_from_series": { "type": ["string", "null"], "description": "Calibration reused because view and camera did not change." }
+              }
+            },
+            "golfer_height_cm": { "type": ["number", "null"] }
+          }
+        },
+        "sensor_mount": {
+          "type": "object",
+          "required": ["enclosure_revision", "imu_height_above_grip_end_mm", "total_added_mass_g"],
+          "additionalProperties": false,
+          "properties": {
+            "enclosure_revision": { "type": "string" },
+            "imu_height_above_grip_end_mm": { "type": "number", "minimum": 0 },
+            "total_added_mass_g": { "type": "number", "minimum": 0 }
+          }
+        },
+        "clocks": {
+          "type": "object",
+          "required": ["phone_unix_ms_ref", "sensor_us_at_ref"],
+          "additionalProperties": false,
+          "properties": {
+            "phone_unix_ms_ref": { "type": "integer" },
+            "sensor_us_at_ref": { "type": "integer", "minimum": 0 },
+            "video_start_unix_ms": { "type": "integer" },
+            "odr_measured_hz": { "type": ["number", "null"] }
+          }
+        },
+        "files": {
+          "type": "object",
+          "required": ["stream"],
+          "additionalProperties": false,
+          "properties": {
+            "video": { "type": ["string", "null"], "description": "Witness video, e.g. video.mp4 (null if the camera failed)." },
+            "stream": { "type": "string", "description": "Raw STREAM frames as received, e.g. stream.kss1." },
+            "windows": { "type": "array", "items": { "type": "string" }, "description": "KSW1 flash windows tagged with series_tag." }
+          }
+        },
+        "stream": {
+          "type": "object",
+          "required": ["frames_received", "gaps"],
+          "additionalProperties": false,
+          "properties": {
+            "frames_received": { "type": "integer", "minimum": 0 },
+            "crc_errors": { "type": "integer", "minimum": 0 },
+            "gaps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["from_seq", "to_seq"],
+                "additionalProperties": false,
+                "properties": {
+                  "from_seq": { "type": "integer" },
+                  "to_seq": { "type": "integer" },
+                  "covered_by_window": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "detections": {
+          "type": "object",
+          "required": ["sensor", "phone"],
+          "additionalProperties": false,
+          "properties": {
+            "sensor": { "type": "array", "items": { "$ref": "#/$defs/detection" } },
+            "phone": { "type": "array", "items": { "$ref": "#/$defs/detection" } }
+          }
+        },
+        "app_version": { "type": "string" },
+        "firmware_version": { "type": "string" }
+      }
+    },
+    "videoFormat": {
+      "type": "object",
+      "required": ["width", "height", "fps"],
+      "additionalProperties": false,
+      "properties": {
+        "width": { "type": "integer", "minimum": 0 },
+        "height": { "type": "integer", "minimum": 0 },
+        "fps": { "type": "number", "minimum": 0 }
+      }
+    },
+    "detection": {
+      "type": "object",
+      "required": ["id", "start_ms", "end_ms", "impact_ms", "classification"],
+      "additionalProperties": false,
+      "description": "Times are phone Unix milliseconds (sensor times converted with clocks).",
+      "properties": {
+        "id": { "type": "string" },
+        "start_ms": { "type": "number" },
+        "impact_ms": { "type": ["number", "null"], "description": "null = no impact detected." },
+        "end_ms": { "type": "number" },
+        "classification": { "enum": ["ball_strike", "dry_swing", "unknown"] },
+        "swing_id": { "type": ["integer", "null"], "description": "Sensor swing_id when a flash window exists." },
+        "frame_index": { "type": ["integer", "null"], "description": "Phone detector: video frame of the impact or of the lowest point." },
+        "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      }
+    },
+    "review": {
+      "type": "object",
+      "required": ["kind", "schema_version", "series_id", "updated_at", "swings"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "bench_series_review" },
+        "schema_version": { "const": "1.0.0" },
+        "series_id": { "type": "string" },
+        "updated_at": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string" },
+        "swings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["index", "truth"],
+            "additionalProperties": false,
+            "properties": {
+              "index": { "type": "integer", "minimum": 0, "description": "Position in the observed sequence (may exceed the script if a swing was replayed)." },
+              "script_index": { "type": ["integer", "null"] },
+              "truth": {
+                "type": "object",
+                "required": ["kind"],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": { "enum": ["ball_strike", "dry_swing", "fat", "topped", "whiff", "incomplete", "not_a_swing"] },
+                  "start_ms": { "type": ["number", "null"] },
+                  "impact_ms": { "type": ["number", "null"] },
+                  "end_ms": { "type": ["number", "null"] }
+                }
+              },
+              "sensor": { "$ref": "#/$defs/verdict" },
+              "phone": { "$ref": "#/$defs/verdict" },
+              "notes": { "type": "string" }
+            }
+          }
+        },
+        "extra_detections": {
+          "type": "array",
+          "description": "Detections matching no real swing.",
+          "items": {
+            "type": "object",
+            "required": ["source", "detection_id"],
+            "additionalProperties": false,
+            "properties": {
+              "source": { "enum": ["sensor", "phone"] },
+              "detection_id": { "type": "string" },
+              "notes": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "detection_id": { "type": ["string", "null"] },
+        "status": { "enum": ["correct", "missed", "misclassified", "late_or_early"] }
+      }
+    }
+  }
+}

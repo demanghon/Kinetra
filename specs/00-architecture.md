@@ -2,7 +2,7 @@
 
 - **Statut :** Normatif (Phase 2 — Réalignement Produit & SDD)
 - **Version :** 2.0.0
-- **ADRs liés :** [ADR-0001](../docs/adr/0001-sdd-normative-ears-and-json-schema.md), [ADR-0002](../docs/adr/0002-rust-wasm-deterministic-physics-core.md), [ADR-0003](../docs/adr/0003-single-smartphone-v1-and-16g-impact-signature.md), [ADR-0004](../docs/adr/0004-xiao-nrf52840-sense-gpio-mount-id-and-ulp-wake.md), [ADR-0005](../docs/adr/0005-react-native-jsi-skia-and-on-device-edge-ai.md), [ADR-0006](../docs/adr/0006-incremental-sensor-tiers-accuracy-modes-and-no-tts.md), [ADR-0007](../docs/adr/0007-brep-parametric-cad-build123d.md), [ADR-0008](../docs/adr/0008-v1-scope-camera-plus-grip-imu-and-dual-camera-tier.md), [ADR-0009](../docs/adr/0009-dev-only-test-capture-channel-over-tailscale.md), [ADR-0010](../docs/adr/0010-bag-entry-by-series-with-camera-shortcut.md)
+- **ADRs liés :** [ADR-0001](../docs/adr/0001-sdd-normative-ears-and-json-schema.md), [ADR-0002](../docs/adr/0002-rust-wasm-deterministic-physics-core.md), [ADR-0003](../docs/adr/0003-single-smartphone-v1-and-16g-impact-signature.md), [ADR-0004](../docs/adr/0004-xiao-nrf52840-sense-gpio-mount-id-and-ulp-wake.md), [ADR-0005](../docs/adr/0005-react-native-jsi-skia-and-on-device-edge-ai.md), [ADR-0006](../docs/adr/0006-incremental-sensor-tiers-accuracy-modes-and-no-tts.md), [ADR-0007](../docs/adr/0007-brep-parametric-cad-build123d.md), [ADR-0008](../docs/adr/0008-v1-scope-camera-plus-grip-imu-and-dual-camera-tier.md), [ADR-0009](../docs/adr/0009-dev-only-test-capture-channel-over-tailscale.md), [ADR-0010](../docs/adr/0010-bag-entry-by-series-with-camera-shortcut.md), [ADR-0011](../docs/adr/0011-bench-test-by-series-with-continuous-sensor-stream.md)
 - **Glossaire de référence :** [GLOSSARY.md](../GLOSSARY.md)
 
 ---
@@ -164,11 +164,11 @@ Unités SI, repères orthonormés directs (règle de la main droite) partagés p
 | Document | Domaine couvert | Identifiants `REQ-*` |
 | :--- | :--- | :--- |
 | [00-architecture.md](./00-architecture.md) | Vision 7 piliers, paliers incrémentaux, périmètre V1, `MetricProvenance`, repères 3D, stack 100 % On-Device | `REQ-ARCH-001` à `006` |
-| [01-hardware-imu-shaft.md](./01-hardware-imu-shaft.md) | `XIAO BLE nRF52840 Sense`, firmware FIFO 1 kHz, Auto-ID 4 bits, **CAO B-Rep `build123d`**, limites physiques réelles | `REQ-IMU-001` à `015` |
-| [02-video-sync-calibration.md](./02-video-sync-calibration.md) | **Analyse Vidéo Pro** (60–240 FPS, P1–P10, tracés 2D/3D, comparaison synchronisée, sync audio muet) | `REQ-SYNC-001` à `009` |
+| [01-hardware-imu-shaft.md](./01-hardware-imu-shaft.md) | `XIAO BLE nRF52840 Sense`, firmware FIFO 1 kHz, Auto-ID 4 bits, **CAO B-Rep `build123d`**, limites physiques réelles | `REQ-IMU-001` à `017` |
+| [02-video-sync-calibration.md](./02-video-sync-calibration.md) | **Analyse Vidéo Pro** (60–240 FPS, P1–P10, tracés 2D/3D, comparaison synchronisée, sync audio muet) | `REQ-SYNC-001` à `016` |
 | [03-bag-scanner-ai.md](./03-bag-scanner-ai.md) | Saisie du sac **par série** (catalogue embarqué, caméra en raccourci, ADR-0010), sans TTS, `ClubPhysicsCatalog` | `REQ-BAG-001` à `012` (`008` retirée) |
 | [04-ballistic-engine.md](./04-ballistic-engine.md) | Fusion multi-sources, **Radar Doppler 1D (3A)** vs **Vrai Radar (3B)**, RK4 6-DDL, `tour_ball`/`range_ball` | `REQ-BAL-001` à `007` |
-| [05-simulation-harness.md](./05-simulation-harness.md) | Replay CI/CD déterministe, séparation **tolérances CI** vs **incertitudes physiques terrain** | `REQ-SIM-001` à `006` |
+| [05-simulation-harness.md](./05-simulation-harness.md) | Replay CI/CD déterministe, séparation **tolérances CI** vs **incertitudes physiques terrain** | `REQ-SIM-001` à `009` |
 | [06-api-contracts.md](./06-api-contracts.md) | Schémas JSON Draft 2020-12, FFI/WASM, spécification UI mobile silencieuse (`Précis`/`Tolérant`) | `REQ-API-001` à `005` |
 | [07-coach-and-practice-analytics.md](./07-coach-and-practice-analytics.md) | **Coach IA causes racines**, priorisation, drills, analyse de séance de practice & progression | `REQ-COACH-001` à `006` |
 | [08-on-course-game-tracker.md](./08-on-course-game-tracker.md) | **Mode Parcours GPS**, auto-club, filtrage coups d'essai, score auto, **Strokes Gained** | `REQ-COURSE-001` à `006` |

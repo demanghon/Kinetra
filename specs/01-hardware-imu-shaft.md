@@ -108,6 +108,18 @@ Le flux reconstitué d'un swing = **en-tête 64 octets** puis échantillons :
 - Puis `sample_count × i16[6]` comptes bruts (`ax, ay, az, gx, gy, gz`, ordre et signe du repère capteur, sans conversion), puis `pdm_count × u16` enveloppe RMS 1 ms.
 - Échantillons datés par `start_us + i × 1e6 / odr_hz` ; déclencheur = pic de vitesse angulaire ou impact, $\ge 1.0\text{ s}$ avant et $\ge 0.5\text{ s}$ après.
 - Le même flux binaire est exporté par USB (commande série `DUMP`) pour le banc d'essai.
+- Octets réservés de l'en-tête : offset `53` = `u32 odr_measured_mhz` (ODR mesurée en milli-hertz, `0` = inconnue), offset `57` = `u32 series_tag` (étiquette de la série en cours, `0` = hors série) ; les 3 octets suivants restent à `0`. Un lecteur `version=1` qui les ignore reste compatible.
+
+### 4.2 Flux Continu & Événements de Détection (`REQ-IMU-016`, `REQ-IMU-017`, banc d'essai [ADR-0011](../docs/adr/0011-bench-test-by-series-with-continuous-sensor-stream.md))
+
+Deux caractéristiques s'ajoutent au service `KinetraSwing`, utilisées pendant une série du banc d'essai :
+
+| Caractéristique | UUID | Propriétés | Contenu |
+| :--- | :--- | :--- | :--- |
+| `STREAM` | `…0006` | Notify | Trame `u32 seq`, `u32 first_sample_us`, `u8 n_samples` (≤ 16), `u8 n_pdm` (≤ 12), `u8 flags` (bit0 `FIFO_OVERRUN_BEFORE`, bit1 `GYRO_SAT`, bit2 `ACCEL_SAT`), `n_samples × i16[6]` comptes bruts, `n_pdm × u16` enveloppe RMS 1 ms, `u16 crc16-ccitt(0xFFFF)` ; ≤ 229 octets (MTU 247), ≈ 104 trames/s. |
+| `EVENTS` | `…0007` | Notify | Trame `u32 seq`, `u8 type` (`1 SWING_START`, `2 IMPACT`, `3 NO_IMPACT`, `4 SWING_END`, `5 TRIGGER`, `6 FIFO_OVERRUN`), `u32 sensor_us`, `u16 swing_id`, `u8 classification`, `u16 crc16`. |
+
+Commandes `CTRL` ajoutées : `0x06 STREAM_START (u32 series_tag)` (envoie aussi un `SET_TIME` implicite : le téléphone le fait précéder d'un `0x01`) et `0x07 STREAM_STOP`. Pendant le flux, le déclenchement et l'écriture des fenêtres de swing en flash continuent (`series_tag` renseigné), pour combler après coup les trous du flux. `seq` croît de 1 par trame : un saut signale une perte. `first_sample_us` date chaque trame sur l'horloge quartz du capteur, ce qui absorbe l'écart entre ODR nominale et réelle.
 
 ## 5. Capacités Physiques Réalistes du Palier 2 (`Précis` vs `Tolérant`)
 
@@ -165,9 +177,16 @@ Conformément à [ADR-0006](../docs/adr/0006-incremental-sensor-tiers-accuracy-m
 ### `REQ-IMU-013` — Séance de Référence Avant Publication des Enveloppes Palier 2
 > **Until** une séance comparée d'au moins 30 coups contre un launch monitor de référence (radar ou optique) n'a pas été enregistrée en fixture `sim-harness`, **the system shall** afficher $V_{\text{head}}$, l'angle de face et le loft dynamique du Palier 2 avec la mention « non étalonné », et **shall** remplacer ensuite les enveloppes visées par les écarts mesurés (P95).
 
-### `REQ-IMU-014` — Banc d'Essai avec le Matériel Existant (avant boîtier v3)
-> **When** le banc d'essai Palier 2 est conduit avec la `XIAO BLE nRF52840 Sense` et la LiPo `L301525` déjà achetées (fixation provisoire au bout du grip), **the system shall** enregistrer par FIFO matérielle à $1.66\text{ kHz}$ au moins $2.0\text{ s}$ par swing (accéléro, gyro, enveloppe PDM, horodatage) sans lecture bloquante, conserver les swings hors connexion et les exporter (USB ou BLE) pour analyse, afin de mesurer : la saturation gyro ($\ge 1990^\circ/\text{s}$) et accéléro ($\ge 15.95\,g$) avant l'impact, la séparabilité `ball_strike` / `dry_swing` et les zones de frappe (spray sur la face).
+### `REQ-IMU-014` — Banc d'Essai par Séries avec le Matériel Existant (avant boîtier v3) — *amendée par ADR-0011*
+> **When** un banc d'essai Palier 2 est conduit avec la `XIAO BLE nRF52840 Sense` et la LiPo `L301525` (fixation provisoire au scotch sur le bout du grip), **the system shall** l'organiser en séries (un club, une configuration caméra, script de 10 swings `C C V C C V C C V C`), enregistrer pour chaque série le flux continu du capteur (`REQ-IMU-016`), les événements de détection du capteur (`REQ-IMU-017`) et les fenêtres de swing en flash, afin de mesurer : la fiabilité du capteur (accélération au repos ≈ 1 g, ODR réelle, pertes de données, swings manqués ou déclenchés à tort), la saturation gyro ($\ge 1990^\circ/\text{s}$) et accéléro ($\ge 15.95\,g$) avant l'impact, et la séparabilité `ball_strike` / `dry_swing`. L'export USB reste un secours. Les zones de frappe ne font pas partie de ce banc.
 
 ### `REQ-IMU-015` — Paquet Swing Brut Stocké puis Transféré au Téléphone (BLE)
 > **When** un swing est enregistré (banc d'essai ou usage), **the system shall** produire un paquet swing horodaté contenant les mesures brutes à la fréquence native ($1.66\text{ kHz}$, accéléro + gyro en comptes bruts), l'enveloppe PDM, la configuration capteur (ODR, pleines échelles, température), `mount_slot_id` et la batterie, le conserver dans la flash QSPI tant qu'il n'est pas acquitté par le téléphone, et le transférer en rafale BLE (2M PHY) découpée en blocs contrôlés par CRC avec reprise sur perte de connexion.
+
+### `REQ-IMU-016` — Flux Continu Pleine Cadence vers le Téléphone pendant une Série
+> **While** une série du banc d'essai est en cours (`STREAM_START` reçu, pas encore `STREAM_STOP`), **the system shall** transmettre en continu, par la caractéristique `STREAM` (§4.2), tous les échantillons bruts accéléro + gyro à la fréquence native ($1.66\text{ kHz}$) et l'enveloppe PDM 1 ms, numérotés (`seq`) et datés sur l'horloge du capteur, **and shall** continuer d'écrire en flash les fenêtres de swing déclenchées, étiquetées par `series_tag`, pour reconstituer les swings tombés dans un trou du flux.
+
+### `REQ-IMU-017` — Détection de Swing en Direct par le Capteur
+> **While** le capteur enregistre (série ou usage), **the system shall** détecter chaque swing et émettre, par la caractéristique `EVENTS` (§4.2), l'instant de début du swing, l'impact (`IMPACT`) ou son absence (`NO_IMPACT`), la fin du swing et sa classification (`ball_strike` / `dry_swing` / `unknown`), datés sur l'horloge du capteur, sans attendre la fin de l'écriture flash.
+
 

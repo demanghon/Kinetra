@@ -46,6 +46,26 @@ _Avoid_: Shaft flex error, club bend
 The modeled 3D orientation (dynamic loft and face angle) of the clubhead at impact after applying the shaft deflection compensation to the GeoTrick IMU orientation (`TOLERANT_ESTIMATED` in Tier 2 due to static address alignment and open-loop shaft modeling).
 _Avoid_: Raw IMU angle, exact lab face angle
 
+**Bench Test (Banc d'essai)**:
+A Test Session whose purpose is to check what the GeoTrick IMU and the phone detect (swings, ball strikes, dry swings) against Witness Videos, without a reference launch monitor.
+_Avoid_: USB test, test bench, banc de test
+
+**Test Session (Séance)**:
+One outing of captures made in test mode, made of one or more Series.
+_Avoid_: Using "session" for a single club's run
+
+**Series (Série)**:
+A run of consecutive swings with a single club and a single camera setup (view, front or rear camera, frame rate) inside a Test Session.
+_Avoid_: Set, session
+
+**Series Script (Script de série)**:
+The fixed order of ball strikes and dry swings the golfer is asked to play in a Series, shown before it starts and kept as its expected ground truth.
+_Avoid_: Plan, scenario
+
+**Witness Video (Vidéo témoin)**:
+A continuous smartphone recording of a Series, used afterwards to establish the ground truth of each swing (ball or dry swing, missed, half-counted or false detections).
+_Avoid_: Analysis video, reference video, clip
+
 **Doppler 1D Radar (Tier 3A)**:
 An affordable single-channel CW/FMCW Doppler radar (e.g., 24 GHz DIY module or basic single-antenna pocket radar) that provides `PRECISE_MEASURED` radial ball speed and clubhead speed (and thus accurate Smash Factor), while leaving 3D launch angles and spin to camera/IMU fusion.
 _Avoid_: Full launch monitor, 3D radar

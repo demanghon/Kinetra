@@ -154,3 +154,9 @@ En mode `dtl`, le tracker `YOLOv11n` tente d'isoler la balle sur $[0\text{ ms}, 
 
 ### `REQ-SYNC-014` — Aucune Métrique Fabriquée en Séance Smartphone
 > **While** aucun capteur de mesure (IMU, radar) n'est réellement connecté, **the system shall** enregistrer chaque coup de séance à partir d'un clip vidéo réel analysé localement, en `telemetryMode = video_only`, sans aucune valeur de vol de balle, de délivrance du club ou de physique d'impact, et laisser à `null` (affiché « — ») toute métrique biomécanique non mesurée — jamais une valeur typique ou aléatoire.
+
+### `REQ-SYNC-015` — Détection de Swing en Direct par le Téléphone (Banc d'Essai, ADR-0011)
+> **While** le téléphone enregistre la vidéo témoin d'une série du banc d'essai, **the system shall** détecter en direct, indépendamment du capteur, chaque swing à partir du mouvement dans l'image et du son d'impact de la piste audio (capteur technique muet), et enregistrer pour chacun l'instant de début, l'impact ou son absence, l'instant de fin et la classification `ball_strike` / `dry_swing`, datés sur l'horloge du téléphone et en numéro d'image, **and shall not** afficher ces détections pendant une série en caméra arrière (affichage autorisé sur l'aperçu en caméra frontale).
+
+### `REQ-SYNC-016` — Calibrage Caméra Enregistré avec chaque Vidéo et Cadence Réellement Obtenue
+> **When** une vidéo de séance ou de série démarre après un changement de vue ou de caméra, **the system shall** faire passer le golfeur par le calibrage (`REQ-SYNC-002`) et enregistrer avec la vidéo : vue (`dtl` / `face_on`), caméra (`rear` / `front`), objectif et zoom, roulis et tangage mesurés, correction automatique appliquée ou contournement « Ignorer », résolution et cadence demandées **et** réellement obtenues (horodatages des images), et taille déclarée du golfeur utilisée comme échelle.
