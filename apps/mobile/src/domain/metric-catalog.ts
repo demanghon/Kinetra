@@ -61,6 +61,9 @@ export interface RealMediaPipeVideoData {
     early_extension_cm?: number | null;
     spine_p1_deg?: number;
     spine_p7_deg?: number;
+    spine_delta_deg?: number;
+    shoulder_tilt_p7_deg?: number;
+    hip_tilt_p7_deg?: number;
     head_stability_cm?: number | null;
     pelvic_shift_cm?: number | null;
     hip_to_lead_wall_cm?: number | null;

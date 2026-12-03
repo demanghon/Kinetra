@@ -10,22 +10,24 @@
  */
 import type { BagClubItem, GolferProfile } from "./club-catalog.ts";
 import type { CameraAngle, MobileShot, RealMediaPipeVideoData } from "./metric-catalog.ts";
+import type { SwingAnalysisContext } from "./swing-analysis.ts";
 
 export interface AnalysisContext {
   profile: GolferProfile;
   club: Pick<BagClubItem, "slotId" | "clubId" | "name" | "lengthIn" | "lieDeg" | "shaftModel">;
 }
 
-/** Query string for `POST /api/analyze-video` (companion, local network only). */
-export function buildAnalysisQuery({ profile, club }: AnalysisContext): string {
-  const q = new URLSearchParams();
-  if (profile.profileConfigured) {
-    q.set("height_cm", String(profile.heightCm));
-    q.set("handedness", profile.handedness);
-  }
-  q.set("club_length_in", String(club.lengthIn));
-  q.set("club_lie_deg", String(club.lieDeg));
-  return q.toString();
+/**
+ * Golfer + club context of the on-device analysis: height and handedness only for a configured
+ * profile (REQ-SYNC-011/012), length and lie of the bag club (REQ-SYNC-013).
+ */
+export function swingAnalysisContext({ profile, club }: AnalysisContext): SwingAnalysisContext {
+  return {
+    golferHeightCm: profile.profileConfigured ? profile.heightCm : null,
+    handedness: profile.profileConfigured ? profile.handedness : null,
+    clubLengthIn: club.lengthIn,
+    clubLieDeg: club.lieDeg,
+  };
 }
 
 /** True when centimetre metrics can be produced (REQ-SYNC-011). */

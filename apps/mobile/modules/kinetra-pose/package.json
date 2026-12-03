@@ -1,0 +1,7 @@
+{
+  "name": "kinetra-pose",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "description": "Kinetra — on-device swing video pose track (bundled MediaPipe Pose Landmarker Full, MediaCodec decode, audio impact envelope). No network."
+}

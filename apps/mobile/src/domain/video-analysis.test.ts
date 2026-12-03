@@ -3,21 +3,22 @@ import test from "node:test";
 import { INITIAL_SHOT_TELEMETRY } from "../data/telemetryPresets.ts";
 import { DEFAULT_GOLFER_PROFILE } from "./club-catalog.ts";
 import type { MobileShot, RealMediaPipeVideoData } from "./metric-catalog.ts";
-import { buildAnalysisQuery, buildVideoShot, hasMetricScale } from "./video-analysis.ts";
+import { buildVideoShot, hasMetricScale, swingAnalysisContext } from "./video-analysis.ts";
 
 const club = { slotId: 7, name: "Fer 7", lengthIn: 37.25, lieDeg: 62.5, shaftModel: "KBS Tour S" };
 const base = { ...INITIAL_SHOT_TELEMETRY[0] } as unknown as MobileShot;
 
-test("analysis query carries height + handedness only for a configured profile, and the bag club geometry", () => {
-  const unconfigured = new URLSearchParams(buildAnalysisQuery({ profile: DEFAULT_GOLFER_PROFILE, club }));
-  assert.equal(unconfigured.get("height_cm"), null);
-  assert.equal(unconfigured.get("club_length_in"), "37.25");
-  assert.equal(unconfigured.get("club_lie_deg"), "62.5");
+test("analysis context carries height + handedness only for a configured profile, and the bag club geometry", () => {
+  const unconfigured = swingAnalysisContext({ profile: DEFAULT_GOLFER_PROFILE, club });
+  assert.equal(unconfigured.golferHeightCm, null);
+  assert.equal(unconfigured.handedness, null);
+  assert.equal(unconfigured.clubLengthIn, 37.25);
+  assert.equal(unconfigured.clubLieDeg, 62.5);
 
   const profile = { ...DEFAULT_GOLFER_PROFILE, heightCm: 186, handedness: "left" as const, profileConfigured: true };
-  const q = new URLSearchParams(buildAnalysisQuery({ profile, club }));
-  assert.equal(q.get("height_cm"), "186");
-  assert.equal(q.get("handedness"), "left");
+  const ctx = swingAnalysisContext({ profile, club });
+  assert.equal(ctx.golferHeightCm, 186);
+  assert.equal(ctx.handedness, "left");
   assert.ok(hasMetricScale(profile));
   assert.ok(!hasMetricScale(DEFAULT_GOLFER_PROFILE));
 });

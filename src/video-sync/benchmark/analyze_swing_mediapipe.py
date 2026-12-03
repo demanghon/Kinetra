@@ -40,8 +40,8 @@ def angle_3pts(a, b, c):
     return float(math.degrees(math.acos(cos_v)))
 
 
-def detect_audio_impact_s(video_path: str):
-    """Extract mono 48kHz PCM via ffmpeg and detect sharpest 2.5-12 kHz transient peak (REQ-SYNC-003)."""
+def audio_rms_envelope(video_path: str):
+    """Mono 48 kHz PCM via ffmpeg, 2.5-12 kHz band, 10 ms RMS envelope (REQ-SYNC-003). None if no audio."""
     try:
         cmd = [
             "ffmpeg", "-v", "error", "-i", video_path,
@@ -53,35 +53,38 @@ def detect_audio_impact_s(video_path: str):
         if len(raw) < 4800:
             return None
         samples = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
-        # 10ms RMS envelope
         win = 480
         n_bins = len(samples) // win
-        if n_bins < 10:
+        if n_bins < 1:
             return None
         rms = np.sqrt(np.mean(samples[: n_bins * win].reshape(n_bins, win) ** 2, axis=1))
-        med = float(np.median(rms)) + 1e-6
-        peak_idx = int(np.argmax(rms))
-        snr = float(rms[peak_idx] / med)
-        if snr < 3.5:
-            return None
-        return round((peak_idx * win) / 48000.0, 3)
+        return [float(v) for v in rms]
     except Exception:
         return None
 
 
-def analyze_video(
-    video_path: str,
-    model_path: str,
-    golfer_height_cm: float | None = None,
-    handedness: str | None = None,
-    club_length_in: float | None = None,
-    club_lie_deg: float | None = None,
-):
+def audio_impact_s(rms, bin_s=0.01):
+    """Sharpest transient of the 10 ms RMS envelope, None below SNR 3.5 (REQ-SYNC-003)."""
+    if rms is None or len(rms) < 10:
+        return None
+    rms = np.asarray(rms, dtype=float)
+    med = float(np.median(rms)) + 1e-6
+    peak_idx = int(np.argmax(rms))
+    snr = float(rms[peak_idx] / med)
+    if snr < 3.5:
+        return None
+    return round(peak_idx * bin_s, 3)
+
+
+POSE_MODEL_NAME = "pose_landmarker_full.task (FP16 mobile)"
+
+
+def extract_pose_track(video_path: str, model_path: str):
     """
-    golfer_height_cm: declared stature from the golfer profile (REQ-SYNC-011). Without it no
-    centimetre metric is produced (None) — angles, tempo and phases are scale-free.
-    handedness: "right" | "left" from the profile (REQ-SYNC-012); inferred from ankles if None.
-    club_length_in / club_lie_deg: active club from the golfer's bag (REQ-SYNC-013).
+    Pose track of a clip: per detected frame the 33 MediaPipe landmarks in % of the frame
+    (2 decimals) and the 3D torso azimuth, plus the audio RMS envelope. This is the exact
+    payload the on-device module (`apps/mobile/modules/kinetra-pose`) returns, so the
+    post-processing (`analyze_pose_track`, ported to `swing-analysis.ts`) is shared.
     """
     cap = cv2.VideoCapture(video_path)
     if not cap.isOpened():
@@ -102,10 +105,8 @@ def analyze_video(
         min_tracking_confidence=0.45,
     )
 
-    frames_out = []
-    world_azimuths = []
+    frames = []
     infer_ms_list = []
-
     with mp_vision.PoseLandmarker.create_from_options(options) as landmarker:
         frame_idx = 0
         while True:
@@ -122,28 +123,10 @@ def analyze_video(
 
             if result.pose_landmarks and len(result.pose_landmarks) > 0:
                 lm = result.pose_landmarks[0]
-                def pt(i):
-                    return [round(float(lm[i].x) * 100.0, 2), round(float(lm[i].y) * 100.0, 2)]
-
-                nose = pt(0)
-                l_ear, r_ear = pt(7), pt(8)
-                l_sh, r_sh = pt(11), pt(12)
-                l_elb, r_elb = pt(13), pt(14)
-                l_wri, r_wri = pt(15), pt(16)
-                l_hip, r_hip = pt(23), pt(24)
-                l_knee, r_knee = pt(25), pt(26)
-                l_ank, r_ank = pt(27), pt(28)
-                l_heel, r_heel = pt(29), pt(30)
-                l_toe, r_toe = pt(31), pt(32)
-
-                head = [
-                    round((nose[0] + l_ear[0] + r_ear[0]) / 3.0, 2),
-                    round((nose[1] + l_ear[1] + r_ear[1]) / 3.0, 2),
-                ]
-                sh_mid = [round((l_sh[0] + r_sh[0]) / 2.0, 2), round((l_sh[1] + r_sh[1]) / 2.0, 2)]
-                hip_mid = [round((l_hip[0] + r_hip[0]) / 2.0, 2), round((l_hip[1] + r_hip[1]) / 2.0, 2)]
-                hands = [round((l_wri[0] + r_wri[0]) / 2.0, 2), round((l_wri[1] + r_wri[1]) / 2.0, 2)]
-
+                flat = []
+                for p in lm[:33]:
+                    flat.append(round(float(p.x) * 100.0, 2))
+                    flat.append(round(float(p.y) * 100.0, 2))
                 # 3D torso azimuth for automatic DTL vs Face-On classification (REQ-SYNC-009)
                 az_deg = None
                 if result.pose_world_landmarks and len(result.pose_world_landmarks) > 0:
@@ -151,26 +134,109 @@ def analyze_video(
                     dx = abs(wlm[12].x - wlm[11].x)
                     dz = abs(wlm[12].z - wlm[11].z)
                     az_deg = math.degrees(math.atan2(dz, dx + 1e-6))
-                    world_azimuths.append(az_deg)
-
-                frames_out.append({
-                    "i": frame_idx,
-                    "t": round(frame_idx / fps, 3),
-                    "head": head,
-                    "nose": nose,
-                    "l_sh": l_sh, "r_sh": r_sh, "sh_mid": sh_mid,
-                    "l_elb": l_elb, "r_elb": r_elb,
-                    "l_wri": l_wri, "r_wri": r_wri, "hands": hands,
-                    "l_hip": l_hip, "r_hip": r_hip, "hip_mid": hip_mid,
-                    "l_knee": l_knee, "r_knee": r_knee,
-                    "l_ank": l_ank, "r_ank": r_ank,
-                    "l_heel": l_heel, "r_heel": r_heel,
-                    "l_toe": l_toe, "r_toe": r_toe,
-                    "az_deg": round(az_deg, 1) if az_deg is not None else None,
-                })
+                frames.append({"i": frame_idx, "lm": flat, "az": az_deg})
             frame_idx += 1
-
     cap.release()
+
+    return {
+        "version": 1,
+        "source": os.path.basename(video_path),
+        "model": POSE_MODEL_NAME,
+        "fps": fps,
+        "width": width,
+        "height": height,
+        "total_frames": total_frames,
+        "frames": frames,
+        "audio_rms_10ms": audio_rms_envelope(video_path),
+        "benchmark": {
+            "mean_inference_ms": round(float(np.mean(infer_ms_list)), 1) if infer_ms_list else 0.0,
+            "p95_inference_ms": round(float(np.percentile(infer_ms_list, 95)), 1) if infer_ms_list else 0.0,
+            "total_pass_s": round(float(np.sum(infer_ms_list)) / 1000.0, 2),
+        },
+    }
+
+
+def analyze_video(
+    video_path: str,
+    model_path: str,
+    golfer_height_cm: float | None = None,
+    handedness: str | None = None,
+    club_length_in: float | None = None,
+    club_lie_deg: float | None = None,
+):
+    track = extract_pose_track(video_path, model_path)
+    return analyze_pose_track(
+        track,
+        golfer_height_cm=golfer_height_cm,
+        handedness=handedness,
+        club_length_in=club_length_in,
+        club_lie_deg=club_lie_deg,
+    )
+
+
+def _frame_from_landmarks(i, t, flat, az_deg):
+    def pt(k):
+        return [flat[2 * k], flat[2 * k + 1]]
+
+    nose = pt(0)
+    l_ear, r_ear = pt(7), pt(8)
+    l_sh, r_sh = pt(11), pt(12)
+    l_elb, r_elb = pt(13), pt(14)
+    l_wri, r_wri = pt(15), pt(16)
+    l_hip, r_hip = pt(23), pt(24)
+    l_knee, r_knee = pt(25), pt(26)
+    l_ank, r_ank = pt(27), pt(28)
+    l_heel, r_heel = pt(29), pt(30)
+    l_toe, r_toe = pt(31), pt(32)
+    head = [
+        round((nose[0] + l_ear[0] + r_ear[0]) / 3.0, 2),
+        round((nose[1] + l_ear[1] + r_ear[1]) / 3.0, 2),
+    ]
+    sh_mid = [round((l_sh[0] + r_sh[0]) / 2.0, 2), round((l_sh[1] + r_sh[1]) / 2.0, 2)]
+    hip_mid = [round((l_hip[0] + r_hip[0]) / 2.0, 2), round((l_hip[1] + r_hip[1]) / 2.0, 2)]
+    hands = [round((l_wri[0] + r_wri[0]) / 2.0, 2), round((l_wri[1] + r_wri[1]) / 2.0, 2)]
+    return {
+        "i": i,
+        "t": t,
+        "head": head,
+        "nose": nose,
+        "l_sh": l_sh, "r_sh": r_sh, "sh_mid": sh_mid,
+        "l_elb": l_elb, "r_elb": r_elb,
+        "l_wri": l_wri, "r_wri": r_wri, "hands": hands,
+        "l_hip": l_hip, "r_hip": r_hip, "hip_mid": hip_mid,
+        "l_knee": l_knee, "r_knee": r_knee,
+        "l_ank": l_ank, "r_ank": r_ank,
+        "l_heel": l_heel, "r_heel": r_heel,
+        "l_toe": l_toe, "r_toe": r_toe,
+        "az_deg": round(az_deg, 1) if az_deg is not None else None,
+    }
+
+
+def analyze_pose_track(
+    track,
+    golfer_height_cm: float | None = None,
+    handedness: str | None = None,
+    club_length_in: float | None = None,
+    club_lie_deg: float | None = None,
+):
+    """
+    Swing analysis from a pose track (P1–P10, anchors, 2D metrics). Mirrored line by line in
+    `apps/mobile/src/domain/swing-analysis.ts` (parity test on `fixtures/pose-tracks/`).
+    golfer_height_cm: declared stature from the golfer profile (REQ-SYNC-011). Without it no
+    centimetre metric is produced (None) — angles, tempo and phases are scale-free.
+    handedness: "right" | "left" from the profile (REQ-SYNC-012); inferred from ankles if None.
+    club_length_in / club_lie_deg: active club from the golfer's bag (REQ-SYNC-013).
+    """
+    fps = float(track["fps"]) or 30.0
+    width = int(track["width"])
+    height = int(track["height"])
+    total_frames = int(track["total_frames"])
+    frames_out = [
+        _frame_from_landmarks(f["i"], round(f["i"] / fps, 3), f["lm"], f["az"]) for f in track["frames"]
+    ]
+    world_azimuths = [f["az"] for f in track["frames"] if f["az"] is not None]
+    video_path = track.get("source", "")
+
     if len(frames_out) < 15:
         raise RuntimeError(f"Too few pose frames detected in {video_path}: {len(frames_out)}")
 
@@ -219,7 +285,7 @@ def analyze_video(
         p7_idx = peak_spd_idx
 
     # Audio cross-check (REQ-SYNC-003)
-    audio_peak_s = detect_audio_impact_s(video_path)
+    audio_peak_s = audio_impact_s(track.get("audio_rms_10ms"))
     audio_used = False
     if audio_peak_s is not None and abs(audio_peak_s - frames_out[p7_idx]["t"]) <= 0.25:
         p7_idx = int(np.argmin(np.abs(times - audio_peak_s)))
@@ -360,17 +426,13 @@ def analyze_video(
     ]
 
     return {
-        "video_file": os.path.basename(video_path),
-        "model": "pose_landmarker_full.task (FP16 mobile)",
+        "video_file": video_path,
+        "model": track.get("model", POSE_MODEL_NAME),
         "fps": round(fps, 2),
         "resolution": f"{width}x{height}",
         "total_frames": total_frames,
         "detected_frames": len(frames_out),
-        "benchmark": {
-            "mean_inference_ms": round(float(np.mean(infer_ms_list)), 1),
-            "p95_inference_ms": round(float(np.percentile(infer_ms_list, 95)), 1),
-            "total_pass_s": round(float(np.sum(infer_ms_list)) / 1000.0, 2),
-        },
+        "benchmark": track.get("benchmark", {}),
         "camera_angle_auto": {
             "role": detected_angle,
             "torso_azimuth_deg": round(mean_az, 1),

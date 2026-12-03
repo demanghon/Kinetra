@@ -35,7 +35,8 @@ import {
   withClubIds,
   withoutUntouchedDemoClubs,
 } from "../domain/club-catalog.ts";
-import { buildAnalysisQuery, buildVideoShot } from "../domain/video-analysis.ts";
+import { buildVideoShot } from "../domain/video-analysis.ts";
+import { analyzeClipOnDevice } from "./pose-analysis.ts";
 import { useSystemResolvedTheme, type ThemeMode } from "../theme/use-kinetra-theme.ts";
 
 const STORAGE_KEY_PREFS = "kinetra.native.prefs.v1";
@@ -509,24 +510,13 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
     [bagClubs, activeClubSlot]
   );
 
-  /** Sends a clip to the local companion MediaPipe analysis with golfer + club context (REQ-SYNC-011..013). */
-  async function analyzeClip(uri: string, mime: string, club: BagClubItem): Promise<RealMediaPipeVideoData | null> {
-    const base = companionUrl.replace(/\/$/, "");
-    if (!base) return null;
-    try {
-      const blob = await (await fetch(uri)).blob();
-      const query = buildAnalysisQuery({ profile: golferProfile, club });
-      const resp = await fetch(`${base}/api/analyze-video?${query}`, {
-        method: "POST",
-        headers: { "Content-Type": mime },
-        body: blob,
-      });
-      if (!resp.ok) return null;
-      const payload = await resp.json();
-      return payload?.ok && payload.analysis ? (payload.analysis as RealMediaPipeVideoData) : null;
-    } catch {
-      return null; // offline: the clip stays playable, metrics stay unmeasured
-    }
+  /** On-device MediaPipe analysis with golfer + club context (ticket 20, REQ-SYNC-011..013). */
+  async function analyzeClip(
+    uri: string,
+    club: BagClubItem,
+    onProgress?: (fraction: number) => void
+  ): Promise<RealMediaPipeVideoData | null> {
+    return analyzeClipOnDevice(uri, { profile: golferProfile, club }, onProgress);
   }
 
   function nowHHMM() {
@@ -571,7 +561,7 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
       (isDry ? setDrySwings : setShots)((prev) => [shot, ...prev.filter((x) => x.id !== shot.id)]);
     put(pending);
 
-    const mp = await analyzeClip(opts.localVideoUri, "video/mp4", club);
+    const mp = await analyzeClip(opts.localVideoUri, club);
     const done = buildVideoShot({ ...common, badge, mp });
     put(done);
     Haptics.notificationAsync(
@@ -689,11 +679,13 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
 
       const asset = result.assets[0];
       setImportingVideo(true);
-      setImportStatusText("Analyse MediaPipe Pose en cours…");
+      setImportStatusText("Analyse sur le téléphone…");
 
       const club = activeBagClub;
       if (!club) return null;
-      const mpData = await analyzeClip(asset.uri, asset.mimeType || "video/mp4", club);
+      const mpData = await analyzeClip(asset.uri, club, (f) =>
+        setImportStatusText(`Analyse sur le téléphone… ${Math.round(f * 100)} %`)
+      );
       const importedShot = buildVideoShot({
         base: INITIAL_SHOT_TELEMETRY[0] as MobileShot,
         id: `import-${Date.now()}`,

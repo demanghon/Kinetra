@@ -1,0 +1,31 @@
+apply plugin: 'com.android.library'
+
+group = 'expo.modules.kinetrapose'
+version = '0.1.0'
+
+def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
+apply from: expoModulesCorePlugin
+applyKotlinExpoModulesCorePlugin()
+useCoreDependencies()
+useDefaultAndroidSdkVersions()
+
+android {
+  namespace "expo.modules.kinetrapose"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  androidResources {
+    // The bundled pose model is memory-mapped from the APK.
+    noCompress += ["task"]
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  // Same MediaPipe release as the companion (.venv-ai, mediapipe 1.2.3) for parity.
+  // The model (pose_landmarker_full.task) ships in src/main/assets: 100 % offline (ADR-0005).
+  implementation "com.google.mediapipe:tasks-vision:1.2.3"
+}
