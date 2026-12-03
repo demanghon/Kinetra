@@ -6,8 +6,8 @@
 
 **Status:** ready-for-agent
 
-**Refs:** [ADR-0011](../../docs/adr/0011-bench-test-by-series-with-continuous-sensor-stream.md)
+**Refs:** [ADR-0011](../../docs/adr/0011-bench-test-by-series-with-continuous-sensor-stream.md), [ADR-0012](../../docs/adr/0012-bench-sensor-capture-by-activity-segments.md)
 
 - [ ] Navigation image par image ; curseur commun vidéo / courbes / frise.
-- [ ] Saturations et trous du flux visibles sur les courbes.
+- [ ] Courbes brutes sur les segments, résumé 1 Hz entre les segments ; saturations et pertes (résumés ou segments manquants, `FIFO_OVERRUN`, mouvement sans segment) visibles sur les courbes.
 - [ ] Fonctionne aussi sur le téléphone par Tailscale.

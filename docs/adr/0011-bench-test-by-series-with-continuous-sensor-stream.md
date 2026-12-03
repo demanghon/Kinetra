@@ -2,6 +2,8 @@
 
 Amends [ADR-0009](./0009-dev-only-test-capture-channel-over-tailscale.md) (bundles per swing) and [spec 01](../../specs/01-hardware-imu-shaft.md) `REQ-IMU-014` (bench emptied over USB). Keeps the 100 % on-device product rule, the opt-in test mode and the zero-TTS rule ([ADR-0006](./0006-incremental-sensor-tiers-accuracy-modes-and-no-tts.md)).
 
+> **Amended by [ADR-0012](./0012-bench-sensor-capture-by-activity-segments.md):** point 2 (continuous stream) is replaced by Activity Segments stored then forwarded, plus a 1 Hz Rest Summary.
+
 ## Decision
 
 1. **A Bench Test is a Test Session made of Series.** A Series is one club and one camera setup (view, front or rear camera, frame rate) and follows a fixed **Series Script** of 10 swings, `C C V C C V C C V C` (7 ball strikes, 3 dry swings), shown before the Series starts. The golfer plays the Series without any feedback (no beep, screen out of sight with the rear camera) and taps **Terminer** to close it. The Script is the expected ground truth; the Witness Video confirms or corrects it.

@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kinetra.local/schemas/bench-series.schema.json",
-  "title": "Kinetra bench test series bundle and its review — REQ-SIM-007, REQ-SIM-008, REQ-IMU-016, REQ-IMU-017, REQ-SYNC-015, REQ-SYNC-016, ADR-0011",
+  "title": "Kinetra bench test series bundle and its review — REQ-SIM-007, REQ-SIM-008, REQ-IMU-016, REQ-IMU-017, REQ-SYNC-015, REQ-SYNC-016, ADR-0011, ADR-0012",
   "description": "series.json describes one Series of a Bench Test (raw files referenced by name, relative to the bundle directory); review.json holds the corrections made in the companion dashboard. Raw files are never modified.",
   "oneOf": [{ "$ref": "#/$defs/series" }, { "$ref": "#/$defs/review" }],
   "$defs": {
     "swingKind": { "enum": ["ball_strike", "dry_swing"] },
     "series": {
       "type": "object",
-      "required": ["kind", "schema_version", "series_id", "session_id", "series_tag", "script", "club", "camera", "sensor_mount", "clocks", "files", "stream", "detections", "started_at", "ended_at"],
+      "required": ["kind", "schema_version", "series_id", "session_id", "series_tag", "script", "club", "camera", "sensor_mount", "clocks", "files", "capture", "detections", "started_at", "ended_at"],
       "additionalProperties": false,
       "properties": {
         "kind": { "const": "bench_series" },
@@ -16,7 +16,7 @@
         "series_id": { "type": "string", "minLength": 8 },
         "session_id": { "type": "string" },
         "outing": { "type": "integer", "minimum": 1, "description": "Outing number in the bench plan (1 = sensor and detectors, 2 = camera comparison)." },
-        "series_tag": { "type": "integer", "minimum": 1, "maximum": 4294967295, "description": "u32 sent with STREAM_START and stored in the flash windows of this Series." },
+        "series_tag": { "type": "integer", "minimum": 1, "maximum": 4294967295, "description": "u32 sent with SERIES_START and stored in the activity segments of this Series." },
         "started_at": { "type": "string", "format": "date-time" },
         "ended_at": { "type": "string", "format": "date-time" },
         "script": {
@@ -101,7 +101,7 @@
             "rssi_dbm": { "type": ["integer", "null"] },
             "battery_mv": { "type": ["integer", "null"] },
             "battery_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
-            "stream_minutes_left": { "type": ["number", "null"] },
+            "recording_minutes_left": { "type": ["number", "null"] },
             "started_anyway": { "type": "boolean", "description": "Start forced despite a missing sensor or a low battery." }
           }
         },
@@ -118,34 +118,36 @@
         },
         "files": {
           "type": "object",
-          "required": ["stream"],
+          "required": ["segments", "summary"],
           "additionalProperties": false,
           "properties": {
             "video": { "type": ["string", "null"], "description": "Witness video, e.g. video.mp4 (null if the camera failed)." },
-            "stream": { "type": "string", "description": "Raw STREAM frames as received, e.g. stream.kss1." },
-            "windows": { "type": "array", "items": { "type": "string" }, "description": "KSW1 flash windows tagged with series_tag." }
+            "segments": { "type": "array", "items": { "type": "string" }, "description": "KSW1 activity segments (record_kind = 1) tagged with series_tag, one file per segment, e.g. seg-0042.ksw1 (spec 01 §4.2, ADR-0012)." },
+            "summary": { "type": "string", "description": "SUMMARY frames (1 Hz rest summary) as received, e.g. summary.kss1." }
           }
         },
-        "stream": {
+        "capture": {
           "type": "object",
-          "required": ["frames_received", "gaps"],
+          "description": "Sensor data losses of the Series (REQ-IMU-016). Every field counts something the dashboard must show.",
+          "required": ["summary_frames_received", "summary_gaps", "segments_received", "missing_segment_ids"],
           "additionalProperties": false,
           "properties": {
-            "frames_received": { "type": "integer", "minimum": 0 },
-            "crc_errors": { "type": "integer", "minimum": 0 },
-            "gaps": {
+            "summary_frames_received": { "type": "integer", "minimum": 0 },
+            "summary_gaps": {
               "type": "array",
               "items": {
                 "type": "object",
                 "required": ["from_seq", "to_seq"],
                 "additionalProperties": false,
-                "properties": {
-                  "from_seq": { "type": "integer" },
-                  "to_seq": { "type": "integer" },
-                  "covered_by_window": { "type": "boolean" }
-                }
+                "properties": { "from_seq": { "type": "integer" }, "to_seq": { "type": "integer" } }
               }
-            }
+            },
+            "crc_errors": { "type": "integer", "minimum": 0 },
+            "segments_received": { "type": "integer", "minimum": 0 },
+            "missing_segment_ids": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Segment ids announced or skipped but never fetched." },
+            "fifo_overruns": { "type": "integer", "minimum": 0 },
+            "flash_full_s": { "type": "integer", "minimum": 0, "description": "Seconds flagged FLASH_FULL." },
+            "motion_without_segment_s": { "type": "integer", "minimum": 0, "description": "Seconds flagged MOTION_WITHOUT_SEGMENT." }
           }
         },
         "detections": {
