@@ -17,3 +17,10 @@ Create or update the corresponding spec file in `specs/` or ticket file under `s
 ## When a skill says "fetch the relevant ticket"
 
 Read the file at the referenced path in `specs/tickets/` or `.scratch/`.
+
+## GitHub mirror (one way)
+
+On every push to `main` that touches `specs/tickets/`, `.github/workflows/sync-tickets.yml` mirrors each ticket to a GitHub issue (labels `ticket`, `status:<role>`, `priority:<p>`; closed when `resolved` / `wontfix`; "Bloqué par #n") and to the Project board **Kinetra — Tickets** (Status column = triage role, Priorité field). The files stay the source of truth: anything edited on GitHub is overwritten. Issues are matched by a hidden `<!-- kinetra-ticket:<file stem> -->` marker, so renaming a title is safe but renaming a file creates a new issue (the old one is closed).
+
+- Preview without network: `node tools/ticket-sync/sync-tickets.ts --dry-run`.
+- The Project board needs the repo secret `KINETRA_PROJECT_TOKEN` (classic PAT, scopes `repo` + `project`); without it only the issues are synced.

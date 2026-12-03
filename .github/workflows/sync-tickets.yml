@@ -1,0 +1,39 @@
+# One-way mirror specs/tickets/*.md → GitHub issues + Project "Kinetra — Tickets".
+# The markdown files are the source of truth (docs/agents/issue-tracker.md); edits made on
+# GitHub are overwritten. Project board needs the KINETRA_PROJECT_TOKEN secret (classic PAT,
+# scopes `repo` + `project`); without it only the issues are synced.
+name: Sync tickets to GitHub
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "specs/tickets/**"
+      - "tools/ticket-sync/**"
+      - ".github/workflows/sync-tickets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: sync-tickets
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tools/ticket-sync/tickets.test.ts
+      - run: node tools/ticket-sync/sync-tickets.ts
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SYNC_BRANCH: ${{ github.ref_name }}
+          ISSUES_TOKEN: ${{ secrets.KINETRA_PROJECT_TOKEN || github.token }}
+          PROJECT_TOKEN: ${{ secrets.KINETRA_PROJECT_TOKEN }}
