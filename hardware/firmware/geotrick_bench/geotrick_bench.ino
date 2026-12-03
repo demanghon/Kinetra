@@ -11,6 +11,8 @@
  *   GYRO_SAT_ANY, ACCEL_SAT_BEFORE_TRIGGER, PDM peak, rough ball_strike / dry_swing classification.
  * - REQ-IMU-015 / §4.1: KSW1 packet stored in QSPI flash until ACKed, BLE GATT KinetraSwing service
  *   (LIVE / INDEX / CTRL / DATA, CRC16 chunks, resume by from_chunk), same stream over USB (DUMP).
+ * - REQ-IMU-018: Nordic BLE DFU service, so the next firmware can be sent from the phone without a cable
+ *   (package: <build>/geotrick_bench.ino.zip; the bench firmware advertises continuously).
  *
  * Not implemented on purpose (bench firmware): Wake-on-Use sleep states, Auto-ID pogo mounts beyond a
  * simple pulsed read of D0..D3, tare / shaft compensation (done offline / in imu-engine).
@@ -713,6 +715,9 @@ static void onConnect(uint16_t connHandle) {
 
 static void onDisconnect(uint16_t, uint8_t) { g_tx.active = false; }
 
+static BLEDfu g_bleDfu;
+static BLEDis g_bleDis;
+
 static void bleBegin() {
   Bluefruit.configPrphBandwidth(BANDWIDTH_MAX);  // MTU 247, long connection events
   Bluefruit.begin();
@@ -722,6 +727,13 @@ static void bleBegin() {
   Bluefruit.Periph.setConnectCallback(onConnect);
   Bluefruit.Periph.setDisconnectCallback(onDisconnect);
   Bluefruit.Periph.setConnInterval(6, 12);  // 7.5 - 15 ms
+
+  // REQ-IMU-018: wireless update from the phone (nRF Device Firmware Update app or Kinetra)
+  g_bleDfu.begin();
+  g_bleDis.setManufacturer("Kinetra");
+  g_bleDis.setModel("GeoTrick bench XIAO nRF52840 Sense");
+  g_bleDis.setFirmwareRev(KSW1_FW_VERSION);
+  g_bleDis.begin();
 
   g_svc.begin();
   g_chrLive.setProperties(CHR_PROPS_NOTIFY);

@@ -8,12 +8,17 @@
  * - REQ-IMU-007: 4-bit passive GPIO Auto-ID mount reader (D0..D3 -> mount_slot_id 1..14, 0b1111 = unmounted)
  * - REQ-IMU-008: Wake-on-Use Ultra-Low-Power state machine (BLE OFF when unmounted or idle > 20s)
  * - REQ-IMU-009: BQ25101 50mA LiPo charging current pin (P0.13 HIGH) & live battery/charge telemetry
+ * - REQ-IMU-018: Wireless firmware update from the phone (Nordic BLE DFU) during the 120 s boot window
+ *                or while USB-C powered. Package: arduino-cli compile -> <sketch>.ino.zip
  */
 
 #include <Arduino.h>
 #include <PDM.h>
 #include <LSM6DS3.h>
 #include <Wire.h>
+#include <bluefruit.h>
+
+static constexpr const char* FIRMWARE_VERSION = "0.2.0-dfu";
 
 // XIAO BLE nRF52840 Sense Hardware Pin Definitions
 static constexpr uint8_t PIN_MOUNT_D0 = D0;
@@ -60,6 +65,54 @@ static uint32_t g_lastMotionTimestampMs = 0;
 static uint32_t g_addressStillStartMs = 0;
 
 LSM6DS3 g_imu(I2C_MODE, 0x6A);
+
+// REQ-IMU-018: BLE DFU window (boot window or USB-C powered)
+static constexpr uint32_t DFU_BOOT_WINDOW_MS = 120000;
+BLEDfu g_bleDfu;
+BLEDis g_bleDis;
+static bool g_dfuAdvertising = false;
+
+bool isUsbPowered() {
+  uint32_t status = 0;
+  sd_power_usbregstatus_get(&status);
+  return (status & POWER_USBREGSTATUS_VBUSDETECT_Msk) != 0;
+}
+
+void setupBleDfu() {
+  Bluefruit.begin();
+  Bluefruit.setName("GeoTrick");
+  Bluefruit.setTxPower(0);
+
+  g_bleDfu.begin();
+  g_bleDis.setManufacturer("Kinetra");
+  g_bleDis.setModel("GeoTrick XIAO nRF52840 Sense");
+  g_bleDis.setFirmwareRev(FIRMWARE_VERSION);
+  g_bleDis.begin();
+
+  Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
+  Bluefruit.Advertising.addTxPower();
+  Bluefruit.Advertising.addService(g_bleDfu);
+  Bluefruit.ScanResponse.addName();
+  Bluefruit.Advertising.setInterval(160, 480); // 100 ms fast, then 300 ms
+  Bluefruit.Advertising.setFastTimeout(30);
+}
+
+/**
+ * Advertises only during the boot window or while USB-C powered; never cuts an open
+ * connection (a DFU transfer may be in progress). Elsewhere BLE stays off (REQ-IMU-008).
+ */
+void updateDfuWindow(uint32_t nowMs) {
+  const bool wanted = (nowMs < DFU_BOOT_WINDOW_MS) || isUsbPowered();
+  if (wanted && !g_dfuAdvertising) {
+    Bluefruit.Advertising.restartOnDisconnect(true);
+    Bluefruit.Advertising.start(0);
+    g_dfuAdvertising = true;
+  } else if (!wanted && g_dfuAdvertising && !Bluefruit.connected()) {
+    Bluefruit.Advertising.restartOnDisconnect(false);
+    Bluefruit.Advertising.stop();
+    g_dfuAdvertising = false;
+  }
+}
 
 /**
  * Computes CRC-8 (polynomial 0x07) over the first 23 bytes of a 24-byte GeoTrick BLE frame.
@@ -146,6 +199,10 @@ void setup() {
   pinMode(PIN_CHG_STATUS, INPUT_PULLUP);
   analogReadResolution(12);
 
+  // 1b. BLE DFU service, so later updates can come from the phone (REQ-IMU-018)
+  setupBleDfu();
+  updateDfuWindow(millis());
+
   // 2. Configure LSM6DS3TR-C 6-DoF (±16g full scale, ±2000 dps full scale)
   g_imu.settings.gyroEnabled = 1;
   g_imu.settings.gyroRange = 2000;
@@ -167,6 +224,7 @@ void loop() {
   const uint32_t nowMs = millis();
   const uint8_t slotId = readMountSlotPulsed();
   const uint16_t batMv = readBatteryMillivolts();
+  updateDfuWindow(nowMs);
 
   // State transitions per REQ-IMU-008 Wake-on-Use Power Mode
   if (slotId == 0) {

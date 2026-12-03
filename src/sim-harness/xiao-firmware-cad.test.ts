@@ -33,6 +33,16 @@ describe("Ticket 04 — XIAO BLE nRF52840 Sense Firmware & Parametric B-Rep 3D C
     assert.ok(fw.includes("readMountSlotPulsed"), "Must implement pulsed GPIO pull-up reading");
     assert.ok(fw.includes("PIN_CHG_CURRENT_50MA"), "Must pin BQ25101 charge current to 50mA");
     assert.ok(fw.includes("computeCrc8"), "Must compute CRC-8 polynomial 0x07 on 24-byte frame");
+
+    // REQ-IMU-018: wireless firmware update from the phone (Nordic BLE DFU), bounded advertising window
+    assert.ok(fw.includes("BLEDfu"), "Must expose the Nordic BLE DFU service");
+    assert.ok(fw.includes("DFU_BOOT_WINDOW_MS"), "DFU advertising must be bounded to a boot window");
+    assert.ok(fw.includes("VBUSDETECT"), "DFU advertising must stay available while USB-C powered");
+    const bench = fs.readFileSync(
+      path.join(ROOT_DIR, "hardware", "firmware", "geotrick_bench", "geotrick_bench.ino"),
+      "utf-8"
+    );
+    assert.ok(bench.includes("g_bleDfu.begin()"), "Bench firmware must expose the Nordic BLE DFU service");
   });
 
   it("provides clean ROUND B-Rep parametric Python CAD (build123d -> STEP + STL, Ø45mm, 2x M3x12mm) and Blender assembly-video scripts without obsolete v1 OpenSCAD files", () => {

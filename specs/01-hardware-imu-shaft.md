@@ -200,4 +200,7 @@ Conformément à [ADR-0006](../docs/adr/0006-incremental-sensor-tiers-accuracy-m
 ### `REQ-IMU-017` — Détection de Swing en Direct par le Capteur
 > **While** le capteur enregistre (série ou usage), **the system shall** détecter chaque swing et émettre, par la caractéristique `EVENTS` (§4.2), l'instant de début du swing, l'impact (`IMPACT`) ou son absence (`NO_IMPACT`), la fin du swing et sa classification (`ball_strike` / `dry_swing` / `unknown`), datés sur l'horloge du capteur, sans attendre la fin de l'écriture flash.
 
+### `REQ-IMU-018` — Mise à Jour du Firmware sans Fil depuis le Téléphone (BLE DFU)
+> **When** le capteur vient d'être allumé (fenêtre de $120\text{ s}$ après la mise sous tension) **or while** il est alimenté par USB-C (`VBUSDETECT`), **the system shall** annoncer en BLE le nom `GeoTrick` avec le service DFU Nordic (`BLEDfu`) et le service `Device Information` (version du firmware), afin qu'une archive `.zip` signée par `adafruit-nrfutil` puisse être envoyée depuis le téléphone sans câble ni bouton reset ; **and shall** arrêter cette annonce hors de ces deux cas sauf connexion en cours (exception explicite et bornée à `REQ-IMU-008`). Le premier firmware porteur de ce service s'installe par USB (UF2).
+
 

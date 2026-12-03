@@ -61,6 +61,18 @@ python3 ~/.arduino15/packages/Seeeduino/hardware/nrf52/1.1.13/tools/uf2conv/uf2c
 
 Double-appui rapide sur le micro-bouton RESET : un disque `XIAO-SENSE` apparaît (LED verte « respire ») ; copier `geotrick_bench.uf2` dessus, la carte redémarre seule.
 
+Ça marche aussi **depuis un téléphone Android** (USB-C OTG) : déposer le `.uf2` dans Téléchargements (`adb push … /sdcard/Download/`), passer la carte en mode disque, puis dans l'appli Fichiers « Copier vers » la clé `XIAO-SENSE`. Android refuse l'écriture sur une clé USB externe par `adb` : la copie se fait à la main.
+
+**Option C — sans fil depuis le téléphone (BLE DFU, `REQ-IMU-018`)**, une fois qu'un firmware `gtb-0.2` ou plus récent tourne sur la carte (il expose le service DFU Nordic) :
+
+1. `arduino-cli compile` produit déjà l'archive `build/geotrick_bench/geotrick_bench.ino.zip` (paquet `adafruit-nrfutil`) ; la copier sur le téléphone.
+2. Dans l'appli **nRF Device Firmware Update** (Nordic, gratuite) : choisir ce `.zip`, puis l'appareil « Kinetra GT Bench », puis *Upload*. La carte passe d'elle-même en mode mise à jour et redémarre sur le nouveau firmware (≈ 30 s).
+
+Ni câble ni bouton RESET : la carte peut rester scotchée sur le club. Si un transfert est interrompu, le bootloader reste en attente ; relancer le transfert sur l'appareil « AdaDFU ».
+
+> [!WARNING]
+> **Pas encore validé sur la carte (essais du 2026-12-03).** Le service DFU est bien exposé (UUID `00001530-…`, vu depuis le PC), mais l'envoi depuis l'appli Nordic a bloqué deux fois : à 100 % sans confirmation (sans « Packet receipt notification »), puis à 2 % (avec). Une coupure d'alimentation pendant le premier blocage a laissé un programme incomplet (ni LED ni USB), réparé par l'option B. **Ne jamais couper l'alimentation pendant un envoi.** Piste suivante : version du bootloader (`INFO_UF2.TXT`). En attendant, utiliser l'option B (UF2), y compris depuis le téléphone.
+
 > [!IMPORTANT]
 > Flasher **avant** de souder ou brancher la LiPo : le firmware force `HICHG` (P0.13 HIGH = charge 50 mA, ≤ 0,6 C pour 85 mAh) dès le démarrage. `VBAT_ENABLE` (P0.14) est maintenu **LOW en permanence** (recommandation Seeed : protège P0.31 pendant la charge) ; le pont 1 MΩ / 510 kΩ consomme ≈ 3 µA, négligeable pour un banc.
 
