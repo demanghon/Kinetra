@@ -25,6 +25,7 @@ import {
   getClubCategoryImage,
   type ClubFormValues,
 } from "../../components/club-editor-modal.tsx";
+import { SensorStatusIcon } from "../../components/sensor-status.tsx";
 
 export default function ClubDetailScreen() {
   const { slotId } = useLocalSearchParams<{ slotId: string }>();
@@ -119,6 +120,9 @@ export default function ClubDetailScreen() {
             </View>
           </View>
 
+          <View style={{ marginLeft: "auto" }}>
+            <SensorStatusIcon />
+          </View>
           <Pressable
             accessibilityRole="button"
             onPress={() => {

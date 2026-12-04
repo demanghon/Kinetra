@@ -8,6 +8,7 @@ import {
   parseStatusPairing,
   aggregateSensorIcon,
   sensorState,
+  reconnectAction,
   usbOwnership,
   withPaired,
   withUpdated,
@@ -55,6 +56,11 @@ test("icon: one state per configured sensor, the most important wins, nothing co
   assert.equal(sensorState({ ...base, connected: false }), "absent");
   assert.equal(sensorState({ ...base, connected: false, connecting: true }), "connecting");
   assert.equal(sensorState({ ...base, connected: false, paused: true, connecting: true }), "paused");
+  assert.equal(sensorState({ ...base, connected: false, refused: true }), "alert");
+  assert.equal(sensorState({ ...base, connected: false, refused: true, paused: true }), "paused");
+  assert.equal(reconnectAction(false), "freed");
+  assert.equal(reconnectAction(true), "connect");
+  assert.equal(reconnectAction(null), "connect");
   assert.equal(aggregateSensorIcon([]).kind, "none");
   assert.equal(aggregateSensorIcon(["absent", "connected"]).kind, "connected");
   assert.equal(aggregateSensorIcon(["connected", "weak"]).kind, "weak");

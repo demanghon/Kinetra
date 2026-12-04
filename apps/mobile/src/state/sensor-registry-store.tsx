@@ -14,8 +14,10 @@ import { compareFirmwareVersions } from "../domain/usb-dfu.ts";
 import { BUNDLED_FIRMWARE } from "../data/geotrick-firmware.ts";
 import {
   EMPTY_REGISTRY,
+  REFUSED_AFTER_FAILURES,
   aggregateSensorIcon,
   pairingCandidate,
+  reconnectAction,
   sensorState,
   sensorOfKind,
   withPaired,
@@ -48,6 +50,8 @@ interface SensorRegistryContextValue {
   problems: string[];
   /** Free sensor offered by the start-up prompt. */
   candidate: SeenSensor | null;
+  /** The candidate is this phone's own sensor, freed on the sensor side (USB): offer to pair again. */
+  candidateFreed: boolean;
   pairing: boolean;
   error: string | null;
   pairWith: (s: SeenSensor) => Promise<boolean>;
@@ -82,6 +86,9 @@ export function SensorRegistryProvider({ children }: { children: React.ReactNode
   pausedRef.current = paused;
   const [ignoredThisSession, setIgnoredThisSession] = useState(false);
   const [candidate, setCandidate] = useState<SeenSensor | null>(null);
+  const [candidateFreed, setCandidateFreed] = useState(false);
+  const failures = useRef(0);
+  const [refused, setRefused] = useState(false);
   const [pairing, setPairing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false); // one scan / connect at a time
@@ -154,10 +161,24 @@ export function SensorRegistryProvider({ children }: { children: React.ReactNode
       if (busy.current || pausedRef.current || linkUp || st.phase === "scanning") return;
       busy.current = true;
       try {
-        const seen = await tcRef.current.bleClient().scanUntilSeen(geotrick.id, RECONNECT_SCAN_S);
-        if (!pausedRef.current && seen) {
-          await tcRef.current.bleClient().connect(geotrick.id, geotrick.name);
+        const client = tcRef.current.bleClient();
+        const seen = await client.scanUntilSeen(geotrick.id, RECONNECT_SCAN_S);
+        if (pausedRef.current || !seen) return;
+        const dev = client.getState().devices.find((d) => d.id === geotrick.id);
+        if (dev && reconnectAction(dev.paired) === "freed") {
+          // Freed over USB while this phone kept its keys: forget them, offer to pair again.
+          await client.unbond(geotrick.id);
+          save(withoutSensor(registryRef.current, geotrick.id));
+          failures.current = 0;
+          setRefused(false);
+          setCandidateFreed(true);
+          setCandidate({ id: dev.id, name: dev.name, rssi: dev.rssi, paired: false });
+          return;
         }
+        await client.connect(geotrick.id, geotrick.name);
+        const ok = client.getState().phase === "connected";
+        failures.current = ok ? 0 : failures.current + 1;
+        setRefused(failures.current >= REFUSED_AFTER_FAILURES);
       } catch {
         // retried on the next tick
       } finally {
@@ -167,7 +188,7 @@ export function SensorRegistryProvider({ children }: { children: React.ReactNode
     void tick();
     const t = setInterval(() => void tick(), RECONNECT_EVERY_MS);
     return () => clearInterval(t);
-  }, [loaded, active, geotrick, seenSensors]);
+  }, [loaded, active, geotrick, save]);
 
   // Signal bars + firmware version of the paired sensor.
   useEffect(() => {
@@ -199,6 +220,9 @@ export function SensorRegistryProvider({ children }: { children: React.ReactNode
           );
           return false;
         }
+        setCandidateFreed(false);
+        failures.current = 0;
+        setRefused(false);
         save(withPaired(registryRef.current, { kind: "geotrick", id: s.id, name: s.name, firmware: client.getState().firmware ?? undefined, pairedAt: Date.now() }));
         setPaused(false);
         return true;
@@ -235,12 +259,16 @@ export function SensorRegistryProvider({ children }: { children: React.ReactNode
           batteryPct: batteryPercent(ble?.live?.batteryMv ?? null),
           usbPowered: externallyPowered(ble?.live),
           problem: healthBad || firmwareOutdated,
+          refused,
         }),
       ]
     : [];
   const icon = aggregateSensorIcon(states);
   const problems = [
     ...(connectedToPaired && healthBad ? ["Bilan de santé en défaut : voir le détail ci-dessous"] : []),
+    ...(refused && !connectedToPaired
+      ? ["Le capteur refuse la connexion : il est sans doute associé à un autre téléphone. Oubliez-le ici, puis branchez-le en USB-C pour le libérer."]
+      : []),
     ...(firmwareOutdated ? [`Firmware ${firmware} plus ancien que celui de l’appli (${BUNDLED_FIRMWARE.version}) : branchez le capteur en USB-C`] : []),
   ];
 
@@ -254,16 +282,19 @@ export function SensorRegistryProvider({ children }: { children: React.ReactNode
       icon,
       problems,
       candidate,
+      candidateFreed,
       pairing,
       error,
       pairWith,
       ignoreOnce: () => {
         setIgnoredThisSession(true);
         setCandidate(null);
+        setCandidateFreed(false);
       },
       ignoreForever: () => {
         save({ ...registryRef.current, prompt: "never" });
         setCandidate(null);
+        setCandidateFreed(false);
       },
       setPromptEnabled: (on: boolean) => {
         save({ ...registryRef.current, prompt: on ? "ask" : "never" });
@@ -305,7 +336,7 @@ export function SensorRegistryProvider({ children }: { children: React.ReactNode
       },
       clearError: () => setError(null),
     }),
-    [loaded, registry, geotrick, connectedToPaired, paused, icon, problems.join("|"), candidate, pairing, error, pairWith, save, seenSensors],
+    [loaded, registry, geotrick, connectedToPaired, paused, icon, problems.join("|"), candidate, candidateFreed, pairing, error, pairWith, save, seenSensors],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

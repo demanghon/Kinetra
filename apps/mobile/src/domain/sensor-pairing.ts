@@ -98,6 +98,8 @@ export function sensorState(input: {
   usbPowered: boolean;
   /** Health check failed or firmware older than the one bundled in the app. */
   problem: boolean;
+  /** Seen but keeps refusing the link (now owned by another phone). */
+  refused?: boolean;
 }): SensorIconKind {
   if (input.connected) {
     if (input.problem) return "alert";
@@ -106,6 +108,7 @@ export function sensorState(input: {
     return "connected";
   }
   if (input.paused) return "paused";
+  if (input.refused) return "alert";
   if (input.connecting) return "connecting";
   return "absent";
 }
@@ -115,6 +118,17 @@ export function aggregateSensorIcon(states: SensorIconKind[]): SensorIcon {
   for (const k of ICON_PRIORITY) if (states.includes(k)) return { kind: k };
   return { kind: "none" };
 }
+
+/**
+ * What to do with the paired sensor seen during auto-reconnect: its advertising says it is free
+ * while this phone still holds its keys → the sensor was freed (USB UNPAIR): drop the stale bond and
+ * offer to pair again; otherwise connect. Older firmware without the flag (null) → connect.
+ */
+export function reconnectAction(seenPaired: boolean | null): "connect" | "freed" {
+  return seenPaired === false ? "freed" : "connect";
+}
+
+export const REFUSED_AFTER_FAILURES = 3;
 
 /** `STATUS … ble_addr=D4:12:… paired=1 …` (gtb-0.3+). */
 export function parseStatusPairing(line: string): { addr: string; paired: boolean } | null {

@@ -21,6 +21,7 @@ import { useKinetra } from "../state/kinetra-store.tsx";
 import { ActionButton, KinetraCard, SegmentedBar } from "../components/kinetra-ui.tsx";
 import { KINETRA_VISUALS, KinetraScreenBackdrop } from "../components/screen-backdrop.tsx";
 import { getClubCategoryImage } from "../components/club-editor-modal.tsx";
+import { SensorStatusIcon } from "../components/sensor-status.tsx";
 
 type BagTab = "clubs" | "profil";
 
@@ -105,6 +106,7 @@ export default function BagScreen() {
           </View>
 
           <View style={styles.headerRight}>
+            <SensorStatusIcon />
 
             <Pressable
               accessibilityRole="button"

@@ -91,7 +91,7 @@ export function SensorStatusIcon({ size = 22 }: { size?: number }) {
 export function SensorPairingPrompt() {
   const { palette } = useKinetra().resolvedTheme;
   const insets = useSafeAreaInsets();
-  const { candidate, pairing, error, pairWith, ignoreOnce, ignoreForever, clearError } = useSensorRegistry();
+  const { candidate, candidateFreed, pairing, error, pairWith, ignoreOnce, ignoreForever, clearError } = useSensorRegistry();
   if (!candidate && !pairing && !error) return null;
   return (
     <View pointerEvents="box-none" style={[styles.overlay, { bottom: insets.bottom + 12 }]}>
@@ -99,7 +99,7 @@ export function SensorPairingPrompt() {
         <View style={styles.row}>
           <MaterialCommunityIcons name={error ? "alert-circle" : "chip"} size={22} color={error ? palette.crimsonAlert : palette.cobaltPrimary} />
           <Text style={[styles.title, { color: palette.textPrimary }]}>
-            {pairing ? "Association…" : error ? "Association impossible" : "GeoTrick trouvé à proximité"}
+            {pairing ? "Association…" : error ? "Association impossible" : candidateFreed ? "Votre GeoTrick a été libéré" : "GeoTrick trouvé à proximité"}
           </Text>
         </View>
         {pairing ? (
@@ -112,8 +112,9 @@ export function SensorPairingPrompt() {
         ) : candidate ? (
           <>
             <Text style={[styles.note, { color: palette.textSecondary }]}>
-              {candidate.name} ({candidate.rssi} dBm) : l’associer à ce téléphone ? Kinetra s’y reconnectera ensuite toute seule, et il refusera les autres
-              téléphones.
+              {candidateFreed
+                ? `${candidate.name} n’est plus associé à ce téléphone (libéré par câble USB-C). L’associer à nouveau ?`
+                : `${candidate.name} (${candidate.rssi} dBm) : l’associer à ce téléphone ? Kinetra s’y reconnectera ensuite toute seule, et il refusera les autres téléphones.`}
             </Text>
             <ActionButton title="Se connecter" icon="bluetooth-connect" onPress={() => void pairWith(candidate)} />
             <View style={styles.row}>

@@ -329,6 +329,11 @@ export class Ksw1BleClient {
     if (id) await ble().removeBond(id).catch(() => {});
   }
 
+  /** Drops the phone-side bond (stale keys after the sensor was freed). */
+  async unbond(id: string): Promise<void> {
+    await ble().removeBond(id).catch(() => {});
+  }
+
   async readRssi(): Promise<void> {
     const id = this.state.deviceId;
     if (!id || this.state.phase !== "connected") return;

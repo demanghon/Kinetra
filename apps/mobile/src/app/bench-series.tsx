@@ -27,6 +27,7 @@ import {
   seriesTitle,
 } from "../domain/bench-plan.ts";
 import { bundleDir, copyInto } from "../services/capture-storage.ts";
+import { SensorStatusIcon } from "../components/sensor-status.tsx";
 
 type Step = "prepare" | "record" | "summary";
 
@@ -176,6 +177,7 @@ export default function BenchSeriesScreen() {
           <Text style={[styles.title, txt]} numberOfLines={1}>
             {step === "summary" ? `Bilan · ${seriesTitle(plan)}` : seriesTitle(plan)}
           </Text>
+          <SensorStatusIcon />
         </View>
 
         {step === "prepare" ? (

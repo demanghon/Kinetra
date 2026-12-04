@@ -41,6 +41,7 @@ import {
   type SeriesKind,
   type SeriesModel,
 } from "../domain/bag-series.ts";
+import { SensorStatusIcon } from "../components/sensor-status.tsx";
 
 const FLEXES: ShaftFlex[] = ["L", "A", "R", "S", "X"];
 const FLEX_HELP: Array<[ShaftFlex, string]> = [
@@ -224,6 +225,7 @@ export default function BagSeriesScreen() {
             <MaterialCommunityIcons name="chevron-left" size={28} color={palette.textPrimary} />
           </Pressable>
           <Text style={[styles.title, { color: palette.textPrimary }]}>{SERIES_LABELS[kind]}</Text>
+          <SensorStatusIcon />
           <View style={[styles.count, { backgroundColor: isDark ? "rgba(255,255,255,0.1)" : "#E2E8F0" }]}>
             <Text style={[styles.countText, { color: palette.textSecondary }]}>{count}/14</Text>
           </View>

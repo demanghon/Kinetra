@@ -9,6 +9,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useKinetra } from "../state/kinetra-store.tsx";
 import { getClubCategoryImage } from "../components/club-editor-modal.tsx";
 import { SERIES_LABELS, type SeriesKind } from "../domain/bag-series.ts";
+import { SensorStatusIcon } from "../components/sensor-status.tsx";
 
 const TILES: Array<{ kind: SeriesKind; sub: string }> = [
   { kind: "iron", sub: "Toute la série en une fois" },
@@ -33,6 +34,7 @@ export default function BagAddScreen() {
             <MaterialCommunityIcons name="close" size={24} color={palette.textPrimary} />
           </Pressable>
           <Text style={[styles.title, { color: palette.textPrimary }]}>Ajouter au sac</Text>
+          <SensorStatusIcon />
           <View style={[styles.count, { backgroundColor: isDark ? "rgba(255,255,255,0.1)" : "#E2E8F0" }]}>
             <Text style={[styles.countText, { color: palette.textSecondary }]}>{count}/14</Text>
           </View>
