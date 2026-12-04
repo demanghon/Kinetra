@@ -44,6 +44,16 @@ Résultat de référence (1.1.13) : `Sketch uses 139604 bytes (17%)`, `Global va
 
 ## 3. Flasher
 
+**Le plus simple — depuis l'appli Kinetra (USB-C, automatique, `REQ-IMU-019`)** : brancher le capteur sur le téléphone. Kinetra lit sa version (commande `STATUS`), la compare au firmware embarqué dans l'appli et, s'il est plus ancien, inconnu ou absent (capteur vide), le met à jour après un compte à rebours de 3 s annulable : bascule en bootloader (« 1200 bps touch »), puis protocole DFU série identique à `adafruit-nrfutil dfu serial --singlebank`, puis vérification de la version. Ni explorateur de fichiers, ni bouton RESET. Ne pas débrancher pendant la barre de progression. Bouton manuel : écran *Banc d'essai* → carte « Firmware du capteur » (*Vérifier* / *Réinstaller*).
+
+Après toute modification du firmware, augmenter `KSW1_FW_VERSION` (`ksw1_format.h`) et régénérer le firmware embarqué dans l'appli. C'est un module JavaScript : l'appli de dev le reçoit par Metro (rechargement), sans recompiler l'APK ; seule une version release doit être reconstruite.
+
+```bash
+python3 tools/firmware/bundle_mobile_firmware.py   # compile + écrit apps/mobile/src/data/geotrick-firmware.ts
+```
+
+Les options ci-dessous restent valables depuis un PC.
+
 **Option A — `arduino-cli upload`** (XIAO branchée en USB-C, port `/dev/ttyACM0`) :
 
 ```bash

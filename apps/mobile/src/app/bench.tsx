@@ -12,6 +12,7 @@ import { useTestCapture } from "../state/test-capture-store.tsx";
 import { useBench } from "../state/bench-store.tsx";
 import { ActionButton, KinetraCard, SegmentedBar } from "../components/kinetra-ui.tsx";
 import { BenchSensorCard } from "../components/bench-sensor-card.tsx";
+import { SensorFirmwareCard } from "../components/sensor-usb-update.tsx";
 import { SERIES_SCRIPT, cameraLabel, outingPlan, seriesTitle } from "../domain/bench-plan.ts";
 import { parseLocaleNumber } from "../domain/reference-import.ts";
 
@@ -53,6 +54,7 @@ export default function BenchScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: palette.appBg }} contentContainerStyle={styles.body}>
       <BenchSensorCard showMount={false} />
+      <SensorFirmwareCard />
 
       {/* Séance */}
       <KinetraCard>

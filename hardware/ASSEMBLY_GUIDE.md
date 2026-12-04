@@ -40,7 +40,10 @@ Ce guide rassemble le schéma de câblage électronique, les consignes de sécur
 ## 3. Étape 0 — Flasher la XIAO **avant** de souder la batterie
 
 > [!IMPORTANT]
-> **Règle d'or avant toute soudure :** branche d'abord la XIAO **seule** en USB-C sur ton PC et flashe le firmware [geotrick_bench](./firmware/geotrick_bench/README.md) (banc d'essai, v1 au scotch) — ou l'ancien squelette [geotrick_xiao_nrf52840.ino](./firmware/geotrick_xiao_nrf52840/geotrick_xiao_nrf52840.ino) — qui verrouille le courant de charge du `BQ25101` à **`50 mA`** (`P0.13 = HIGH`). Cela protège durablement ta petite LiPo `85 mAh` ($\le 0,6\,\text{C}$).
+> **Règle d'or avant toute soudure :** branche d'abord la XIAO **seule** en USB-C sur ton téléphone, appli Kinetra installée : elle installe toute seule le firmware (`REQ-IMU-019`, voir encadré suivant). À défaut, flashe depuis le PC le firmware [geotrick_bench](./firmware/geotrick_bench/README.md) (banc d'essai, v1 au scotch) — ou l'ancien squelette [geotrick_xiao_nrf52840.ino](./firmware/geotrick_xiao_nrf52840/geotrick_xiao_nrf52840.ino) — qui verrouille le courant de charge du `BQ25101` à **`50 mA`** (`P0.13 = HIGH`). Cela protège durablement ta petite LiPo `85 mAh` ($\le 0,6\,\text{C}$).
+
+> [!NOTE]
+> **Mises à jour du capteur : toujours par Kinetra.** Branche le capteur en USB-C sur le téléphone. Android ouvre Kinetra (coche « Toujours » la première fois), qui lit la version du capteur et, si elle est plus ancienne que celle de l'appli (ou si le capteur est vide), la met à jour après un compte à rebours de 3 s que tu peux annuler. Accepte les demandes d'accès USB, ne débranche pas pendant la barre de progression ; « Capteur mis à jour » n'apparaît qu'après relecture de la nouvelle version. Si le capteur est déjà à jour, rien n'est envoyé. Sans fil (Bluetooth) : ticket 24, plus tard.
 
 > [!TIP]
 > **Banc d'essai Palier 2 (`REQ-IMU-014`) :** pour les premiers swings de mesure (saturation gyro/accéléro, coup réel vs swing à vide), flashe plutôt le firmware d'acquisition [geotrick_bench](./firmware/geotrick_bench/README.md) (FIFO 1660 Hz, stockage flash KSW1, BLE `KinetraSwing`, export USB). Il force lui aussi la charge à `50 mA` dès le démarrage. Fixation provisoire au scotch, protocole 20 swings fer 7 + driver et analyse : voir son README.

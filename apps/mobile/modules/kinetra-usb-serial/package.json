@@ -1,0 +1,7 @@
+{
+  "name": "kinetra-usb-serial",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "description": "Kinetra — USB-C host serial (CDC-ACM) to the GeoTrick sensor: firmware update from the phone (REQ-IMU-019)."
+}

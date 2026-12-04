@@ -7,6 +7,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { KinetraProvider, useKinetra } from "../state/kinetra-store.tsx";
 import { TestCaptureProvider } from "../state/test-capture-store.tsx";
 import { BenchProvider } from "../state/bench-store.tsx";
+import { SensorUsbProvider } from "../state/sensor-usb-store.tsx";
+import { SensorUsbBanner } from "../components/sensor-usb-update.tsx";
 
 export const unstable_settings = {
   anchor: "index",
@@ -73,6 +75,8 @@ function RootNavigator() {
         <Stack.Screen name="bench-series" options={{ title: "Série", headerShown: false }} />
         <Stack.Screen name="reference-session" options={{ title: "Séance de référence" }} />
       </Stack>
+      {/* REQ-IMU-019: plugging the sensor in USB-C checks / updates its firmware from any screen */}
+      <SensorUsbBanner />
     </>
   );
 }
@@ -83,7 +87,9 @@ export default function RootLayout() {
       <KinetraProvider>
         <TestCaptureProvider>
           <BenchProvider>
-            <RootNavigator />
+            <SensorUsbProvider>
+              <RootNavigator />
+            </SensorUsbProvider>
           </BenchProvider>
         </TestCaptureProvider>
       </KinetraProvider>
