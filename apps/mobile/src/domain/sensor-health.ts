@@ -32,6 +32,16 @@ export interface SensorHealth {
 }
 
 export const HEALTH_WINDOW_MS = 3000;
+
+/**
+ * Sensor running from USB-C (phone, PC or wall charger). `power_state` says 5 only when nothing else
+ * is going on (an armed bench sensor reports 3), so a battery reading below 3 V also means a cable:
+ * a LiPo cuts off well before that, the board could not be running from it (no LiPo soldered yet).
+ */
+export function externallyPowered(f: Pick<LiveFrame, "powerState" | "batteryMv"> | null | undefined): boolean {
+  if (!f) return false;
+  return f.powerState === 5 || f.batteryMv < 3000;
+}
 const MIN_FRAMES = 25;
 const LIVE_HZ = 50;
 const LIVE_PERIOD_US = 1_000_000 / LIVE_HZ;
@@ -151,7 +161,7 @@ export function assessSensorHealth(frames: TimedLiveFrame[], nowMs: number): Sen
     hint: pdmMax > 0 ? undefined : "Tapotez près du capteur : le niveau doit monter",
   });
 
-  const usb = last.powerState === 5;
+  const usb = externallyPowered(last);
   checks.push({
     key: "power",
     label: "Alimentation",

@@ -7,9 +7,12 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useKinetra } from "../state/kinetra-store.tsx";
 import { useTestCapture } from "../state/test-capture-store.tsx";
+import { useSensorRegistry } from "../state/sensor-registry-store.tsx";
+import { displayName } from "../domain/sensor-pairing.ts";
+import { router } from "expo-router";
 import { ActionButton, KinetraCard } from "./kinetra-ui.tsx";
 import { SERIES_MINUTES, batteryPercent, sensorGate, streamMinutesLeft } from "../domain/bench-plan.ts";
-import { assessSensorHealth, type HealthLevel, type SensorHealth } from "../domain/sensor-health.ts";
+import { assessSensorHealth, externallyPowered, type HealthLevel, type SensorHealth } from "../domain/sensor-health.ts";
 
 const PHASE_LABEL: Record<string, string> = {
   idle: "NON CONNECTÉ",
@@ -30,16 +33,16 @@ export function useSensorStatus() {
   const batteryMv = connected ? ble?.live?.batteryMv ?? null : null;
   const pct = batteryPercent(batteryMv);
   const minutes = streamMinutesLeft(pct);
-  const rssi = ble?.devices.find((d) => d.id === ble.deviceId)?.rssi ?? null;
+  const rssi = ble?.rssi ?? ble?.devices.find((d) => d.id === ble.deviceId)?.rssi ?? null;
   // powerState 5 = UsbCharging: on a cable the sensor runs without limit; below 3 V no LiPo is attached.
-  const usbPowered = connected && ble?.live?.powerState === 5;
+  const usbPowered = connected && externallyPowered(ble?.live);
   const noBattery = usbPowered && (batteryMv ?? 0) < 3000;
   const gate: ReturnType<typeof sensorGate> = usbPowered ? { ok: true } : sensorGate(connected, batteryMv);
   return { tc, ble, connected, batteryMv, pct, minutes, rssi, usbPowered, noBattery, gate };
 }
 
 /** Health check from the 50 Hz LIVE frames (works on a USB wall charger, no cable to the phone). */
-function useSensorHealth(connected: boolean, tc: ReturnType<typeof useTestCapture>): SensorHealth | null {
+export function useSensorHealth(connected: boolean, tc: ReturnType<typeof useTestCapture>): SensorHealth | null {
   const [health, setHealth] = useState<SensorHealth | null>(null);
   // `tc` changes on every LIVE frame: keep it in a ref so the timer is not reset 25 times a second.
   const tcRef = useRef(tc);
@@ -61,7 +64,7 @@ const LEVEL_ICON: Record<HealthLevel, React.ComponentProps<typeof MaterialCommun
   pending: "timer-sand",
 };
 
-function SensorHealthPanel({ health }: { health: SensorHealth }) {
+export function SensorHealthPanel({ health }: { health: SensorHealth }) {
   const { palette } = useKinetra().resolvedTheme;
   const color = (l: HealthLevel) => (l === "ok" ? "#15803D" : l === "bad" ? palette.crimsonAlert : l === "warn" ? palette.signalText : palette.textMuted);
   const title =
@@ -97,7 +100,7 @@ export function BenchSensorCard({ showMount = true }: { showMount?: boolean }) {
   const ok = connected && gate.ok;
   const tone = !connected ? palette.textMuted : gate.ok ? "#15803D" : palette.signalText;
   const phase = ble?.phase ?? "idle";
-  const health = useSensorHealth(connected, tc);
+  const registry = useSensorRegistry();
 
   return (
     <KinetraCard accent={ok ? undefined : "signal"}>
@@ -138,11 +141,12 @@ export function BenchSensorCard({ showMount = true }: { showMount?: boolean }) {
               </Text>
             </>
           )}
-          {health ? <SensorHealthPanel health={health} /> : null}
         </>
       ) : (
         <Text style={[styles.note, { color: palette.textSecondary }]}>
-          Allumez le capteur (interrupteur sur ON) puis lancez la recherche.
+          {registry.geotrick
+            ? `Kinetra se connecte toute seule à ${displayName(registry.geotrick)} dès qu’il est réveillé (bougez-le ou allumez-le).`
+            : "Aucun GeoTrick associé à ce téléphone : associez-le depuis l’écran Capteurs."}
         </Text>
       )}
 
@@ -156,30 +160,12 @@ export function BenchSensorCard({ showMount = true }: { showMount?: boolean }) {
 
       {ble?.lastError ? <Text style={[styles.note, { color: palette.signalText }]}>{ble.lastError}</Text> : null}
 
-      {connected ? (
-        <ActionButton title="Déconnecter" icon="bluetooth-off" variant="secondary" onPress={() => void tc.bleClient().disconnect()} />
-      ) : (
-        <>
-          <ActionButton
-            title={phase === "scanning" ? "Recherche…" : "Rechercher le capteur"}
-            icon="bluetooth-connect"
-            disabled={phase === "scanning" || phase === "connecting"}
-            onPress={() => void tc.bleClient().scan()}
-          />
-          {(ble?.devices ?? []).map((d) => (
-            <Pressable
-              key={d.id}
-              accessibilityRole="button"
-              onPress={() => void tc.bleClient().connect(d.id, d.name)}
-              style={[styles.device, { borderColor: palette.hairline }]}
-            >
-              <MaterialCommunityIcons name="chip" size={18} color={palette.cobaltPrimary} />
-              <Text style={[styles.strong, { color: palette.textPrimary, flex: 1 }]}>{d.name}</Text>
-              <Text style={[styles.note, { color: palette.textSecondary }]}>{d.rssi} dBm</Text>
-            </Pressable>
-          ))}
-        </>
-      )}
+      <ActionButton
+        title={connected ? "Fiche du capteur" : "Capteurs"}
+        icon={connected ? "chip" : "bluetooth-connect"}
+        variant={connected ? "secondary" : "primary"}
+        onPress={() => router.push("/sensors")}
+      />
     </KinetraCard>
   );
 }

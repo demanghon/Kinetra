@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define KSW1_FW_VERSION "gtb-0.2"  // char[8], zero padded
+#define KSW1_FW_VERSION "gtb-0.3"  // char[8], zero padded
 
 namespace ksw1 {
 

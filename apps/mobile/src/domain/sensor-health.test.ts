@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ACCEL_G_PER_LSB, GYRO_DPS_PER_LSB, assessSensorHealth, countLostFrames, trimHealthWindow, type TimedLiveFrame } from "./sensor-health.ts";
+import { ACCEL_G_PER_LSB, GYRO_DPS_PER_LSB, assessSensorHealth, countLostFrames, externallyPowered, trimHealthWindow, type TimedLiveFrame } from "./sensor-health.ts";
 
 const G = Math.round(1 / ACCEL_G_PER_LSB); // ≈ 2049 counts = 1 g
 
@@ -78,4 +78,12 @@ test("radio losses are counted from sensor timestamps, not from the arrival rate
   // u32 wrap of the sensor clock is not a loss
   const wrap = frames({ n: 3 }).map((f, i) => ({ ...f, frame: { ...f.frame, seqTimestampUs: (0xffffffff - 20000 + i * 20000) >>> 0 } }));
   assert.equal(countLostFrames(wrap), 0);
+});
+
+test("armed sensor on a wall charger without LiPo (power_state 3, 0.93 V) counts as USB-powered", () => {
+  const f = frames({ powerState: 3 }).map((x) => ({ ...x, frame: { ...x.frame, batteryMv: 930 } }));
+  const h = assessSensorHealth(f, f.at(-1)!.atMs);
+  assert.match(h.checks.find((c) => c.key === "power")!.value, /USB/);
+  assert.equal(externallyPowered({ powerState: 3, batteryMv: 3900 }), false); // real battery
+  assert.equal(externallyPowered({ powerState: 5, batteryMv: 3900 }), true);
 });

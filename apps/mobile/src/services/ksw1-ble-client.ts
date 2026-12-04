@@ -22,6 +22,7 @@ import {
   encodeAck,
   encodeArmBench,
   encodeDisarm,
+  encodeForget,
   encodeRequest,
   encodeSetTime,
   parseIndex,
@@ -33,6 +34,7 @@ import {
   type LiveFrame,
 } from "../domain/ksw1-protocol.ts";
 import { trimHealthWindow, type TimedLiveFrame } from "../domain/sensor-health.ts";
+import { GEOTRICK_MANUFACTURER_ID, parseGeoTrickAdvert } from "../domain/sensor-pairing.ts";
 
 export type BlePhase =
   | "idle"
@@ -50,6 +52,8 @@ export interface BleDevice {
   name: string;
   rssi: number;
   advertisesService: boolean;
+  /** REQ-IMU-020 advertising flag: already paired to a phone (null = firmware without the flag). */
+  paired: boolean | null;
 }
 
 export interface BleClientState {
@@ -64,6 +68,10 @@ export interface BleClientState {
   crcErrors: number;
   lastError: string | null;
   lastSyncAt: number | null;
+  /** Firmware revision read from Device Information on connect (e.g. "gtb-0.3"). */
+  firmware: string | null;
+  /** Last RSSI of the connected link (dBm). */
+  rssi: number | null;
 }
 
 export interface Ksw1BleHandlers {
@@ -95,6 +103,9 @@ function ble(): typeof BleManagerType {
 const SCAN_MODE_LOW_LATENCY = 2 as BleScanMode;
 const PRIORITY_HIGH = 1 as ConnectionPriority;
 
+const DIS_SERVICE = "180a";
+const DIS_FIRMWARE_REV = "2a26";
+
 const STALL_MS = 1500;
 const MAX_STALLS = 6;
 const NAME_RE = /kinetra|geotrick|xiao/i;
@@ -112,6 +123,8 @@ const INITIAL: BleClientState = {
   crcErrors: 0,
   lastError: null,
   lastSyncAt: null,
+  firmware: null,
+  rssi: null,
 };
 
 /** BLE is Android-only in V1 (ADR-0008) and needs the dev client (native module). */
@@ -223,7 +236,9 @@ export class Ksw1BleClient {
     const name = p.name || p.advertising?.localName || "";
     const advertisesService = (p.advertising?.serviceUUIDs ?? []).some((u) => lower(u) === SERVICE);
     if (!advertisesService && !NAME_RE.test(name)) return;
-    const dev: BleDevice = { id: p.id, name: name || p.id, rssi: p.rssi, advertisesService };
+    const mfr = p.advertising?.manufacturerData?.[GEOTRICK_MANUFACTURER_ID.toString(16).padStart(4, "0")]?.bytes;
+    const flag = parseGeoTrickAdvert(mfr);
+    const dev: BleDevice = { id: p.id, name: name || p.id, rssi: p.rssi, advertisesService, paired: flag ? flag.paired : null };
     const others = this.state.devices.filter((d) => d.id !== p.id);
     this.set({ devices: [...others, dev].sort((a, b) => b.rssi - a.rssi) });
   }
@@ -241,11 +256,65 @@ export class Ksw1BleClient {
       for (const ch of [DATA, INDEX, LIVE]) await ble().startNotification(id, SERVICE, ch);
       await this.write(encodeSetTime(Date.now()));
       this.reconnectAttempts = 0;
-      this.set({ phase: "connected" });
+      const firmware = await ble()
+        .read(id, DIS_SERVICE, DIS_FIRMWARE_REV)
+        .then((b) => String.fromCharCode(...b).replace(/\0+$/, ""))
+        .catch(() => null);
+      this.set({ phase: "connected", firmware });
       await this.readIndex();
     } catch (e) {
       this.set({ phase: "error", lastError: `Connexion impossible : ${String(e)}` });
     }
+  }
+
+  /** Discovery list for the pairing prompt / auto-reconnect; resolves when the scan has run its time. */
+  async scanFor(seconds: number): Promise<BleDevice[]> {
+    await this.scan(seconds);
+    await new Promise((r) => setTimeout(r, seconds * 1000 + 300));
+    return this.state.devices;
+  }
+
+  /**
+   * REQ-IMU-020: Android "Just Works" bonding (system "Associer ?"), then the usual connection.
+   * The sensor drops the link and deletes the keys if it already belongs to another phone.
+   */
+  async pair(id: string, name?: string): Promise<boolean> {
+    if (!(await this.init())) return false;
+    await ble().stopScan().catch(() => {});
+    this.set({ phase: "connecting", deviceId: id, deviceName: name ?? id, lastError: null });
+    try {
+      await ble().createBond(id);
+    } catch (e) {
+      this.set({ phase: "error", deviceId: null, lastError: `Association refusée : ${String(e)}` });
+      return false;
+    }
+    await this.connect(id, name);
+    return this.state.phase === "connected";
+  }
+
+  /**
+   * "Oublier ce capteur": fetch what is still stored (the sensor erases it), then FORGET on the
+   * sensor (bond + memory) and remove the bond on the phone.
+   */
+  async forget(timeoutMs = 60000): Promise<void> {
+    const id = this.state.deviceId;
+    if (id && (this.state.phase === "connected" || this.state.phase === "transferring")) {
+      await this.sync().catch(() => {});
+      const t0 = Date.now();
+      while (Date.now() - t0 < timeoutMs && (this.state.index.length > 0 || this.state.phase === "transferring")) {
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      await this.write(encodeForget()).catch(() => {});
+    }
+    await this.disconnect();
+    if (id) await ble().removeBond(id).catch(() => {});
+  }
+
+  async readRssi(): Promise<void> {
+    const id = this.state.deviceId;
+    if (!id || this.state.phase !== "connected") return;
+    const rssi = await ble().readRSSI(id).catch(() => null);
+    if (typeof rssi === "number") this.set({ rssi });
   }
 
   async disconnect() {
@@ -254,7 +323,7 @@ export class Ksw1BleClient {
     this.abortActive();
     if (id) await ble().disconnect(id).catch(() => {});
     this.liveWindow = [];
-    this.set({ phase: "idle", deviceId: null, deviceName: null, live: null, transfer: null });
+    this.set({ phase: "idle", deviceId: null, deviceName: null, live: null, transfer: null, firmware: null, rssi: null });
   }
 
   async armBench() {

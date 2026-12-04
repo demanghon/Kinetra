@@ -4,7 +4,7 @@
 
 **Blocked by:** None
 
-**Status:** needs-triage
+**Status:** ready-for-human (code livré le 2026-12-04 ; association validée sur la vraie carte, reste la reconnexion à l’usage)
 
 **Priority:** haute
 
@@ -25,9 +25,9 @@
 
 ## Tâches
 
-- [ ] Firmware `geotrick_bench` : `Bluefruit.Security` en bonding Just Works (LESC), une seule association stockée, refus des nouvelles tant qu'il y en a une, drapeau « associé » dans les données fabricant de l'advertising, caractéristiques KSW1 en `SECMODE_ENC_NO_MITM`, commandes USB `PAIRING` (état) et `UNPAIR` (efface l'association et vide les coups). Bump de `KSW1_FW_VERSION` et regénération du firmware embarqué (règle 8).
-- [ ] Appli : store `sensors` persisté (AsyncStorage) avec type, id BLE, nom, choix de proposition (`ignored_once` / `never`), version ; `createBond` (react-native-ble-manager), puis reconnexion à l'arrivée au premier plan (`AppState`) par scan filtré sur l'id associé ; reconnexion en boucle tant que l'appli est ouverte, et non plus 3 essais avant d'oublier.
-- [ ] Appli : invite d'association à l'ouverture, icône globale dans le layout racine (tous les écrans), écran Capteurs et fiche capteur ; le Banc d'essai perd « Rechercher le capteur » et renvoie vers Capteurs.
-- [ ] USB : brancher un capteur associé à un autre téléphone → proposer de le libérer (commande `UNPAIR`), en plus de la mise à jour (`REQ-IMU-019`).
+- [x] Firmware `geotrick_bench` : `Bluefruit.Security` en bonding Just Works (LESC), une seule association stockée, refus des nouvelles tant qu'il y en a une, drapeau « associé » dans les données fabricant de l'advertising, caractéristiques KSW1 en `SECMODE_ENC_NO_MITM`, commandes USB `PAIRING` (état) et `UNPAIR` (efface l'association et vide les coups). Bump de `KSW1_FW_VERSION` et regénération du firmware embarqué (règle 8).
+- [x] Appli : store `sensors` persisté (AsyncStorage) avec type, id BLE, nom, choix de proposition (`ignored_once` / `never`), version ; `createBond` (react-native-ble-manager), puis reconnexion à l'arrivée au premier plan (`AppState`) par scan filtré sur l'id associé ; reconnexion en boucle tant que l'appli est ouverte, et non plus 3 essais avant d'oublier.
+- [x] Appli : invite d'association à l'ouverture, icône globale dans le layout racine (tous les écrans), écran Capteurs et fiche capteur ; le Banc d'essai perd « Rechercher le capteur » et renvoie vers Capteurs.
+- [x] USB : brancher un capteur associé à un autre téléphone → proposer de le libérer (commande `UNPAIR`), en plus de la mise à jour (`REQ-IMU-019`).
 - [ ] À vérifier sur la vraie carte : bonding avec le bootloader `0.6.2` et le DFU BLE (ticket 24 : Bluefruit passe le bond au bootloader) ; comportement d'Android quand le bond est effacé côté capteur seulement (il faut le supprimer côté téléphone avec `removeBond`).
-- [ ] Tests : machine d'états de l'association et de la reconnexion (domaine pur), décision d'invite, persistance.
+- [x] Tests : machine d'états de l'association et de la reconnexion (domaine pur), décision d'invite, persistance.

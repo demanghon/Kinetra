@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SensorStatusIcon } from "../components/sensor-status.tsx";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { runRealSessionCoachV1 } from "../domain/coach-adapter.ts";
 import { useKinetra } from "../state/kinetra-store.tsx";
@@ -68,6 +69,8 @@ export default function HomeScreen() {
           ]}
         >
           <KinetraLogo height={30} tone={isDark ? "dark" : "light"} />
+          <View style={{ flex: 1 }} />
+          <SensorStatusIcon />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Changer de thème"

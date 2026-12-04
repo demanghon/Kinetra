@@ -11,6 +11,8 @@ import { KinetraUsbSerial } from "../../modules/kinetra-usb-serial/index.ts";
 import { BUNDLED_FIRMWARE } from "../data/geotrick-firmware.ts";
 import { SensorUsbUpdater, isFlashing, type UsbUpdateState } from "../services/sensor-usb-updater.ts";
 import { isGeoTrickUsb } from "../domain/usb-dfu.ts";
+import { parseStatusPairing, usbOwnership } from "../domain/sensor-pairing.ts";
+import { useSensorRegistry } from "./sensor-registry-store.tsx";
 
 interface SensorUsbContextValue {
   available: boolean;
@@ -20,6 +22,11 @@ interface SensorUsbContextValue {
   checkNow: (force?: boolean) => void;
   cancel: () => void;
   dismiss: () => void;
+  /** REQ-IMU-020: the plugged sensor belongs to another phone (or "mine" / "free" / null = unknown). */
+  ownership: "mine" | "free" | "foreign" | null;
+  freeing: boolean;
+  /** Frees the plugged sensor over the cable (bond + stored swings erased). */
+  freeSensor: () => Promise<boolean>;
 }
 
 const updater = KinetraUsbSerial ? new SensorUsbUpdater(KinetraUsbSerial, BUNDLED_FIRMWARE) : null;
@@ -30,7 +37,7 @@ const SensorUsbContext = createContext<SensorUsbContextValue | null>(null);
 
 export function SensorUsbProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<UsbUpdateState>(
-    () => updater?.getState() ?? { phase: "idle", mode: null, installed: null, bundled: BUNDLED_FIRMWARE.version, decision: null, bytesDone: 0, bytesTotal: 0, countdown: 0, message: "" },
+    () => updater?.getState() ?? { phase: "idle", mode: null, installed: null, bundled: BUNDLED_FIRMWARE.version, decision: null, bytesDone: 0, bytesTotal: 0, countdown: 0, message: "", statusLine: null },
   );
   /** USB device names already handled, so a plugged sensor is processed once per plug. */
   const seen = useRef(new Set<string>());
@@ -96,8 +103,26 @@ export function SensorUsbProvider({ children }: { children: React.ReactNode }) {
     if (state.phase === "error") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
   }, [state.phase]);
 
+  const { registry } = useSensorRegistry();
+  const [freeing, setFreeing] = useState(false);
+  const pairingStatus = state.statusLine ? parseStatusPairing(state.statusLine) : null;
+  const ownership = pairingStatus ? usbOwnership(registry, pairingStatus) : null;
+  const freeSensor = useCallback(async () => {
+    const device = updater?.findSensor();
+    if (!updater || !device) return false;
+    setFreeing(true);
+    try {
+      return await updater.unpair(device);
+    } finally {
+      setFreeing(false);
+    }
+  }, []);
+
   const value = useMemo<SensorUsbContextValue>(
     () => ({
+      ownership,
+      freeing,
+      freeSensor,
       available: Boolean(updater),
       bundledVersion: BUNDLED_FIRMWARE.version,
       state,
@@ -105,7 +130,7 @@ export function SensorUsbProvider({ children }: { children: React.ReactNode }) {
       cancel: () => updater?.cancel(),
       dismiss: () => updater?.dismiss() ?? undefined,
     }),
-    [state, run],
+    [state, run, ownership, freeing, freeSensor],
   );
 
   return <SensorUsbContext.Provider value={value}>{children}</SensorUsbContext.Provider>;

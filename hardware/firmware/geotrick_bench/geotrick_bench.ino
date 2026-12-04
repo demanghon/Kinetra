@@ -27,6 +27,8 @@
 #include <Arduino.h>
 #include <Adafruit_TinyUSB.h>
 #include <bluefruit.h>
+#include <InternalFileSystem.h>
+#include <utility/bonding.h>
 #include <PDM.h>
 #include <Wire.h>
 #include <SPI.h>
@@ -704,7 +706,11 @@ static void onCtrlWrite(uint16_t, BLECharacteristic*, uint8_t* data, uint16_t le
   xQueueSend(g_ctrlQueue, &c, 0);
 }
 
+static volatile bool g_paired = false;           // a bond is stored (the owner), REQ-IMU-020
+static volatile bool g_pairedAtConnect = false;  // owner existed when this link started
+
 static void onConnect(uint16_t connHandle) {
+  g_pairedAtConnect = g_paired;
   BLEConnection* c = Bluefruit.Connection(connHandle);
   if (!c) return;
   c->requestPHY(BLE_GAP_PHY_2MBPS);
@@ -713,10 +719,64 @@ static void onConnect(uint16_t connHandle) {
   g_indexDirty = true;
 }
 
-static void onDisconnect(uint16_t, uint8_t) { g_tx.active = false; }
-
 static BLEDfu g_bleDfu;
 static BLEDis g_bleDis;
+
+// ---------------------------------------------------------------------------------------------------------
+// REQ-IMU-020: one owner phone. Encrypted link (Android "Just Works" LESC bonding, no code); while a bond
+// exists any new pairing is a stranger: its bond is deleted and the link dropped. The advertising carries a
+// "paired" flag so Kinetra never offers a sensor that already belongs to someone. Freed only over USB-C
+// (UNPAIR: bonds + stored swings erased) or by the owner ("Oublier", CTRL 0x08).
+static volatile bool g_advDirty = false;
+static constexpr uint16_t kManufTestId = 0xFFFF;  // Bluetooth SIG "testing" company id
+
+static bool hasBond() {
+  Adafruit_LittleFS_Namespace::File dir(BOND_DIR_PRPH, Adafruit_LittleFS_Namespace::FILE_O_READ, InternalFS);
+  if (!dir) return false;
+  Adafruit_LittleFS_Namespace::File f = dir.openNextFile(Adafruit_LittleFS_Namespace::FILE_O_READ);
+  const bool any = (bool)f;
+  if (f) f.close();
+  dir.close();
+  return any;
+}
+
+static void advertisingSetup() {
+  Bluefruit.Advertising.stop();
+  Bluefruit.Advertising.clearData();
+  Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
+  Bluefruit.Advertising.addService(g_svc);
+  // Manufacturer data: u16 company (LE), 'K', 'N', u8 flags (bit 0 = paired to a phone)
+  const uint8_t manuf[5] = {(uint8_t)(kManufTestId & 0xFF), (uint8_t)(kManufTestId >> 8), 'K', 'N', (uint8_t)(g_paired ? 0x01 : 0x00)};
+  Bluefruit.Advertising.addManufacturerData(manuf, sizeof(manuf));
+  if (!Bluefruit.connected()) Bluefruit.Advertising.start(0);
+}
+
+static void onPairComplete(uint16_t connHandle, uint8_t authStatus) {
+  if (authStatus != BLE_GAP_SEC_STATUS_SUCCESS) return;
+  BLEConnection* c = Bluefruit.Connection(connHandle);
+  if (!c) return;
+  if (g_pairedAtConnect) {  // the owner reconnects with its stored keys, never by pairing again: stranger
+    c->removeBondKey();
+    c->disconnect();
+    return;
+  }
+  g_paired = true;
+  g_advDirty = true;
+}
+
+static int eraseStoredSwings();
+
+static void unpairAll() {
+  if (Bluefruit.connected()) Bluefruit.disconnect(Bluefruit.connHandle());
+  bond_clear_prph();
+  g_paired = false;
+  g_advDirty = true;
+}
+
+static void onDisconnect(uint16_t, uint8_t) {
+  g_tx.active = false;
+  g_pairedAtConnect = g_paired;
+}
 
 static void bleBegin() {
   Bluefruit.configPrphBandwidth(BANDWIDTH_MAX);  // MTU 247, long connection events
@@ -727,6 +787,10 @@ static void bleBegin() {
   Bluefruit.Periph.setConnectCallback(onConnect);
   Bluefruit.Periph.setDisconnectCallback(onDisconnect);
   Bluefruit.Periph.setConnInterval(6, 12);  // 7.5 - 15 ms
+  // REQ-IMU-020: Just Works LESC bonding (library default: bond=1, mitm=0, lesc=1), one owner.
+  Bluefruit.Security.setPairCompleteCallback(onPairComplete);
+  g_paired = hasBond();
+  g_pairedAtConnect = g_paired;
 
   // REQ-IMU-018: wireless update from the phone (nRF Device Firmware Update app or Kinetra)
   g_bleDfu.begin();
@@ -737,33 +801,31 @@ static void bleBegin() {
 
   g_svc.begin();
   g_chrLive.setProperties(CHR_PROPS_NOTIFY);
-  g_chrLive.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  g_chrLive.setPermission(SECMODE_ENC_NO_MITM, SECMODE_NO_ACCESS);
   g_chrLive.setFixedLen(sizeof(LiveFrame24));
   g_chrLive.begin();
 
   g_chrIndex.setProperties(CHR_PROPS_READ | CHR_PROPS_NOTIFY);
-  g_chrIndex.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  g_chrIndex.setPermission(SECMODE_ENC_NO_MITM, SECMODE_NO_ACCESS);
   g_chrIndex.setMaxLen(kIndexMaxLen);
   g_chrIndex.begin();
 
   g_chrCtrl.setProperties(CHR_PROPS_WRITE | CHR_PROPS_WRITE_WO_RESP);
-  g_chrCtrl.setPermission(SECMODE_NO_ACCESS, SECMODE_OPEN);
+  g_chrCtrl.setPermission(SECMODE_NO_ACCESS, SECMODE_ENC_NO_MITM);
   g_chrCtrl.setMaxLen(16);
   g_chrCtrl.setWriteCallback(onCtrlWrite);
   g_chrCtrl.begin();
 
   g_chrData.setProperties(CHR_PROPS_NOTIFY);
-  g_chrData.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  g_chrData.setPermission(SECMODE_ENC_NO_MITM, SECMODE_NO_ACCESS);
   g_chrData.setMaxLen(ksw1::kChunkPayloadMax + ksw1::kChunkOverhead);
   g_chrData.begin();
 
-  Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
-  Bluefruit.Advertising.addService(g_svc);
   Bluefruit.ScanResponse.addName();
   Bluefruit.Advertising.restartOnDisconnect(true);
   Bluefruit.Advertising.setInterval(160, 480);
   Bluefruit.Advertising.setFastTimeout(30);
-  Bluefruit.Advertising.start(0);
+  advertisingSetup();
 }
 
 // INDEX value: u8 count, count x (u16 swing_id, u32 start_us, u8 flags), stored & non-acked, by swing_id.
@@ -870,6 +932,10 @@ static void handleCtrl(const CtrlCmd& c) {
       break;
     case 0x04: g_armed = true; break;   // ARM_BENCH
     case 0x05: g_armed = false; break;  // DISARM
+    case 0x08:                          // FORGET (owner, REQ-IMU-020): phone fetched what it wanted
+      eraseStoredSwings();
+      unpairAll();
+      break;
     default: break;
   }
 }
@@ -1054,7 +1120,7 @@ static void cmdDumpAll() {
   Serial.printf("OK DUMPALL %d\n", sent);
 }
 
-static void cmdErase() {
+static int eraseStoredSwings() {
   int n = 0;
   g_tx.active = false;
   xSemaphoreTake(g_flashMutex, portMAX_DELAY);
@@ -1070,7 +1136,16 @@ static void cmdErase() {
   xSemaphoreGive(g_flashMutex);
   g_storageFull = false;
   g_indexDirty = true;
-  Serial.printf("OK ERASE %d\n", n);
+  return n;
+}
+
+static void cmdErase() { Serial.printf("OK ERASE %d\n", eraseStoredSwings()); }
+
+// "D4:12:..." most significant byte first, as Android shows the peripheral id.
+static void bleAddrStr(char out[18]) {
+  uint8_t mac[6] = {0};
+  Bluefruit.getAddr(mac);
+  sprintf(out, "%02X:%02X:%02X:%02X:%02X:%02X", mac[5], mac[4], mac[3], mac[2], mac[1], mac[0]);
 }
 
 static const char* u64ToStr(uint64_t v) {  // newlib-nano printf has no %llu
@@ -1102,11 +1177,13 @@ static void cmdStatus() {
   }
   const double an = sqrt(ax * ax + ay * ay + az * az) / n * cfg::kAccelGPerLsb;
   BLEConnection* c = Bluefruit.connected() ? Bluefruit.Connection(Bluefruit.connHandle()) : nullptr;
-  Serial.printf("STATUS fw=%s armed=%d acq=%s imu=%s flash=%s slots=%d stored=%d acked=%d next_id=%u "
+  char addr[18];
+  bleAddrStr(addr);
+  Serial.printf("STATUS fw=%s ble_addr=%s paired=%d armed=%d acq=%s imu=%s flash=%s slots=%d stored=%d acked=%d next_id=%u "
                 "vbat_mv=%u usb=%d charging=%d temp_c=%.2f odr_meas_hz=%.2f samples=%lu fifo_overruns=%lu "
                 "resyncs=%lu i2c_errors=%lu swings_stored=%lu swings_dropped=%lu rest_accel_g=%.3f rest_gyro_dps=%.2f "
                 "pdm_rms=%u mount=%u ble=%s mtu=%u time_ref_ms=%s sensor_us_at_ref=%lu now_us=%lu\n",
-                KSW1_FW_VERSION, (int)g_armed, kAcqNames[g_acqState], g_imuOk ? "ok" : "FAIL", g_flashOk ? "ok" : "FAIL",
+                KSW1_FW_VERSION, addr, (int)g_paired, (int)g_armed, kAcqNames[g_acqState], g_imuOk ? "ok" : "FAIL", g_flashOk ? "ok" : "FAIL",
                 cfg::kNumSlots, stored, acked, g_nextSwingId, g_batteryMv, (int)g_usbPower, (int)g_charging,
                 g_tempCx100 / 100.0, (double)g_odrMeasuredHz, (unsigned long)g_sampleIdx, (unsigned long)g_fifoOverruns,
                 (unsigned long)g_fifoResyncs, (unsigned long)g_i2cErrors, (unsigned long)g_swingsStored,
@@ -1125,13 +1202,22 @@ static void handleLine(char* line) {
   else if (!strcmp(line, "DUMPALL")) cmdDumpAll();
   else if (!strcmp(line, "ERASE")) cmdErase();
   else if (!strcmp(line, "STATUS")) cmdStatus();
+  else if (!strcmp(line, "PAIRING")) {
+    char addr[18];
+    bleAddrStr(addr);
+    Serial.printf("PAIRING ble_addr=%s paired=%d\n", addr, (int)g_paired);
+  } else if (!strcmp(line, "UNPAIR")) {  // REQ-IMU-020: the cable proves physical possession
+    const int n = eraseStoredSwings();
+    unpairAll();
+    Serial.printf("OK UNPAIR erased=%d\n", n);
+  }
   else if (!strcmp(line, "ACK") && arg) Serial.println(ackSwing((uint16_t)strtoul(arg, nullptr, 10)) ? "OK ACK" : "ERR ACK");
   else if (!strcmp(line, "ARM")) { g_armed = true; Serial.println("OK ARM"); }
   else if (!strcmp(line, "DISARM")) { g_armed = false; Serial.println("OK DISARM"); }
   else if (!strcmp(line, "SETTIME") && arg) {
     setTimeRef(strtoull(arg, nullptr, 10), usNow(kClkLoop));
     Serial.println("OK SETTIME");
-  } else if (line[0]) Serial.println("ERR unknown command (LIST, DUMP <id>, DUMPALL, ERASE, STATUS, ACK <id>, ARM, DISARM, SETTIME <unix_ms>)");
+  } else if (line[0]) Serial.println("ERR unknown command (LIST, DUMP <id>, DUMPALL, ERASE, STATUS, PAIRING, UNPAIR, ACK <id>, ARM, DISARM, SETTIME <unix_ms>)");
 }
 
 static void pollSerial() {
@@ -1223,6 +1309,10 @@ void loop() {
   if (g_indexDirty) {
     g_indexDirty = false;
     publishIndex();
+  }
+  if (g_advDirty) {  // pairing state changed: refresh the "paired" flag in the advertising
+    g_advDirty = false;
+    advertisingSetup();
   }
   serviceTx();
 

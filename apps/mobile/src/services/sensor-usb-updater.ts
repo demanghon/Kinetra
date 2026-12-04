@@ -60,6 +60,8 @@ export interface UsbUpdateState {
   bytesTotal: number;
   countdown: number;
   message: string;
+  /** Last raw `STATUS` answer (pairing fields for REQ-IMU-020), null when not read. */
+  statusLine: string | null;
 }
 
 /** True while the flash may be partly written: unplugging now leaves the sensor empty. */
@@ -89,7 +91,7 @@ export class SensorUsbUpdater {
   }
 
   private initial(): UsbUpdateState {
-    return { phase: "idle", mode: null, installed: null, bundled: this.firmware.version, decision: null, bytesDone: 0, bytesTotal: 0, countdown: 0, message: "" };
+    return { phase: "idle", mode: null, installed: null, bundled: this.firmware.version, decision: null, bytesDone: 0, bytesTotal: 0, countdown: 0, message: "", statusLine: null };
   }
 
   getState(): UsbUpdateState {
@@ -232,6 +234,32 @@ export class SensorUsbUpdater {
 
   /** Sends STATUS to the bench firmware and reads "STATUS fw=…" (null if the program does not answer). */
   async readFirmwareVersion(deviceName: string): Promise<string | null> {
+    const text = await this.serialCommand(deviceName, "STATUS", "OK STATUS");
+    if (text == null) return null;
+    this.set({ statusLine: text.split("\n").find((l) => l.startsWith("STATUS ")) ?? null });
+    return parseStatusFirmware(text);
+  }
+
+  /**
+   * REQ-IMU-020: frees a sensor that belongs to another phone (the cable proves physical possession):
+   * the sensor deletes its bond and its stored swings.
+   */
+  async unpair(device: UsbDeviceInfo): Promise<boolean> {
+    if (this.busy) return false;
+    this.busy = true;
+    try {
+      if (!(await this.usb.requestPermission(device.deviceName))) return false;
+      const text = await this.serialCommand(device.deviceName, "UNPAIR", "OK UNPAIR");
+      const ok = text != null && text.includes("OK UNPAIR");
+      if (ok) await this.readFirmwareVersion(device.deviceName);
+      return ok;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** One line command over the CDC port; the text received until `until` (or 2 s), null if no port. */
+  private async serialCommand(deviceName: string, command: string, until: string): Promise<string | null> {
     let h: number;
     try {
       h = await this.usb.open(deviceName, DFU_BAUD, true);
@@ -241,13 +269,13 @@ export class SensorUsbUpdater {
     try {
       await this.sleep(300); // let the firmware see DTR
       await this.usb.read(h, 4096, 50); // drain boot logs
-      await this.usb.write(h, bytesToBase64(new TextEncoder().encode("STATUS\n")), 1000);
+      await this.usb.write(h, bytesToBase64(new TextEncoder().encode(`${command}\n`)), 1000);
       let text = "";
-      for (let t = 0; t < 2000 && !text.includes("OK STATUS"); t += 200) {
+      for (let t = 0; t < 2000 && !text.includes(until); t += 200) {
         const b64 = await this.usb.read(h, 4096, 200);
         if (b64) text += new TextDecoder().decode(base64ToBytes(b64));
       }
-      return parseStatusFirmware(text);
+      return text;
     } finally {
       await this.usb.close(h).catch(() => {});
     }

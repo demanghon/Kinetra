@@ -102,6 +102,11 @@ export function encodeDisarm(): Uint8Array {
   return Uint8Array.of(CTRL_DISARM);
 }
 
+/** CTRL 0x08 FORGET (REQ-IMU-020): the owner unpairs; the sensor erases its bond and stored swings. */
+export function encodeForget(): Uint8Array {
+  return Uint8Array.of(0x08);
+}
+
 // ---------------------------------------------------------------------------------------------
 // INDEX (sensor → phone): u8 count, count × (u16 swing_id, u32 start_us, u8 flags)
 // ---------------------------------------------------------------------------------------------

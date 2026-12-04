@@ -63,14 +63,16 @@ export function SensorUsbBanner() {
   const { resolvedTheme } = useKinetra();
   const { palette } = resolvedTheme;
   const insets = useSafeAreaInsets();
-  const { state, cancel, dismiss, checkNow } = useSensorUsb();
+  const { state, cancel, dismiss, checkNow, ownership, freeing, freeSensor } = useSensorUsb();
   const { phase } = state;
+  const foreign = ownership === "foreign" && (phase === "done" || phase === "up_to_date");
 
   useEffect(() => {
+    if (foreign) return; // waits for the golfer's answer
     if (phase !== "done" && phase !== "up_to_date" && phase !== "absent") return;
     const t = setTimeout(dismiss, 5000);
     return () => clearTimeout(t);
-  }, [phase, dismiss]);
+  }, [phase, dismiss, foreign]);
 
   if (phase === "idle") return null;
   const d = describe(state);
@@ -86,6 +88,18 @@ export function SensorUsbBanner() {
         {state.message ? <Text style={[styles.note, { color: palette.textSecondary }]}>{state.message}</Text> : null}
         <Progress s={state} />
         {phase === "countdown" ? <ActionButton title="Annuler" icon="close" variant="secondary" onPress={cancel} /> : null}
+        {foreign ? (
+          <>
+            <Text style={[styles.note, { color: palette.textPrimary }]}>
+              Ce GeoTrick est associé à un autre téléphone. Le libérer efface cette association et les coups encore stockés dans le capteur ;
+              vous pourrez ensuite l’associer à ce téléphone.
+            </Text>
+            <View style={styles.row}>
+              <ActionButton title={freeing ? "Libération…" : "Le libérer"} icon="link-variant-off" disabled={freeing} onPress={() => void freeSensor()} style={styles.flex} />
+              <ActionButton title="Plus tard" variant="secondary" disabled={freeing} onPress={dismiss} style={styles.flex} />
+            </View>
+          </>
+        ) : null}
         {phase === "error" ? (
           <View style={styles.row}>
             <ActionButton title="Réessayer" icon="refresh" onPress={() => checkNow()} style={styles.flex} />
