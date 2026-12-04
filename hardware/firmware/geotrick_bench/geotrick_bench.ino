@@ -706,6 +706,8 @@ static void onCtrlWrite(uint16_t, BLECharacteristic*, uint8_t* data, uint16_t le
   xQueueSend(g_ctrlQueue, &c, 0);
 }
 
+enum RadioState : uint8_t { RADIO_ON, RADIO_NOTICE, RADIO_OFF };  // ticket 26 radio sleep
+static volatile RadioState g_radio = RADIO_ON;
 static volatile bool g_paired = false;           // a bond is stored (the owner), REQ-IMU-020
 static volatile bool g_pairedAtConnect = false;  // owner existed when this link started
 
@@ -748,7 +750,7 @@ static void advertisingSetup() {
   // Manufacturer data: u16 company (LE), 'K', 'N', u8 flags (bit 0 = paired to a phone)
   const uint8_t manuf[5] = {(uint8_t)(kManufTestId & 0xFF), (uint8_t)(kManufTestId >> 8), 'K', 'N', (uint8_t)(g_paired ? 0x01 : 0x00)};
   Bluefruit.Advertising.addManufacturerData(manuf, sizeof(manuf));
-  if (!Bluefruit.connected()) Bluefruit.Advertising.start(0);
+  if (!Bluefruit.connected() && g_radio != RADIO_OFF) Bluefruit.Advertising.start(0);
 }
 
 static void onPairComplete(uint16_t connHandle, uint8_t authStatus) {
@@ -990,7 +992,8 @@ static void sendLive() {
   f.mount_slot_id = g_mountSlot;
   f.power_state = powerState();
   f.status_flags = (uint8_t)((g_liveAccelSatMask & 0x07) | (g_mountSlot ? 0x08 : 0) | (g_liveImpact ? 0x10 : 0) |
-                             (g_livePdmPeak ? 0x20 : 0) | (g_liveGyroSat ? 0x40 : 0));
+                             (g_livePdmPeak ? 0x20 : 0) | (g_liveGyroSat ? 0x40 : 0) |
+                             (g_radio == RADIO_NOTICE ? 0x80 : 0));  // bit 7 SLEEPING (ticket 26)
   g_liveAccelSatMask = 0;
   g_liveGyroSat = g_liveImpact = g_livePdmPeak = 0;
   f.crc8 = ksw1::crc8((const uint8_t*)&f, 23);
@@ -1179,11 +1182,11 @@ static void cmdStatus() {
   BLEConnection* c = Bluefruit.connected() ? Bluefruit.Connection(Bluefruit.connHandle()) : nullptr;
   char addr[18];
   bleAddrStr(addr);
-  Serial.printf("STATUS fw=%s ble_addr=%s paired=%d armed=%d acq=%s imu=%s flash=%s slots=%d stored=%d acked=%d next_id=%u "
+  Serial.printf("STATUS fw=%s ble_addr=%s paired=%d radio=%s armed=%d acq=%s imu=%s flash=%s slots=%d stored=%d acked=%d next_id=%u "
                 "vbat_mv=%u usb=%d charging=%d temp_c=%.2f odr_meas_hz=%.2f samples=%lu fifo_overruns=%lu "
                 "resyncs=%lu i2c_errors=%lu swings_stored=%lu swings_dropped=%lu rest_accel_g=%.3f rest_gyro_dps=%.2f "
                 "pdm_rms=%u mount=%u ble=%s mtu=%u time_ref_ms=%s sensor_us_at_ref=%lu now_us=%lu\n",
-                KSW1_FW_VERSION, addr, (int)g_paired, (int)g_armed, kAcqNames[g_acqState], g_imuOk ? "ok" : "FAIL", g_flashOk ? "ok" : "FAIL",
+                KSW1_FW_VERSION, addr, (int)g_paired, g_radio == RADIO_OFF ? "asleep" : "on", (int)g_armed, kAcqNames[g_acqState], g_imuOk ? "ok" : "FAIL", g_flashOk ? "ok" : "FAIL",
                 cfg::kNumSlots, stored, acked, g_nextSwingId, g_batteryMv, (int)g_usbPower, (int)g_charging,
                 g_tempCx100 / 100.0, (double)g_odrMeasuredHz, (unsigned long)g_sampleIdx, (unsigned long)g_fifoOverruns,
                 (unsigned long)g_fifoResyncs, (unsigned long)g_i2cErrors, (unsigned long)g_swingsStored,
@@ -1291,8 +1294,92 @@ void setup() {
   Scheduler.startLoop(acqLoop, 2048, TASK_PRIO_NORMAL, "acq");
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// Ticket 26 / REQ-IMU-008 (step 1): radio off after 20 s without motion, back on at the first motion or
+// when USB-C is plugged. Never asleep on USB, never during an armed capture, and a running transfer of
+// stored swings to a connected phone is finished first (2 min at most). Before cutting, LIVE frames carry
+// status bit 7 (SLEEPING) for 100 ms so Kinetra shows "asleep" instead of "out of range" (icon only, no
+// message). Step 2 (deep sleep: IMU wake-on-motion on INT1, MCU System ON idle, <= 25 uA) needs the LiPo
+// to measure the current.
+namespace sleepcfg {
+constexpr uint32_t kStillMs = 20000;
+constexpr uint32_t kTransferGraceMs = 120000;
+constexpr uint32_t kNoticeMs = 100;
+constexpr int32_t kAccelStepCounts = (int32_t)(0.03f / cfg::kAccelGPerLsb);  // 30 mg between two 20 ms looks
+constexpr float kGyroMotionDps = 8.0f;                                        // above the ~2 dps bias
+}  // namespace sleepcfg
+
+static uint32_t g_lastMotionMs = 0, g_noticeSinceMs = 0;
+
+static bool storedUnacked() {
+  bool any = false;
+  xSemaphoreTake(g_flashMutex, portMAX_DELAY);
+  for (int s = 0; s < cfg::kNumSlots && !any; ++s) any = g_slots[s].state == SLOT_STORED;
+  xSemaphoreGive(g_flashMutex);
+  return any;
+}
+
+static bool detectMotion() {
+  static int16_t prev[3] = {0, 0, 0};
+  int16_t a[3], g[3];
+  for (int i = 0; i < 3; ++i) {
+    a[i] = g_latest[i];
+    g[i] = g_latest[3 + i];
+  }
+  bool moved = false;
+  for (int i = 0; i < 3; ++i) {
+    if (abs((int32_t)a[i] - prev[i]) > sleepcfg::kAccelStepCounts) moved = true;
+    prev[i] = a[i];
+  }
+  const float gdps = sqrtf((float)g[0] * g[0] + (float)g[1] * g[1] + (float)g[2] * g[2]) * cfg::kGyroDpsPerLsb;
+  const AcqState st = g_acqState;
+  return moved || gdps > sleepcfg::kGyroMotionDps || st == ACQ_LOOKAHEAD || st == ACQ_POST || st == ACQ_STORING;
+}
+
+static void radioOff() {
+  Bluefruit.Advertising.restartOnDisconnect(false);
+  Bluefruit.Advertising.stop();
+  if (Bluefruit.connected()) Bluefruit.disconnect(Bluefruit.connHandle());
+  g_radio = RADIO_OFF;
+  if (Serial) Serial.println("EVT RADIO off");
+}
+
+static void radioOn() {
+  Bluefruit.Advertising.restartOnDisconnect(true);
+  g_radio = RADIO_ON;
+  advertisingSetup();  // starts advertising (fast interval first)
+  if (Serial) Serial.println("EVT RADIO on");
+}
+
+static void serviceSleep(uint32_t now) {
+  if (detectMotion()) g_lastMotionMs = now;
+  const bool usb = g_usbPower;
+  if (g_radio == RADIO_OFF) {
+    if (usb || now - g_lastMotionMs < sleepcfg::kStillMs) radioOn();
+    return;
+  }
+  const bool still = now - g_lastMotionMs >= sleepcfg::kStillMs;
+  if (usb || !still) {
+    g_radio = RADIO_ON;  // cancels a notice in progress
+    return;
+  }
+  // Swings still on the way to a connected phone: finish first, bounded.
+  const bool transferring = Bluefruit.connected() && (g_tx.active || storedUnacked());
+  if (transferring && now - g_lastMotionMs < sleepcfg::kStillMs + sleepcfg::kTransferGraceMs) return;
+  if (g_radio == RADIO_ON) {
+    if (!Bluefruit.connected()) {
+      radioOff();  // nobody to tell
+      return;
+    }
+    g_radio = RADIO_NOTICE;
+    g_noticeSinceMs = now;
+  } else if (now - g_noticeSinceMs >= sleepcfg::kNoticeMs) {
+    radioOff();
+  }
+}
+
 void loop() {
-  static uint32_t lastBattery = 0, lastMount = 0, lastLive = 0;
+  static uint32_t lastBattery = 0, lastMount = 0, lastLive = 0, lastSleep = 0;
   const uint32_t now = millis();
 
   pollSerial();
@@ -1319,6 +1406,10 @@ void loop() {
   if (now - lastLive >= 20) {  // 50 Hz LIVE frames
     lastLive = now;
     sendLive();
+  }
+  if (now - lastSleep >= 20) {  // motion / radio sleep, same 50 Hz pace as LIVE
+    lastSleep = now;
+    serviceSleep(now);
   }
   if (now - lastBattery >= 1000) {  // 1 Hz battery
     lastBattery = now;

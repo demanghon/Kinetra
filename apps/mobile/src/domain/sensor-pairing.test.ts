@@ -58,6 +58,11 @@ test("icon: one state per configured sensor, the most important wins, nothing co
   assert.equal(sensorState({ ...base, connected: false, paused: true, connecting: true }), "paused");
   assert.equal(sensorState({ ...base, connected: false, refused: true }), "alert");
   assert.equal(sensorState({ ...base, connected: false, refused: true, paused: true }), "paused");
+  assert.equal(sensorState({ ...base, connected: false, asleep: true }), "asleep");
+  assert.equal(sensorState({ ...base, connected: false, lost: true }), "lost");
+  assert.equal(sensorState({ ...base, connected: false, asleep: true, connecting: true }), "connecting");
+  assert.equal(aggregateSensorIcon(["asleep", "lost"]).kind, "lost");
+  assert.equal(aggregateSensorIcon(["absent", "asleep"]).kind, "asleep");
   assert.equal(reconnectAction(false), "freed");
   assert.equal(reconnectAction(true), "connect");
   assert.equal(reconnectAction(null), "connect");

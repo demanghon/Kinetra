@@ -126,6 +126,8 @@ function GeoTrickSheet() {
     alert: "PROBLÈME",
     connecting: "CONNEXION…",
     paused: "EN PAUSE",
+    asleep: "ENDORMI",
+    lost: "HORS DE PORTÉE",
     absent: "ENDORMI OU HORS DE PORTÉE",
     none: "",
   }[reg.icon.kind];

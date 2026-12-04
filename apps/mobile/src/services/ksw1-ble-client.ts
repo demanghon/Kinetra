@@ -72,6 +72,10 @@ export interface BleClientState {
   firmware: string | null;
   /** Last RSSI of the connected link (dBm). */
   rssi: number | null;
+  /** Ticket 26: the link ended after the sensor's SLEEPING notice (status bit 7): radio off on purpose. */
+  asleep: boolean;
+  /** The link dropped without notice (out of range, crash): auto-reconnect keeps trying. */
+  linkLost: boolean;
 }
 
 export interface Ksw1BleHandlers {
@@ -106,6 +110,10 @@ const PRIORITY_HIGH = 1 as ConnectionPriority;
 const DIS_SERVICE = "180a";
 const DIS_FIRMWARE_REV = "2a26";
 
+/** LIVE status bit 7 (ticket 26): the sensor is about to switch its radio off. */
+export const LIVE_FLAG_SLEEPING = 0x80;
+const SLEEP_NOTICE_WINDOW_MS = 2000;
+
 const STALL_MS = 1500;
 const MAX_STALLS = 6;
 const NAME_RE = /kinetra|geotrick|xiao/i;
@@ -125,6 +133,8 @@ const INITIAL: BleClientState = {
   lastSyncAt: null,
   firmware: null,
   rssi: null,
+  asleep: false,
+  linkLost: false,
 };
 
 /** BLE is Android-only in V1 (ADR-0008) and needs the dev client (native module). */
@@ -155,6 +165,7 @@ export class Ksw1BleClient {
   private reprocess = false;
   private userDisconnect = false;
   private reconnectAttempts = 0;
+  private sleepNoticeAt = 0;
   /** LIVE frames of the last few seconds, counted here (not per React render) for the health check. */
   private liveWindow: TimedLiveFrame[] = [];
 
@@ -260,7 +271,8 @@ export class Ksw1BleClient {
         .read(id, DIS_SERVICE, DIS_FIRMWARE_REV)
         .then((b) => String.fromCharCode(...b).replace(/\0+$/, ""))
         .catch(() => null);
-      this.set({ phase: "connected", firmware });
+      this.sleepNoticeAt = 0;
+      this.set({ phase: "connected", firmware, asleep: false, linkLost: false });
       await this.readIndex();
     } catch (e) {
       this.set({ phase: "error", lastError: `Connexion impossible : ${String(e)}` });
@@ -347,7 +359,7 @@ export class Ksw1BleClient {
     this.abortActive();
     if (id) await ble().disconnect(id).catch(() => {});
     this.liveWindow = [];
-    this.set({ phase: "idle", deviceId: null, deviceName: null, live: null, transfer: null, firmware: null, rssi: null });
+    this.set({ phase: "idle", deviceId: null, deviceName: null, live: null, transfer: null, firmware: null, rssi: null, asleep: false, linkLost: false });
   }
 
   async armBench() {
@@ -404,6 +416,7 @@ export class Ksw1BleClient {
         const now = Date.now();
         this.liveWindow = trimHealthWindow(this.liveWindow, now);
         this.liveWindow.push({ atMs: now, frame: f.value });
+        if (f.value.statusFlags & LIVE_FLAG_SLEEPING) this.sleepNoticeAt = now;
         this.set({ live: f.value });
       }
     }
@@ -536,8 +549,10 @@ export class Ksw1BleClient {
     this.abortActive();
     const id = this.state.deviceId;
     this.liveWindow = [];
-    this.set({ phase: "idle", live: null, transfer: null });
-    if (this.userDisconnect || !id || this.reconnectAttempts >= 3) {
+    const asleep = Date.now() - this.sleepNoticeAt < SLEEP_NOTICE_WINDOW_MS;
+    this.set({ phase: "idle", live: null, transfer: null, asleep, linkLost: !asleep && !this.userDisconnect });
+    // Asleep: its radio is off, retrying now would only wait for Android's connect timeout.
+    if (this.userDisconnect || !id || asleep || this.reconnectAttempts >= 3) {
       this.set({ deviceId: null });
       return;
     }

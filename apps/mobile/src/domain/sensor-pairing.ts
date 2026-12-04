@@ -76,14 +76,14 @@ export function pairingCandidate(reg: SensorRegistry, ignoredThisSession: boolea
 }
 
 /** One configured sensor's state, as shown by the header icon (REQ-IMU-020). */
-export type SensorIconKind = "none" | "absent" | "paused" | "connecting" | "connected" | "weak" | "lowbat" | "alert";
+export type SensorIconKind = "none" | "absent" | "asleep" | "lost" | "paused" | "connecting" | "connected" | "weak" | "lowbat" | "alert";
 
 export interface SensorIcon {
   kind: SensorIconKind;
 }
 
 /** Most important first: the header icon shows the top state among the configured sensors. */
-const ICON_PRIORITY: SensorIconKind[] = ["alert", "lowbat", "weak", "connecting", "connected", "paused", "absent"];
+const ICON_PRIORITY: SensorIconKind[] = ["alert", "lowbat", "weak", "connecting", "connected", "paused", "lost", "asleep", "absent"];
 
 export const WEAK_RSSI_DBM = -82;
 export const LOW_BATTERY_PCT = 20;
@@ -100,6 +100,10 @@ export function sensorState(input: {
   problem: boolean;
   /** Seen but keeps refusing the link (now owned by another phone). */
   refused?: boolean;
+  /** Ticket 26: radio switched off after the SLEEPING notice. */
+  asleep?: boolean;
+  /** Link dropped without notice (out of range). */
+  lost?: boolean;
 }): SensorIconKind {
   if (input.connected) {
     if (input.problem) return "alert";
@@ -110,7 +114,9 @@ export function sensorState(input: {
   if (input.paused) return "paused";
   if (input.refused) return "alert";
   if (input.connecting) return "connecting";
-  return "absent";
+  if (input.lost) return "lost";
+  if (input.asleep) return "asleep";
+  return "absent"; // not seen since the app opened: asleep or away, unknown
 }
 
 /** Aggregate of the configured sensors only (an unconfigured radar does not count); none → "none". */

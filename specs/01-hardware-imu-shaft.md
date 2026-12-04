@@ -87,7 +87,7 @@ Pour garantir réellement $1000\text{ Hz}$ et l'autonomie annoncée (corrections
 | `18..19` | `battery_mv` | `uint16` | Tension LiPo (`3000..4200 mV`, rafraîchie à $1\text{ Hz}$) |
 | `20` | `mount_slot_id` | `uint8` | Embase `1..14` (`0` = déclipsé) |
 | `21` | `power_state` | `uint8` | `0`: DeepSleep, `1`: StandbyIdle, `2`: ActiveBle, `3`: AddressLocked, `4`: BurstTx, `5`: UsbCharging |
-| `22` | `status_flags` | `uint8` | Bits `0..2`: `ACCEL_SAT_XYZ`, Bit `3`: `MOUNT_LOCKED`, Bit `4`: `IMPACT_TRIGGERED`, Bit `5`: `PDM_PEAK_DETECTED`, **Bit `6`: `GYRO_SAT_ANY`** |
+| `22` | `status_flags` | `uint8` | Bits `0..2`: `ACCEL_SAT_XYZ`, Bit `3`: `MOUNT_LOCKED`, Bit `4`: `IMPACT_TRIGGERED`, Bit `5`: `PDM_PEAK_DETECTED`, **Bit `6`: `GYRO_SAT_ANY`**, Bit `7`: `SLEEPING` (radio coupée dans ~100 ms, ticket 26) |
 | `23` | `crc8` | `uint8` | CRC-8 (polynôme `0x07`) sur octets `0..22` |
 
 ---
@@ -171,7 +171,7 @@ Conformément à [ADR-0006](../docs/adr/0006-incremental-sensor-tiers-accuracy-m
 > **When** le capteur est clipsé dans une embase `Keyed Butt-Cap Mount`, **the system shall** résoudre `mount_slot_id` $\in [1..14]$ après un anti-rebond stable de $200\text{ ms}$ (bloqué pendant $500\text{ ms}$ post-impact) et sélectionner automatiquement le `Club Profile` actif.
 
 ### `REQ-IMU-008` — Gestion d'Énergie `Wake-on-Use` ($\le 25\,\mu\text{A}$ en Veille)
-> **While** le capteur est déclipsé (`mount_slot_id == 0`) sans USB-C, ou immobile $> 20\text{ s}$ sur un club, **the system shall** couper la radio BLE (`DEEP_SLEEP_UNMOUNTED` ou `STANDBY_MOUNTED_IDLE`) et se réveiller uniquement sur interruption matérielle `GPIOTE PORT`, `LSM6DS3TR-C INT1`, ou `VBUSDETECT`.
+> **While** le capteur est déclipsé (`mount_slot_id == 0`) sans USB-C, ou immobile $> 20\text{ s}$ sur un club, **the system shall** couper la radio BLE (`DEEP_SLEEP_UNMOUNTED` ou `STANDBY_MOUNTED_IDLE`) et se réveiller uniquement sur interruption matérielle `GPIOTE PORT`, `LSM6DS3TR-C INT1`, ou `VBUSDETECT`. *Précisions (ticket 26)* : jamais de veille tant que l'USB-C est branché ni pendant une capture armée ; un transfert de coups vers le téléphone connecté est terminé d'abord ($\le 2\text{ min}$) ; juste avant la coupure, les trames LIVE portent le bit `SLEEPING` pendant $100\text{ ms}$ pour que l'application affiche « endormi » plutôt que « hors de portée », sur l'icône seulement, sans notification.
 
 ### `REQ-IMU-009` — Charge Sécurisée $50\text{ mA}$ (`BQ25101`) & Télémétrie Batterie
 > **When** le capteur est actif ou branché en USB-C, **the system shall** limiter la charge du `BQ25101` à $50\text{ mA}$ via la macro BSP officielle et publier à $1\text{ Hz}$ `battery_mv`, `battery_percent`, `charging_state` (incluant `SWITCH_OFF_DURING_CHARGE_WARNING`), `estimated_remaining_play_hours` et `estimated_minutes_to_full`.

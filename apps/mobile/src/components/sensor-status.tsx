@@ -17,6 +17,8 @@ import type { SensorIconKind } from "../domain/sensor-pairing.ts";
 const LABEL: Record<SensorIconKind, string> = {
   none: "Aucun capteur configuré",
   absent: "Capteur absent (endormi ou hors de portée)",
+  asleep: "Capteur endormi",
+  lost: "Capteur hors de portée",
   paused: "Capteur en pause",
   connecting: "Connexion au capteur…",
   connected: "Capteur connecté",
@@ -48,8 +50,9 @@ export function SensorStatusIcon({ size = 22 }: { size?: number }) {
   const k = icon.kind;
   const main = k === "alert" ? palette.crimsonAlert : k === "weak" ? palette.signalText : k === "connecting" ? palette.cobaltPrimary : k === "connected" || k === "lowbat" ? ok : mute;
   const filled = k === "connected" || k === "lowbat" || k === "weak" || k === "alert";
-  const inner = k === "absent" || k === "paused" ? line : main;
-  const outer = k === "absent" || k === "paused" || k === "weak" ? line : main;
+  const pale = k === "absent" || k === "paused" || k === "asleep" || k === "lost";
+  const inner = pale ? line : main;
+  const outer = pale || k === "weak" ? line : main;
   const dash = k === "connecting" ? "1.6 2.2" : undefined;
   return (
     <Pressable
@@ -79,6 +82,13 @@ export function SensorStatusIcon({ size = 22 }: { size?: number }) {
           <>
             <Line x1={4} y1={20} x2={20} y2={4} stroke={halo} strokeWidth={4.2} strokeLinecap="round" />
             <Line x1={4} y1={20} x2={20} y2={4} stroke={mute} strokeWidth={1.8} strokeLinecap="round" />
+          </>
+        ) : null}
+        {k === "asleep" ? <Path d="M7.6 11.6h4.8l-4.8 4.8h4.8" fill="none" stroke={mute} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" /> : null}
+        {k === "lost" ? (
+          <>
+            <Line x1={14} y1={1.6} x2={22.4} y2={10} stroke={halo} strokeWidth={4} strokeLinecap="round" />
+            <Line x1={14} y1={1.6} x2={22.4} y2={10} stroke={mute} strokeWidth={1.7} strokeLinecap="round" />
           </>
         ) : null}
         {k === "lowbat" ? <Circle cx={4.6} cy={5} r={3.5} fill={palette.signalText} stroke={halo} strokeWidth={1.4} /> : null}

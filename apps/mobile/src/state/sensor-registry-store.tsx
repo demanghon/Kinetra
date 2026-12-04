@@ -260,6 +260,8 @@ export function SensorRegistryProvider({ children }: { children: React.ReactNode
           usbPowered: externallyPowered(ble?.live),
           problem: healthBad || firmwareOutdated,
           refused,
+          asleep: ble?.asleep ?? false,
+          lost: ble?.linkLost ?? false,
         }),
       ]
     : [];
