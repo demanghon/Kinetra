@@ -39,7 +39,7 @@ export function SensorUsbProvider({ children }: { children: React.ReactNode }) {
     if (!updater || updater.isBusy()) return;
     const device = updater.findSensor();
     if (!device) {
-      if (!opts.auto) setState((s) => ({ ...s, phase: "error", message: "Aucun capteur branché en USB-C" }));
+      if (!opts.auto) setState((s) => ({ ...s, phase: "absent", message: "Reliez le capteur au téléphone par un câble USB-C (le bilan de santé Bluetooth n'en a pas besoin)." }));
       return;
     }
     seen.current.add(device.deviceName);

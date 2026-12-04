@@ -36,6 +36,8 @@ export interface BundledFirmware {
 
 export type UsbUpdatePhase =
   | "idle"
+  /** Manual check with no sensor on the USB port (informational, not an error). */
+  | "absent"
   | "permission"
   | "checking"
   | "countdown"

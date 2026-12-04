@@ -32,6 +32,7 @@ import {
   type Ksw1Header,
   type LiveFrame,
 } from "../domain/ksw1-protocol.ts";
+import { trimHealthWindow, type TimedLiveFrame } from "../domain/sensor-health.ts";
 
 export type BlePhase =
   | "idle"
@@ -141,9 +142,16 @@ export class Ksw1BleClient {
   private reprocess = false;
   private userDisconnect = false;
   private reconnectAttempts = 0;
+  /** LIVE frames of the last few seconds, counted here (not per React render) for the health check. */
+  private liveWindow: TimedLiveFrame[] = [];
 
   constructor(handlers: Ksw1BleHandlers) {
     this.handlers = handlers;
+  }
+
+  /** Every LIVE frame received in the health window, with its arrival time. */
+  liveFrames(): TimedLiveFrame[] {
+    return this.liveWindow;
   }
 
   getState(): BleClientState {
@@ -245,6 +253,7 @@ export class Ksw1BleClient {
     this.userDisconnect = true;
     this.abortActive();
     if (id) await ble().disconnect(id).catch(() => {});
+    this.liveWindow = [];
     this.set({ phase: "idle", deviceId: null, deviceName: null, live: null, transfer: null });
   }
 
@@ -298,7 +307,12 @@ export class Ksw1BleClient {
     else if (ch === INDEX) this.onIndex(value);
     else if (ch === LIVE) {
       const f = parseLiveFrame(value);
-      if (f.ok) this.set({ live: f.value });
+      if (f.ok) {
+        const now = Date.now();
+        this.liveWindow = trimHealthWindow(this.liveWindow, now);
+        this.liveWindow.push({ atMs: now, frame: f.value });
+        this.set({ live: f.value });
+      }
     }
   }
 
@@ -428,6 +442,7 @@ export class Ksw1BleClient {
   private async onDisconnected() {
     this.abortActive();
     const id = this.state.deviceId;
+    this.liveWindow = [];
     this.set({ phase: "idle", live: null, transfer: null });
     if (this.userDisconnect || !id || this.reconnectAttempts >= 3) {
       this.set({ deviceId: null });

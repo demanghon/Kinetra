@@ -31,6 +31,8 @@ function describe(s: UsbUpdateState): { icon: Icon; title: string; tone: "ok" | 
       return { icon: "chip", title: "Mise à jour du capteur — ne débranchez pas", tone: "warn" };
     case "verifying":
       return { icon: "progress-check", title: "Vérification…", tone: "work" };
+    case "absent":
+      return { icon: "usb-port", title: "Aucun capteur branché en USB-C", tone: "work" };
     case "done":
       return { icon: "check-circle", title: "Capteur mis à jour", tone: "ok" };
     case "up_to_date":
@@ -65,7 +67,7 @@ export function SensorUsbBanner() {
   const { phase } = state;
 
   useEffect(() => {
-    if (phase !== "done" && phase !== "up_to_date") return;
+    if (phase !== "done" && phase !== "up_to_date" && phase !== "absent") return;
     const t = setTimeout(dismiss, 5000);
     return () => clearTimeout(t);
   }, [phase, dismiss]);
@@ -100,7 +102,7 @@ export function SensorFirmwareCard() {
   const { resolvedTheme } = useKinetra();
   const { palette } = resolvedTheme;
   const { available, bundledVersion, state, checkNow } = useSensorUsb();
-  const busy = state.phase !== "idle" && state.phase !== "done" && state.phase !== "up_to_date" && state.phase !== "error";
+  const busy = state.phase !== "idle" && state.phase !== "done" && state.phase !== "up_to_date" && state.phase !== "error" && state.phase !== "absent";
 
   return (
     <KinetraCard>
