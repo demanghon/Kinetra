@@ -15,6 +15,8 @@ import {
   TRIPOD_THRESHOLDS,
   evaluateTripodAlignment,
 } from "../domain/tripod-calibration.ts";
+import { KinetraCameraView, useVideoMode, zoomForLens } from "../components/swing-camera.tsx";
+import { choiceId, modeId, modeLabel } from "../domain/video-mode.ts";
 
 export default function CalibrateScreen() {
   // `next=bench`: opened from a Bench Test Series, return to it instead of the practice session.
@@ -23,15 +25,12 @@ export default function CalibrateScreen() {
   const {
     cameraPlacement,
     setCameraPlacement,
-    cameraLens,
-    setCameraLens,
     detectedAngle,
     setDetectedAngle,
     setCalibrationTilt,
     cueFlashEnabled,
     resumeSession,
     golferProfile,
-    activeBagClub,
   } = useKinetra();
   // REQ-SYNC-011 — the declared height is the metric reference of the session.
   const scaleOk = hasMetricScale(golferProfile);
@@ -54,6 +53,10 @@ export default function CalibrateScreen() {
   const isRear = cameraPlacement !== "front";
   const facing = isRear ? "back" : "front";
   const isDtl = detectedAngle === "dtl";
+  // Ticket 23: lens + frame rate chosen together (auto: 1× at the fastest rate the light allows).
+  const video = useVideoMode(facing);
+  const lens = isRear ? video.lens : "1x";
+  const [modeOpen, setModeOpen] = useState<boolean>(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -194,12 +197,27 @@ export default function CalibrateScreen() {
     <View style={styles.root}>
       {/* Layer 1: Single stable CameraX Preview Surface in video mode (NO key={facing}) */}
       <View style={styles.cameraLayer}>
-        {permission?.granted && isFocused ? (
+        {permission?.granted && isFocused && KinetraCameraView ? (
+          <KinetraCameraView
+            style={styles.cameraFill}
+            facing={facing}
+            zoom={zoomForLens(facing, lens)}
+            fps={video.mode?.fps ?? 0}
+            quality={video.mode?.quality ?? "FHD"}
+            highSpeed={video.mode?.highSpeed ?? false}
+            torch={isRear && torchFlash}
+            mute
+            onModes={video.onModes}
+            onLight={video.onLight}
+            onCameraReady={() => setCameraError(null)}
+            onCameraError={(e) => setCameraError(e.nativeEvent.message)}
+          />
+        ) : permission?.granted && isFocused ? (
           <CameraView
             style={styles.cameraFill}
             facing={facing}
             mode="video"
-            zoom={isRear && cameraLens === "1x" ? 0.04 : 0}
+            zoom={isRear && lens === "1x" ? 0.04 : 0}
             enableTorch={isRear && torchFlash}
             onCameraReady={() => setCameraError(null)}
             onMountError={(e) => {
@@ -364,7 +382,7 @@ export default function CalibrateScreen() {
                 style={[styles.angleSegBtn, isDtl && styles.angleSegActive]}
               >
                 <Text style={[styles.angleSegText, isDtl && styles.angleSegTextActive]}>
-                  Profil · DTL
+                  DTL
                 </Text>
               </Pressable>
               <Pressable
@@ -374,20 +392,98 @@ export default function CalibrateScreen() {
                 style={[styles.angleSegBtn, !isDtl && styles.angleSegActive]}
               >
                 <Text style={[styles.angleSegText, !isDtl && styles.angleSegTextActive]}>
-                  Face · FO
+                  Face
                 </Text>
               </Pressable>
             </View>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Basculer caméra arrière ou frontale"
-              onPress={() => setCameraPlacement(isRear ? "front" : "rear")}
-              style={({ pressed }) => [styles.circleBtn, pressed && styles.pressed]}
-            >
-              <MaterialCommunityIcons name="camera-flip-outline" size={20} color="#F8FAFC" />
-            </Pressable>
+            {/* Camera pill: flip | lens | frame rate (ticket 23) */}
+            <View style={styles.camPill}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={isRear ? "Passer à la caméra frontale" : "Passer à la caméra arrière"}
+                onPress={() => setCameraPlacement(isRear ? "front" : "rear")}
+                style={({ pressed }) => [styles.flipBtn, pressed && styles.pressed]}
+              >
+                <MaterialCommunityIcons name="camera-flip-outline" size={16} color="rgba(248,250,252,0.86)" />
+              </Pressable>
+              {KinetraCameraView ? (
+                <>
+                  <View style={styles.pillSep} />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Objectif et cadence vidéo, voir les choix"
+                    accessibilityState={{ expanded: modeOpen }}
+                    onPress={() => setModeOpen((o) => !o)}
+                    style={[styles.fpsBtn, modeOpen && styles.fpsBtnOpen]}
+                  >
+                    {video.auto ? <Text style={styles.autoTag}>AUTO</Text> : null}
+                    <Text style={[styles.lensBadge, lens === "0.5x" && styles.lensBadgeWide, !isRear && styles.lensBadgeFront]}>
+                      {isRear ? (lens === "0.5x" ? "0.5×" : "1×") : "Frontale"}
+                    </Text>
+                    {!video.auto && video.explanation.warn ? <View style={styles.warnDot} /> : null}
+                    <Text style={styles.fpsText}>{video.mode ? modeLabel(video.mode) : "…"}</Text>
+                    <MaterialCommunityIcons name={modeOpen ? "chevron-up" : "chevron-down"} size={14} color="rgba(248,250,252,0.6)" />
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  <View style={styles.pillSep} />
+                  <Text style={styles.frontLabel}>{isRear ? "Arrière" : "Frontale"}</Text>
+                </>
+              )}
+            </View>
           </View>
+
+          {modeOpen && KinetraCameraView ? (
+            <View style={styles.modeBubble}>
+              <View style={styles.chipRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: video.auto }}
+                  onPress={() => video.choose("auto")}
+                  style={[styles.modeChip, video.auto && styles.modeChipOn]}
+                >
+                  <Text style={[styles.modeChipText, video.auto && styles.modeChipTextOn]}>AUTO</Text>
+                </Pressable>
+              </View>
+              <View style={styles.bubbleDivider} />
+              {video.rows.map((r) => (
+                <View key={r.lens} style={styles.lensRow}>
+                  <View style={styles.lensRowLabel}>
+                    <Text style={styles.lensRowName}>{isRear ? (r.lens === "0.5x" ? "0.5×" : "1×") : "Frontale"}</Text>
+                    {isRear ? <Text style={styles.lensRowHint}>{r.lens === "0.5x" ? "grand angle" : "standard"}</Text> : null}
+                  </View>
+                  <View style={styles.chipRow}>
+                    {r.offered.map((m) => {
+                      const id = choiceId(r.lens, m);
+                      const current = video.mode !== null && r.lens === lens && modeId(m) === modeId(video.mode);
+                      const on = !video.auto && current;
+                      const hint = video.auto && current;
+                      const wide = on && r.lens === "0.5x";
+                      return (
+                        <Pressable
+                          key={id}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: on }}
+                          onPress={() => video.choose(id)}
+                          style={[styles.modeChip, on && styles.modeChipOn, wide && styles.modeChipWide, hint && styles.modeChipHint]}
+                        >
+                          <Text style={[styles.modeChipText, on && styles.modeChipTextOn, hint && styles.modeChipTextHint]}>
+                            {modeLabel(m)}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ))}
+              <Text style={[styles.modeReason, video.explanation.warn && styles.modeReasonWarn]}>
+                {!video.auto && video.explanation.warn ? "● " : ""}
+                {video.explanation.text}
+              </Text>
+            </View>
+          ) : null}
 
           {cameraError ? (
             <View style={styles.camErrorBanner}>
@@ -396,77 +492,8 @@ export default function CalibrateScreen() {
           ) : null}
         </View>
 
-        {/* Bottom Dock: Lens 0.5x/1x + Camera/FPS chip + Single Centered CTA */}
+        {/* Bottom Dock: single CTA (ticket 23: profile, club and fps badge removed) */}
         <View style={styles.bottomHud}>
-          <View style={styles.metaRow}>
-            {isRear ? (
-              <View style={styles.lensGroup}>
-                {(
-                  [
-                    { id: "0.5x", label: "0.5×" },
-                    { id: "1x", label: "1×" },
-                  ] as const
-                ).map((lens) => {
-                  const active = cameraLens === lens.id;
-                  return (
-                    <Pressable
-                      key={lens.id}
-                      accessibilityRole="button"
-                      onPress={() => setCameraLens(lens.id)}
-                      style={[styles.lensBtn, active && styles.lensBtnActive]}
-                    >
-                      <Text style={[styles.lensText, active && styles.lensTextActive]}>
-                        {lens.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null}
-
-            <View
-              style={[
-                styles.camBadgeMicro,
-                {
-                  borderColor: levelOk
-                    ? "rgba(56, 189, 248, 0.58)"
-                    : "rgba(255, 122, 47, 0.45)",
-                },
-              ]}
-            >
-              {levelOk ? (
-                <MaterialCommunityIcons name="check" size={13} color="#38BDF8" />
-              ) : (
-                <View style={styles.warnDot} />
-              )}
-              <Text
-                style={[
-                  styles.camBadgeText,
-                  { color: levelOk ? "#BAE6FD" : "rgba(248, 250, 252, 0.88)" },
-                ]}
-              >
-                {isRear ? "ARRIÈRE · 120 FPS" : "FRONTALE · 60 FPS"}
-              </Text>
-            </View>
-          </View>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push({ pathname: "/bag", params: { tab: "profil" } })}
-            style={[styles.scaleChip, { borderColor: scaleOk ? "rgba(56, 189, 248, 0.5)" : "rgba(255, 122, 47, 0.7)" }]}
-          >
-            <MaterialCommunityIcons
-              name={scaleOk ? "human-male-height" : "alert-circle-outline"}
-              size={15}
-              color={scaleOk ? "#7DD3FC" : "#FDBA74"}
-            />
-            <Text style={[styles.scaleChipText, { color: scaleOk ? "#E0F2FE" : "#FED7AA" }]} numberOfLines={1}>
-              {scaleOk
-                ? `Échelle ${golferProfile.heightCm} cm · ${golferProfile.handedness === "left" ? "gaucher" : "droitier"}${activeBagClub ? ` · ${activeBagClub.name}` : ""}`
-                : "Renseignez votre taille pour mesurer en cm ›"}
-            </Text>
-          </Pressable>
-
           <Pressable
             accessibilityRole="button"
             disabled={!levelOk}
@@ -503,20 +530,6 @@ export default function CalibrateScreen() {
 }
 
 const styles = StyleSheet.create({
-  scaleChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "center",
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginBottom: 10,
-    backgroundColor: "rgba(2, 6, 23, 0.55)",
-    maxWidth: "92%",
-  },
-  scaleChipText: { fontSize: 12.5, fontWeight: "700" },
   root: { flex: 1, backgroundColor: "#090D14" },
   cameraLayer: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   cameraFill: { flex: 1 },
@@ -566,9 +579,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   circleBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: "rgba(11, 15, 24, 0.62)",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.18)",
@@ -586,8 +599,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   angleSegBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 999,
   },
   angleSegActive: {
@@ -618,57 +631,80 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingBottom: 6,
   },
-  metaRow: {
+  camPill: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
-  lensGroup: {
-    flexDirection: "row",
     padding: 3,
+    gap: 1,
     borderRadius: 999,
     backgroundColor: "rgba(11, 15, 24, 0.64)",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.16)",
-    gap: 2,
   },
-  lensBtn: {
+  flipBtn: { width: 28, height: 26, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  pillSep: { width: 1, height: 16, marginHorizontal: 4, backgroundColor: "rgba(255,255,255,0.22)" },
+  frontLabel: { paddingHorizontal: 8, color: "rgba(248,250,252,0.86)", fontSize: 11.5, fontWeight: "800" },
+  fpsBtn: { flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingLeft: 6, paddingRight: 9, borderRadius: 999 },
+  fpsBtnOpen: { backgroundColor: "rgba(255,255,255,0.12)" },
+  autoTag: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 6,
+    overflow: "hidden",
+    backgroundColor: "rgba(56,189,248,0.18)",
+    color: "#7DD3FC",
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+  },
+  fpsText: { color: "#F8FAFC", fontSize: 11.5, fontWeight: "800" },
+  modeBubble: {
+    gap: 10,
+    padding: 10,
+    borderRadius: 20,
+    backgroundColor: "rgba(11, 15, 24, 0.86)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.16)",
+  },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  modeChip: {
+    height: 32,
     paddingHorizontal: 12,
-    paddingVertical: 5,
     borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.16)",
+    justifyContent: "center",
   },
-  lensBtnActive: {
+  modeChipOn: { backgroundColor: "#2563EB", borderColor: "#2563EB" },
+  modeChipHint: { borderColor: "rgba(56,189,248,0.7)" },
+  modeChipText: { color: "rgba(248,250,252,0.8)", fontSize: 11.5, fontWeight: "800" },
+  modeChipTextOn: { color: "#FFFFFF" },
+  modeChipTextHint: { color: "#BAE6FD" },
+  modeReason: { paddingHorizontal: 4, color: "rgba(226,232,240,0.78)", fontSize: 12, lineHeight: 17, fontWeight: "600" },
+  modeReasonWarn: { color: "#FED7AA" },
+  bubbleDivider: { height: 1, marginHorizontal: 2, backgroundColor: "rgba(255,255,255,0.1)" },
+  lensRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  lensRowLabel: { width: 76, paddingLeft: 4 },
+  lensRowName: { color: "#F8FAFC", fontSize: 13, fontWeight: "800" },
+  lensRowHint: { color: "rgba(226,232,240,0.6)", fontSize: 10.5, fontWeight: "600" },
+  modeChipWide: { backgroundColor: "#9333EA", borderColor: "#9333EA" },
+  lensBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 8,
+    overflow: "hidden",
     backgroundColor: "#2563EB",
-  },
-  lensText: {
-    color: "rgba(248, 250, 252, 0.76)",
-    fontSize: 11.5,
+    color: "#FFFFFF",
+    fontSize: 10.5,
     fontWeight: "800",
   },
-  lensTextActive: {
-    color: "#FFFFFF",
-  },
-  camBadgeMicro: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(11, 15, 24, 0.64)",
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-  },
+  lensBadgeWide: { backgroundColor: "#9333EA" },
+  lensBadgeFront: { backgroundColor: "rgba(148,163,184,0.35)" },
   warnDot: {
     width: 7,
     height: 7,
     borderRadius: 4,
     backgroundColor: "#FF7A2F",
-  },
-  camBadgeText: {
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.6,
   },
   startCta: {
     width: "100%",

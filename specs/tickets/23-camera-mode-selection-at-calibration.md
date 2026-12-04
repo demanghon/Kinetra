@@ -26,13 +26,22 @@
 ## Écran de calibrage (maquette validée)
 
 - [ ] Barre du haut, sur une seule ligne : croix (ferme le calibrage, comme aujourd'hui) · angle de vue « DTL / Face » · pilule caméra.
-- [ ] Pilule caméra : bascule arrière / frontale | objectif 0.5× / 1× (masqué en frontale, remplacé par « Frontale ») | cadence (« AUTO 120 fps » en auto, « 240 fps » en manuel). Le bouton de bascule séparé en haut à droite disparaît.
-- [ ] Toucher la cadence ouvre une petite bulle sous la barre du haut : une ligne de choix « AUTO · 240 · 120 · 60 · 4K · 60 · 30 · 4K » (seulement les modes possibles), le choix auto entouré quand AUTO est actif, et la phrase d'explication en dessous.
-- [ ] Toucher un mode passe en manuel ; toucher AUTO revient au mode auto. Un choix est retenu par caméra et par objectif et enregistré avec le calibrage (caméra, objectif, zoom, mode auto ou manuel, résolution, cadence).
-- [ ] En manuel, un choix risqué met un point orange à côté de la cadence dans la pilule, et la bulle dit pourquoi (« Lumière faible : à 240 fps l'image sera sombre. », « Moins précis au downswing. » sous 60 fps).
+- [ ] Pilule caméra (maquette v2 validée le 2026-12-04, objectif et cadence réunis) : icône de bascule arrière / frontale | « AUTO 1× 240 fps » en auto, « 0.5× 60 fps » en manuel, « Frontale 60 fps » en frontale. Plus de boutons 0.5× / 1× séparés : l'objectif fait partie du choix, car le grand angle ne filme qu'à 60 fps.
+- [ ] Toucher la pilule ouvre une petite bulle sous la barre du haut : AUTO, puis une ligne par objectif avec seulement les cadences possibles (« 1× standard : 240 · 120 · 60 fps », « 0.5× grand angle : 60 fps », une seule ligne « Frontale » en frontale), le choix auto entouré quand AUTO est actif, et la phrase d'explication en dessous.
+- [ ] Mode auto : toujours l'objectif 1×, à la cadence la plus haute que la lumière permet ; le grand angle n'est jamais choisi automatiquement. Toucher une cadence passe en manuel (objectif et cadence d'un coup) ; toucher AUTO revient au 1× auto. Le choix est retenu par côté (arrière, frontale) ; l'objectif, le mode et la résolution obtenus sont enregistrés avec le calibrage.
+- [ ] En manuel, un choix risqué met un point orange à côté de la cadence dans la pilule, et la bulle dit pourquoi (« Lumière faible : à 240 fps l'image sera sombre. », « Grand angle : 60 fps au maximum, moins précis au downswing. AUTO revient au 1× à 240 fps. »).
 - [ ] Retirés de l'écran de calibrage : la puce d'échelle (taille du joueur, droitier / gaucher), le fer actif et le badge figé « ARRIÈRE · 120 FPS ». La taille reste dans le profil pour les mesures en cm.
 - [ ] En bas, seulement « Démarrer la séance » (et « Ignorer (test sans trépied) » quand le niveau n'est pas bon, comme aujourd'hui).
 
 ## Mesures
 
+- [x] 2026-12-04, Pixel 9 Pro : CameraX 1.6 (`Recorder.getHighSpeedVideoCapabilities`) ne trouve aucun mode au-delà de 60 fps. Modes vus au calibrage : 60 · 4K, 60, 60 · 720p, 30 · 4K, 30, 30 · 720p à l'arrière, 60, 60 · 720p, 30, 30 · 720p en frontale. Pourtant Camera2 annonce `CONSTRAINED_HIGH_SPEED_VIDEO` jusqu'à 240 fps sur les caméras arrière 0, 2, 3, 5 et 9 (pas sur les frontales). Décision (2026-12-04) : rester à 60 fps pour l'instant ; le 120/240 passerait par une session Camera2 haute vitesse directe (à creuser plus tard). Le mode auto choisit donc entre 60 et 30 fps sur ce téléphone.
+
+- [x] 2026-12-04, Pixel 9 Pro, 120/240 fps par une session Camera2 haute vitesse directe : le pilote caméra (HAL Lyric) se bloque puis est tué par son watchdog (« GraphRunner watchdog fired ») dans trois cas, tous corrigés et vérifiés sur le téléphone (7 bascules de cadence, 8 bascules arrière / frontale, 2 sorties de l'appli, 1 clip de 4,4 s à 240 fps : 1064 images, son compris, aucun plantage) :
+  - aperçu (TextureView) à une autre taille que la vidéo : la TextureView impose sa taille au tampon, il faut la remettre à 1920×1080 avant la session et à chaque changement de taille ;
+  - fermeture avec des images en vol : arrêter la rafale, attendre `onReady` puis fermer, et ne rouvrir la caméra (CameraX ou haute vitesse) qu'après `onClosed` ;
+  - sortie de l'appli : fermer la session haute vitesse à `ON_PAUSE` (CameraX le fait seul).
+  Un arrêt brutal de l'appli en 240 fps (installation, fermeture forcée) fait encore planter le pilote, qui redémarre en ~5 s.
+
+- [ ] À tester par l'utilisateur sur le Pixel 9 Pro (correctif du 2026-12-04 non vérifié) : calibrage en 240 fps → « Démarrer la séance » (ou « Ignorer ») → filmer un coup, plusieurs fois. Avant le correctif, la vue d'aperçu reprenait la taille de l'écran (960×2142) au passage à la séance et Android refusait la session (« Surface size 960x2142 is not part of the high speed supported size list »), ce qui faisait planter l'appli. La session est maintenant créée sur le fil principal juste après avoir reposé la taille 1920×1080, et un refus repasse à 60 fps avec un message au lieu de planter.
 - [ ] Sur le Pixel 9 Pro : modes proposés par caméra et objectif, cadence obtenue pour chacun en intérieur et dehors, choix du mode auto dans les deux cas, taille d'un clip de 8 s, analyse ticket 20 sur un clip 1080p 240 fps.

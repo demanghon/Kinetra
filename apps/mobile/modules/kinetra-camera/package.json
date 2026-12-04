@@ -1,0 +1,7 @@
+{
+  "name": "kinetra-camera",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "description": "Kinetra — swing camera (CameraX): modes offered by the phone, 60/120/240 fps capture, light measurement, measured frame rate of each clip. No network."
+}

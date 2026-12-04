@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
+import type { CameraKey, Facing, VideoMode, VideoModeChoices } from "../domain/video-mode.ts";
 import { INITIAL_SHOT_TELEMETRY, KINETRA_BAG_14_CLUBS, buildTrajectoryCurve } from "../data/telemetryPresets.ts";
 import {
   ALL_DETAIL_METRIC_IDS,
@@ -194,6 +195,12 @@ interface KinetraContextValue {
   setCameraPlacement: (p: CameraPlacement) => void;
   cameraLens: "0.5x" | "1x";
   setCameraLens: (l: "0.5x" | "1x") => void;
+  /** Ticket 23: per camera side, "auto" (default) or a manual lens + mode ("1x:240@FHD", "0.5x:60@FHD"). */
+  videoModeChoices: VideoModeChoices;
+  setVideoModeChoice: (facing: Facing, choice: string) => void;
+  /** Ticket 23: mode to film with per camera + lens, as resolved at calibration (auto or manual). */
+  calibratedVideoModes: Partial<Record<CameraKey, VideoMode>>;
+  setCalibratedVideoMode: (key: CameraKey, mode: VideoMode) => void;
   detectedAngle: CameraAngle;
   setDetectedAngle: (a: CameraAngle) => void;
   calibrationTilt: TripodCalibrationSnapshot;
@@ -263,6 +270,8 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
   const [devices, setDevices] = useState<DevicesState>({ camera: true, imu: false, radar: false });
   const [cameraPlacement, setCameraPlacementState] = useState<CameraPlacement>("rear");
   const [cameraLens, setCameraLensState] = useState<"0.5x" | "1x">("0.5x");
+  const [videoModeChoices, setVideoModeChoices] = useState<VideoModeChoices>({});
+  const [calibratedVideoModes, setCalibratedVideoModes] = useState<Partial<Record<CameraKey, VideoMode>>>({});
   const [detectedAngle, setDetectedAngleState] = useState<CameraAngle>("dtl");
   const [calibrationTilt, setCalibrationTilt] = useState<TripodCalibrationSnapshot>({
     rollDeg: 0,
@@ -332,6 +341,8 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
           if (p.ballType) setBallTypeState(p.ballType);
           if (p.cameraPlacement) setCameraPlacementState(p.cameraPlacement);
           if (p.cameraLens) setCameraLensState(p.cameraLens);
+          if (p.videoModeChoices && typeof p.videoModeChoices === "object") setVideoModeChoices(p.videoModeChoices);
+          if (p.calibratedVideoModes && typeof p.calibratedVideoModes === "object") setCalibratedVideoModes(p.calibratedVideoModes);
           if (p.detectedAngle) setDetectedAngleState(p.detectedAngle);
           if (p.screenDisplayMode) setScreenDisplayModeState(p.screenDisplayMode);
           if (typeof p.cueFlashEnabled === "boolean") setCueFlashEnabled(p.cueFlashEnabled);
@@ -384,6 +395,8 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
         ballType,
         cameraPlacement,
         cameraLens,
+        videoModeChoices,
+        calibratedVideoModes,
         detectedAngle,
         screenDisplayMode,
         cueFlashEnabled,
@@ -398,6 +411,8 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
     ballType,
     cameraPlacement,
     cameraLens,
+    videoModeChoices,
+    calibratedVideoModes,
     detectedAngle,
     screenDisplayMode,
     cueFlashEnabled,
@@ -748,6 +763,18 @@ export function KinetraProvider({ children }: { children: React.ReactNode }) {
       hapticTick();
       setCameraLensState(l);
     },
+    videoModeChoices,
+    setVideoModeChoice: (facing, choice) => {
+      hapticTick();
+      setVideoModeChoices((prev) => ({ ...prev, [facing]: choice }));
+    },
+    calibratedVideoModes,
+    setCalibratedVideoMode: (key, mode) =>
+      setCalibratedVideoModes((prev) => {
+        const cur = prev[key];
+        if (cur && cur.fps === mode.fps && cur.quality === mode.quality && cur.highSpeed === mode.highSpeed) return prev;
+        return { ...prev, [key]: mode };
+      }),
     detectedAngle,
     setDetectedAngle: (a) => {
       hapticTick();

@@ -10,6 +10,10 @@ import React, { forwardRef, useImperativeHandle, useRef, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from "expo-camera";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import type { KinetraCameraHandle } from "../../modules/kinetra-camera/index.ts";
+import { FALLBACK_MODE, KinetraCameraView, zoomForLens } from "./swing-camera.tsx";
+import { cameraKey } from "../domain/video-mode.ts";
+import { useKinetra } from "../state/kinetra-store.tsx";
 
 const MAX_CLIP_S = 8;
 
@@ -27,12 +31,26 @@ export const SwingRecorder = forwardRef<
     blackout: boolean;
     disabled?: boolean;
     /** Wall-clock bounds of the recording (phone Unix ms) for IMU / reference alignment (test mode). */
-    onClip: (clip: { uri: string; isDrySwing: boolean; startedAtMs: number; stoppedAtMs: number; hasAudio: boolean }) => void;
+    onClip: (clip: {
+      uri: string;
+      isDrySwing: boolean;
+      startedAtMs: number;
+      stoppedAtMs: number;
+      hasAudio: boolean;
+      /** Ticket 23: frame rate asked for vs measured on the file (native camera only). */
+      video?: { requestedFps: number; measuredFps: number; width: number; height: number };
+    }) => void;
     onRecordingChange?: (kind: RecordingKind) => void;
     accent: string;
   }
 >(function SwingRecorder({ facing, blackout, disabled, onClip, onRecordingChange, accent }, ref) {
   const camRef = useRef<CameraView>(null);
+  const nativeRef = useRef<KinetraCameraHandle>(null);
+  const { cameraLens, calibratedVideoModes } = useKinetra();
+  const lens = facing === "back" ? cameraLens : "1x";
+  // Ticket 23: the mode resolved at calibration for this camera + lens (auto or manual).
+  const mode = calibratedVideoModes[cameraKey(facing, lens)] ?? FALLBACK_MODE;
+  const [slowNote, setSlowNote] = useState<string | null>(null);
   const [camPerm, requestCam] = useCameraPermissions();
   const [micPerm, requestMic] = useMicrophonePermissions();
   const [ready, setReady] = useState(false);
@@ -45,13 +63,34 @@ export const SwingRecorder = forwardRef<
 
   async function start(kind: "real" | "dry") {
     if (recording) {
-      camRef.current?.stopRecording();
+      if (KinetraCameraView) nativeRef.current?.stopRecording().catch(() => {});
+      else camRef.current?.stopRecording();
       return;
     }
     if (!ready || disabled) return;
     setError(null);
     setRecording(kind);
     try {
+      if (KinetraCameraView) {
+        const clip = await nativeRef.current?.startRecording(MAX_CLIP_S);
+        if (clip?.uri) {
+          const { requestedFps, measuredFps, width, height } = clip;
+          setSlowNote(
+            requestedFps > 0 && measuredFps > 0 && measuredFps < requestedFps * 0.9
+              ? `Filmé à ${Math.round(measuredFps)} fps au lieu de ${requestedFps} : sans doute trop peu de lumière.`
+              : null
+          );
+          onClip({
+            uri: clip.uri,
+            isDrySwing: kind === "dry",
+            startedAtMs: clip.startedAtMs,
+            stoppedAtMs: clip.stoppedAtMs,
+            hasAudio: clip.hasAudio,
+            video: { requestedFps, measuredFps, width, height },
+          });
+        }
+        return;
+      }
       const startedAtMs = Date.now();
       const video = await camRef.current?.recordAsync({ maxDuration: MAX_CLIP_S });
       if (video?.uri) {
@@ -80,19 +119,36 @@ export const SwingRecorder = forwardRef<
   return (
     <View style={blackout ? StyleSheet.absoluteFill : null}>
       <View style={[styles.camBox, blackout && StyleSheet.absoluteFill]}>
-        <CameraView
-          ref={camRef}
-          style={StyleSheet.absoluteFill}
-          facing={facing}
-          mode="video"
-          mute={!micOk}
-          onCameraReady={() => setReady(true)}
-        />
+        {KinetraCameraView ? (
+          <KinetraCameraView
+            ref={nativeRef}
+            style={StyleSheet.absoluteFill}
+            facing={facing}
+            zoom={zoomForLens(facing, lens)}
+            fps={mode.fps}
+            quality={mode.quality}
+            highSpeed={mode.highSpeed}
+            mute={!micOk}
+            onCameraReady={() => setReady(true)}
+            onCameraError={(e) => setError(e.nativeEvent.message)}
+          />
+        ) : (
+          <CameraView
+            ref={camRef}
+            style={StyleSheet.absoluteFill}
+            facing={facing}
+            mode="video"
+            mute={!micOk}
+            onCameraReady={() => setReady(true)}
+          />
+        )}
         {blackout ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }]} /> : null}
         {recording ? (
           <View pointerEvents="none" style={styles.recPill}>
             <View style={styles.recDot} />
-            <Text style={styles.recText}>REC · {recording === "dry" ? "essai" : "frappe"} · max {MAX_CLIP_S} s</Text>
+            <Text style={styles.recText}>
+              REC · {recording === "dry" ? "essai" : "frappe"} · {KinetraCameraView ? `${mode.fps} fps · ` : ""}max {MAX_CLIP_S} s
+            </Text>
           </View>
         ) : null}
       </View>
@@ -107,6 +163,7 @@ export const SwingRecorder = forwardRef<
             </Pressable>
           ) : null}
           {error ? <Text style={[styles.note, { color: "#F97316" }]}>Erreur enregistrement : {error}</Text> : null}
+          {slowNote ? <Text style={[styles.note, { color: "#FDBA74" }]}>{slowNote}</Text> : null}
           <View style={styles.row}>
             <RecButton label={recording === "real" ? "Arrêter" : "Frappe réelle"} icon={recording === "real" ? "stop" : "record-rec"} active={recording === "real"} disabled={!ready || disabled || recording === "dry"} onPress={() => start("real")} accent={accent} />
             <RecButton label={recording === "dry" ? "Arrêter" : "Coup d’essai"} icon={recording === "dry" ? "stop" : "weather-windy"} active={recording === "dry"} disabled={!ready || disabled || recording === "real"} onPress={() => start("dry")} accent={accent} />
