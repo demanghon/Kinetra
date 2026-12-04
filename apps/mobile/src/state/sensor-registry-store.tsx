@@ -29,8 +29,10 @@ import {
 
 const STORAGE_KEY = "kinetra.sensors.v1";
 const PROMPT_SCAN_S = 5;
-const RECONNECT_SCAN_S = 4;
-const RECONNECT_EVERY_MS = 8000;
+const RECONNECT_SCAN_S = 6;
+// A search stops as soon as the sensor is seen; one search start per 7 s stays under Android's
+// limit of 5 scan starts per 30 s (beyond it scans are silently blocked).
+const RECONNECT_EVERY_MS = 7000;
 const RSSI_EVERY_MS = 5000;
 
 interface SensorRegistryContextValue {
@@ -152,8 +154,8 @@ export function SensorRegistryProvider({ children }: { children: React.ReactNode
       if (busy.current || pausedRef.current || linkUp || st.phase === "scanning") return;
       busy.current = true;
       try {
-        const seen = await seenSensors(RECONNECT_SCAN_S);
-        if (!pausedRef.current && seen.some((s) => s.id === geotrick.id)) {
+        const seen = await tcRef.current.bleClient().scanUntilSeen(geotrick.id, RECONNECT_SCAN_S);
+        if (!pausedRef.current && seen) {
           await tcRef.current.bleClient().connect(geotrick.id, geotrick.name);
         }
       } catch {

@@ -267,6 +267,25 @@ export class Ksw1BleClient {
     }
   }
 
+  /**
+   * Auto-reconnect (REQ-IMU-020): scans until the paired sensor shows up (or `seconds` pass) and
+   * returns as soon as it is seen, instead of waiting for the end of the scan.
+   */
+  async scanUntilSeen(id: string, seconds: number): Promise<boolean> {
+    if (this.state.devices.some((d) => d.id === id) && this.state.phase === "scanning") return true;
+    await this.scan(seconds);
+    const t0 = Date.now();
+    while (Date.now() - t0 < seconds * 1000 + 300) {
+      if (this.state.devices.some((d) => d.id === id)) {
+        await ble().stopScan().catch(() => {});
+        return true;
+      }
+      if (this.state.phase !== "scanning" && Date.now() - t0 > 500) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return this.state.devices.some((d) => d.id === id);
+  }
+
   /** Discovery list for the pairing prompt / auto-reconnect; resolves when the scan has run its time. */
   async scanFor(seconds: number): Promise<BleDevice[]> {
     await this.scan(seconds);
