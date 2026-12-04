@@ -89,10 +89,21 @@ class PoseTrackExtractor(private val context: Context) {
     val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
 
     // First pass on the sample table: frame count (cv2 CAP_PROP_FRAME_COUNT) and mean fps.
+    // fps comes from the real sample timestamps, not the header duration: a truncated file
+    // (header says 22.9 s, samples stop at 14.0 s) otherwise gives a wrong fps and wrong times.
     var sampleCount = 0
-    while (extractor.sampleTime >= 0) { sampleCount++; extractor.advance() }
+    var firstUs = Long.MAX_VALUE
+    var lastUs = Long.MIN_VALUE
+    while (extractor.sampleTime >= 0) {
+      val ts = extractor.sampleTime
+      if (ts < firstUs) firstUs = ts
+      if (ts > lastUs) lastUs = ts
+      sampleCount++
+      extractor.advance()
+    }
     extractor.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
     val fps = when {
+      sampleCount > 1 && lastUs > firstUs -> (sampleCount - 1) * 1_000_000.0 / (lastUs - firstUs)
       durationUs > 0 && sampleCount > 1 -> sampleCount * 1_000_000.0 / durationUs
       format.containsKey(MediaFormat.KEY_FRAME_RATE) -> format.getInteger(MediaFormat.KEY_FRAME_RATE).toDouble()
       else -> 30.0
@@ -271,6 +282,8 @@ class PoseTrackExtractor(private val context: Context) {
       .append(",\"decoded_frames\":").append(decodedIdx)
       .append(",\"pose_frames\":").append(frameIdx)
       .append(",\"source_fps\":").append(fps)
+      .append(",\"header_duration_s\":").append(durationUs / 1e6)
+      .append(",\"samples_end_s\":").append(if (lastUs > firstUs) (lastUs - firstUs) / 1e6 else 0.0)
       .append(",\"pose_stride\":").append(stride)
       .append(",\"mean_inference_ms\":").append(round1(mean))
       .append(",\"p95_inference_ms\":").append(round1(p95))
